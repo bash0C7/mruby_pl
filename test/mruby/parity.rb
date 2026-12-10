@@ -30,5 +30,5 @@ if failures.empty?
   puts "parity: ok (#{strategies.empty? ? "no other strategies built in" : strategies.join(", ")}; #{sources.size} sources)"
 else
   puts failures
-  exit 1
+  raise "parity failed"
 end
