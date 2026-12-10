@@ -70,7 +70,7 @@ module Ppism
     # Returns the index after the escape.
     def self.escape(raw, i, st, regex)
       e = raw[i + 1]
-      if regex
+      if regex && !CASE_FNS[e] && e != "E"
         st[:buf] += "\\" + e
       elsif CASE_FNS[e]
         flush(st)

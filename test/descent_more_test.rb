@@ -286,3 +286,11 @@ class DescentReview2Test < Minitest::Test
     assert_equal [:and, [:sv, "x", 1], [:last, 1], 1], stmt("$x and last")
   end
 end
+
+class InterpolationQuoteTest < Minitest::Test
+  # picoruby-regexp has no \Q...\E, so the quoting happens in the tree.
+  def test_q_in_a_pattern_becomes_quotemeta
+    assert_equal [:interp, [[:str, "^", 1], [:call, "quotemeta", [[:sv, "x", 1]], 1]], 1],
+                 Ppism::Interpolation.parse('^\Q$x\E', 1, regex: true)
+  end
+end
