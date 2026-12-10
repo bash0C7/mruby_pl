@@ -53,6 +53,26 @@ module Ppism
     eval(code, top)
   end
 
+  # The REPL front: shows the Ruby that the Perl became, then runs it.
+  # Problems are printed, not raised, because the caller is a UI that only
+  # shows captured output.
+  def self.demo(src, parser = :descent)
+    result = parse(src, parser: parser)
+    unless result.success?
+      puts "parse error: #{result.errors[0].message}"
+      return
+    end
+    code = Emitter.new(result.value).emit
+    puts "# Ruby (#{parser})"
+    puts code
+    puts "# Output"
+    begin
+      eval(code, Object.new.instance_eval { binding })
+    rescue => e
+      puts "#{e.class}: #{e.message}"
+    end
+  end
+
   def self.parse(src, parser: :descent)
     raise ArgumentError, "unknown parser: #{parser.inspect}" unless STRATEGIES.include?(parser)
     unless available_parsers.include?(parser)
