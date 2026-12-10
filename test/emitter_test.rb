@@ -14,6 +14,42 @@ class EmitterTest < Minitest::Test
     refute_includes code, "Runtime.add"
   end
 
+  # Integers carried through sub arguments and return values
+  FIB = "sub fib { my $n = shift; return $n < 2 ? $n : fib($n - 1) + fib($n - 2); } print fib(10), \"\\n\";"
+
+  def test_sub_called_only_with_integers_gets_integer_parameters_and_result
+    code = ruby(FIB)
+    assert_includes code, "n < 2"
+    assert_includes code, "fib(n - 1) + fib(n - 2)"
+    assert_equal "55\n", run_perl(FIB)
+  end
+
+  def test_parameter_stays_generic_when_some_call_passes_a_non_integer
+    code = ruby('sub inc { my $n = shift; return $n + 1; } print inc(1), inc("2x"), "\n";')
+    assert_includes code, "Runtime.add(n, 1)"
+  end
+
+  def test_parameter_stays_generic_when_the_sub_uses_at_underscore_otherwise
+    code = ruby('sub f { my $n = shift; my $m = $_[0]; return $n + 1; } print f(1, "a"), "\n";')
+    assert_includes code, "Runtime.add(n, 1)"
+  end
+
+  def test_parameter_stays_generic_when_the_sub_is_taken_by_reference
+    code = ruby('sub f { my $n = shift; return $n + 1; } my $r = \\&f; print f(1), $r->("x"), "\n";')
+    assert_includes code, "Runtime.add(n, 1)"
+  end
+
+  def test_list_assignment_from_at_underscore_also_carries_integers
+    code = ruby('sub add2 { my ($a, $b) = @_; return $a + $b; } print add2(1, 2) + 3, "\n";')
+    assert_includes code, "a + b"
+    assert_includes code, "add2(1, 2) + 3"
+  end
+
+  def test_sub_with_a_non_integer_return_is_not_an_integer
+    code = ruby('sub f { my $n = shift; return "x" if $n; return $n + 1; } print f(1) + 1, "\n";')
+    assert_includes code, "Runtime.add(f(1), 1)"
+  end
+
   def test_mixed_type_addition_uses_runtime
     assert_includes ruby('my $s = "3"; my $t = $s + 4;'), "Ppism::Runtime.add(s, 4)"
   end
