@@ -57,6 +57,8 @@ module Ppism
       @ints = IntInference.new(resolved, resolver.undeclared).int_vars
       @list_subs = {}
       collect_list_subs(resolved)
+      # Only a program that asks wantarray pays for passing the context.
+      @want = uses_wantarray?(resolved)
       # Without strict, Perl makes a variable on first use. Each run starts
       # them afresh: Ruby globals would otherwise carry over between runs.
       @preamble = resolver.undeclared.keys.map { |k| "#{k} = #{empty_value(k)}" }.join("; ")
@@ -84,6 +86,12 @@ module Ppism
       return "[]" if name.end_with?("_ary")
       return "{}" if name.end_with?("_h")
       "nil"
+    end
+
+    def uses_wantarray?(n)
+      return false unless n.is_a?(Array)
+      return true if n[0] == :call && n[1] == "wantarray"
+      n.any? { |c| uses_wantarray?(c) }
     end
 
     def collect_list_subs(n)
@@ -368,6 +376,7 @@ module Ppism
     def return_value(e)
       return "#{R}.list_ret" if e.nil?
       return "#{R}.list_ret(#{args(e[1])})" if e[0] == :list
+      return "(#{cond(e[1])} ? #{return_value(e[2])} : #{return_value(e[3])})" if e[0] == :cond
       return "#{e[1]}.dup" if e[0] == :var && e[2] == :array
       return "#{R}.hash_list(#{e[1]})" if e[0] == :var && e[2] == :hash
       return "#{R}.list_of(#{call(e)})" if user_list_call?(e)
@@ -897,7 +906,7 @@ module Ppism
         "[#{expr(e)}]"
       when :call
         return list_call(e) if LIST_CALLS.include?(e[1]) && !@user_subs[e[1]]
-        return "#{R}.list_of(#{call(e)})" if user_sub_call?(e)
+        return "#{R}.list_of(#{call(e, :list)})" if user_sub_call?(e)
         "[#{call(e)}]"
       when :method then "#{R}.list_of(#{method_call(e)})"
       when :call_ref then "#{R}.list_of(#{R}.call_code(#{expr(e[1])}#{e[2].empty? ? "" : ", " + args(e[2])}))"
@@ -922,7 +931,7 @@ module Ppism
     end
 
     LIST_CALLS = ["reverse", "sort", "map", "grep", "keys", "values", "each", "split", "splice",
-                  "shuffle", "uniq", "readline", "localtime", "wantarray", "delete"]
+                  "shuffle", "uniq", "readline", "localtime", "delete"]
 
     def listy?(e)
       case e[0]
@@ -1004,7 +1013,7 @@ module Ppism
       when "delete" then "#{list(a[0])}.map { |_k| #{a[0][0] == :hslice ? "#{a[0][1]}.delete(#{R}.key(_k))" : "nil"} }"
       when "readline" then "#{R}.readlines(#{expr(a[0])})"
       when "localtime" then "#{R}.localtime(#{a.empty? ? "nil" : expr(a[0])})"
-      when "wantarray" then "[nil]"
+      when "wantarray" then "[#{R}.wantarray]"
       else list_util(name, a, e[-1])
       end
     end
@@ -1060,17 +1069,18 @@ module Ppism
       "#{R}.lu_#{name}(#{list([:list, a, l])})"
     end
 
-    def call(e)
+    def call(e, ctx = :scalar)
       name = e[1]
       a = e[2]
       return "#{R}.call_sub(#{name.inspect}#{a.empty? ? "" : ", " + args(a)})" if name.include?("::") && !@user_subs[name].is_a?(String)
       if @user_subs[name]
         target = @user_subs[name].is_a?(String) ? @user_subs[name] : nil
         return "#{R}.call_sub(#{target.inspect}#{a.empty? ? "" : ", " + args(a)})" if target
+        return "#{R}.in_context(#{ctx == :list}) { #{Resolver.sub_name(name)}(#{args(a)}) }" if @want
         return "#{Resolver.sub_name(name)}(#{args(a)})"
       end
       return "#{list_call(e)}.size" if ["grep", "map", "keys", "values"].include?(name)
-      return "#{R}.scalar_of(#{list_call(e)})" if ["each", "splice", "localtime", "wantarray"].include?(name)
+      return "#{R}.scalar_of(#{list_call(e)})" if ["each", "splice", "localtime"].include?(name)
       return "#{R}.scalar_reverse(#{list([:list, a, e[-1]])})" if name == "reverse"
       return "#{R}.sort(#{list([:list, a, e[-1]])}).size" if name == "sort"
       return list_call(e) + ".size" if name == "split"
@@ -1141,7 +1151,7 @@ module Ppism
         pre = a[0][0] == :assign ? "#{expr(a[0])}; " : ""
         "(#{pre}#{t} = #{R}.#{name}_split(#{expr(target)}); #{assign_to(target, "#{t}[0]")}; #{t}[1])"
       when "exit" then "#{R}.exit(#{a.empty? ? "0" : expr(a[0])})"
-      when "wantarray" then "nil"
+      when "wantarray" then "#{R}.wantarray"
       when "eval"
         "#{R}.eval_perl(#{a.empty? ? "$ppism_topic" : expr(a[0])}, binding)"
       when "open"

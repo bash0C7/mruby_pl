@@ -54,7 +54,7 @@ the perldoc of Perl 5.42.
 | undef-value | 5.0 | undef and defined | ✅ | ✅ | ✅ |
 | numeric-string-conversion | 5.0 | "3abc" + 1 (with no warnings) | ✅ | ✅ | ✅ |
 | string-increment | 5.0 | magic ++ on "az" | ✅ | ✅ | ✅ |
-| wantarray | 5.0 | wantarray in list vs scalar context | ❌ | ❌ | ❌ |
+| wantarray | 5.0 | wantarray in list vs scalar context | ✅ | ✅ | ❌ |
 | local-variable | 5.0 | local $x | ✅ | ❌ | ❌ |
 | our-variable | 5.6 | our $x shared across subs | ✅ | ❌ | ❌ |
 | state-variable | 5.10 | state $n | ✅ | ❌ | ❌ |
@@ -138,7 +138,7 @@ the perldoc of Perl 5.42.
 | code-ref-call-forms | 5.0 | &$f() and &{$f}() | ✅ | ❌ | ❌ |
 | named-sub-ref | 5.0 | \&foo | ✅ | ❌ | ❌ |
 | signatures | 5.36 | sub f ($x, $y = 2) { ... } | ✅ | ❌ | ❌ |
-| wantarray-return | 5.0 | sub returns list or count by context | ❌ | ❌ | ❌ |
+| wantarray-return | 5.0 | sub returns list or count by context | ✅ | ✅ | ❌ |
 | prototype-less-list-flatten | 5.0 | arrays flatten into @_ | ✅ | ✅ | ✅ |
 | lexical-subs | 5.26 | my sub foo { } | ❌ | ❌ | ❌ |
 

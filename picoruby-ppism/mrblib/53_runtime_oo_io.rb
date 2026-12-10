@@ -127,6 +127,19 @@ module Ppism
       end
     end
 
+    # wantarray: the caller says which context the call is in.
+    def self.in_context(list)
+      saved = $ppism_want
+      $ppism_want = list
+      yield
+    ensure
+      $ppism_want = saved
+    end
+
+    def self.wantarray
+      $ppism_want.nil? ? nil : bool_val($ppism_want)
+    end
+
     def self.call_code(f, *args)
       raise Die.new("Not a CODE reference") unless f.respond_to?(:call)
       f.call(*args)
