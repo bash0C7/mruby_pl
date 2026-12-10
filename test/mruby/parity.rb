@@ -9,6 +9,8 @@ Dir.entries("#{dir}/fixtures").sort.each do |name|
   sources << [name, File.open("#{dir}/fixtures/#{name}") { |f| f.read }]
 end
 
+sources += parity_probe_sources(dir)
+
 failures = []
 strategies = Ppism.available_parsers - [:descent]
 strategies.each do |strategy|

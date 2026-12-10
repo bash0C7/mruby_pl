@@ -8,7 +8,8 @@ class ParityTest < Minitest::Test
 
   def self.sources
     PARITY_SOURCES.map { |s| [s.inspect, s] } +
-      FIXTURES.map { |f| [File.basename(f), File.read(f)] }
+      FIXTURES.map { |f| [File.basename(f), File.read(f)] } +
+      parity_probe_sources(__dir__)
   end
 
   def test_corpus_is_accepted_by_descent
