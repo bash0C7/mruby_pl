@@ -124,7 +124,7 @@ module Ppism
                when "unless" then [:if, [[[:not, cond, l], body]], nil, l]
                when "while" then [:while, cond, body, l]
                when "until" then [:while, [:not, cond, l], body, l]
-               else [:foreach, [:sv, "_", l], cond, body, l]
+               else [:foreach, [:sv, "_", l], as_list(cond, l), body, l]
                end
       end
       stmt

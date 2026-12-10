@@ -1,0 +1,40 @@
+# Inputs every parser strategy must turn into the same tree as :descent.
+# Plain Ruby without require, so test/parity_test.rb (CRuby) and
+# test/mruby/parity.rb (host mruby, where the Lrama strategy lives) share it.
+PARITY_SOURCES = [
+  # expressions and precedence
+  "1 + 2 * 3;", "2 ** 3 ** 2;", "-2 ** 2;", "$a . $b + 1;", "$a - $b - $c;",
+  "$a == $b; $a != $b; $a <=> $b; $a < $b; $a > $b; $a <= $b; $a >= $b;",
+  "$a eq $b; $a ne $b; $a lt $b; $a gt $b; $a le $b; $a ge $b; $a cmp $b;",
+  "\"-\" x 3;", "$a % 2 == 0;",
+  "$a = $b = 1;", "$a += 1; $a -= 1; $a *= 2; $a /= 2; $a .= \"x\"; $a %= 3; $a **= 2; $a ||= 1; $a &&= 2;",
+  "$a = 1 or $b = 2;", "$a and $b or not $c;", "$a xor $b;", "$a && ($b || $c);", "!$a || !!$b;",
+  "$a ? 1 : 2;", "$a ? $b ? 1 : 2 : 3;",
+  "++$i; --$i; $i++; $i--;", "-$a; +$a;",
+  "(1..3);", "(1, 2, 3);", "();", "(1 + 2) * 3;", "qw(a b c);",
+  "$a[0]; $a[-1]; $a[$i + 1]; $#a; @a; @_; $_;",
+  "foo(); foo(1); foo(1, 2); foo 1, 2; foo;",
+  "push @a, 1, 2; unshift @a, 0; print 1, 2; print; say \"x\";",
+  "shift; shift @a; pop @a; scalar(@a); scalar @a; length $s > 3;",
+  "join(\",\", @a); join \",\", sort @a; reverse @a;",
+  "my $x; my $x = 1; my ($a, $b) = @_; my @a = (1, 2); my ($x) = @_;",
+  "1.5; 1_000; 0;", "'single $x\\n';",
+  # strings
+  "\"plain\";", "\"a $x b\\n\";", "\"$xyz\";", "\"${x}y $a[0]\";", "\"@a\";", "\"a@ b\";", "\"a@b.c\";",
+  "\"\\$x \\@a \\\\ \\\" \\t\";", "\"\";", "\"$a[$i]\";",
+  # statements
+  "if ($a) { 1; } elsif ($b) { 2; } elsif ($c) { 3; } else { 4; }", "if ($a) { 1 }",
+  "unless ($a) { 1; } else { 2; }", "while ($a) { 1; }", "until ($a) { 1; }",
+  "print \"x\" if $a; print \"y\" unless $b; $i++ while $i < 3; $i-- until $i == 0; print for 1..3;",
+  "for (my $i = 0; $i < 3; $i++) { }", "for (;;) { last; }", "for ($i = 0; $i < 3; $i++) { next; }",
+  "foreach my $x (@a) { } for my $x (1..3) { } for $x (@a) { } for (@a) { } foreach my $x (1, 2) { }",
+  "sub add { return $_[0] + $_[1]; } sub f { return; } sub g { 1 } sub h { }",
+  "while (1) { last; next; } return 1 if $x; last if $x; next unless $y;",
+  "use strict; use warnings; use feature 'say'; no warnings; 1;",
+  "1;\n2;\n\nif ($a)\n{\n  3;\n}\n",
+]
+
+# Inputs every strategy must reject (the error lines may differ).
+PARITY_ERRORS = [
+  "(1 + 2;", "if (1) { 1;", "1 +;", "my 1;", "sub { 1 }", "\"abc", "$a = ;", "foo(1,", "1 2;",
+]

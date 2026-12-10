@@ -23,3 +23,6 @@ namespace :mruby do
     end
   end
 end
+
+# mruby bakes mrblib into the binary, so the mruby tests need a fresh build.
+task test: "mruby:build"

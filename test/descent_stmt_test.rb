@@ -67,6 +67,10 @@ class DescentStmtTest < Minitest::Test
     assert_equal [:sub, "f", blk([:return, nil, 1]), 1], stmt("sub f { return; }")
   end
 
+  def test_postfix_for_wraps_range_in_list_like_prefix_for
+    assert_equal [:foreach, sv("_"), [:list, [[:range, n(1), n(3), 1]], 1], blk([:call, "print", [], 1]), 1], stmt("print for 1..3;")
+  end
+
   def test_last_and_next
     assert_equal [:while, n(1), blk([:last, 1], [:next, 1]), 1], stmt("while (1) { last; next; }")
   end

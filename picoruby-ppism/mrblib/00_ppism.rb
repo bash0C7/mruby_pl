@@ -24,16 +24,29 @@ module Ppism
     end
   end
 
-  PARSERS = [:descent]
+  # The parser strategies, all producing the same tree (design doc section 7).
+  # A strategy is available once its class is loaded: RaccParser comes from
+  # Racc-generated Ruby, LramaParser from Lrama-generated C.
+  STRATEGIES = [:descent, :racc, :lrama]
+  STRATEGY_CLASSES = { descent: :DescentParser, racc: :RaccParser, lrama: :LramaParser }
+
+  def self.available_parsers
+    STRATEGIES.select { |s| const_defined?(STRATEGY_CLASSES[s]) }
+  end
 
   def self.lex(src)
     Lexer.new(src).tokens
   end
 
   def self.parse(src, parser: :descent)
-    raise ArgumentError, "unknown parser: #{parser.inspect}" unless PARSERS.include?(parser)
+    raise ArgumentError, "unknown parser: #{parser.inspect}" unless STRATEGIES.include?(parser)
+    unless available_parsers.include?(parser)
+      raise NotImplementedError, "parser #{parser} is not built into this ppism"
+    end
     begin
-      ParseResult.new(DescentParser.new(lex(src)).parse, [])
+      tokens = lex(src)
+      klass = const_get(STRATEGY_CLASSES[parser])
+      ParseResult.new(klass.new(tokens).parse, [])
     rescue ParseError => e
       ParseResult.new(nil, [e])
     end
