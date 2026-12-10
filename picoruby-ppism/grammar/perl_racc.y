@@ -174,7 +174,8 @@ rule
          | NUNARY CALL_LP ')' { result = [[:call, val[0][0], [], val[0][1]], val[0][1]] }
          | NUNARY CALL_LP lexpr ')' { result = [[:call, val[0][0], list_items(val[2][0]), val[0][1]], val[0][1]] }
          | MY myvar { result = [[:my, [val[1]], val[0][1]], val[0][1]] }
-         | MY '(' myvars ')' { result = [[:my, val[2], val[0][1]], val[0][1]] }
+         # `my ($x)` assigns a list and `my $x` a scalar, so they stay apart.
+         | MY '(' myvars ')' { result = [[:mylist, val[2], val[0][1]], val[0][1]] }
 
   # Descent lets the commas between `my (...)` variables be left out.
   myvars: { result = [] }

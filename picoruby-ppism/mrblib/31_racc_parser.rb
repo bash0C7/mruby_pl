@@ -1066,7 +1066,7 @@ def _reduce_89(val, _values, result)
 end
 
 def _reduce_90(val, _values, result)
- result = [[:my, val[2], val[0][1]], val[0][1]]
+ result = [[:mylist, val[2], val[0][1]], val[0][1]]
     result
 end
 
