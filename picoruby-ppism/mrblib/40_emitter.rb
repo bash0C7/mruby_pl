@@ -634,6 +634,7 @@ module Ppism
     end
 
     def num_literal(v)
+      return "Ppism::Runtime::Uv.new(#{v.q}, #{v.r})" if v.is_a?(Runtime::Uv)
       return v.to_s unless v.is_a?(Float)
       return "(1.0 / 0)" if v.infinite?
       s = v.to_s
@@ -1697,6 +1698,8 @@ module Ppism
   # assigned scalar and drops a variable when one of its assignments is not
   # provably an integer, until nothing changes.
   class IntInference
+    SAFE_INT = 4503599627370496
+
     def initialize(tree, undeclared = {})
       @tree = tree
       @undeclared = undeclared
@@ -1726,7 +1729,9 @@ module Ppism
     def self.int_expr?(e, ints)
       return false unless e.is_a?(Array)
       case e[0]
-      when :num then e[1].is_a?(Integer)
+      # A literal near the 64-bit edge could overflow Ruby's raw +, which
+      # raises without bigint; leave those to Runtime.add.
+      when :num then e[1].is_a?(Integer) && e[1] < SAFE_INT && e[1] > -SAFE_INT
       when :var then e[2] == :scalar && ints[e[1]] ? true : false
       when :binop
         ["+", "-", "%"].include?(e[1]) && int_expr?(e[2], ints) && int_expr?(e[3], ints)

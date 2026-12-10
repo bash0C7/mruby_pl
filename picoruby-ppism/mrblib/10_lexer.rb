@@ -279,7 +279,7 @@ module Ppism
         @pos += 2
         s = @pos
         @pos += 1 while word_char?(peek)
-        return push(:num, @src[s...@pos].delete("_").to_i(base))
+        return push(:num, int_literal(@src[s...@pos].delete("_"), base))
       end
       @pos += 1 while digit?(peek) || peek == "_"
       float = false
@@ -297,10 +297,44 @@ module Ppism
       if float
         push(:num, text.to_f)
       elsif text.size > 1 && text[0] == "0"
-        push(:num, text.to_i(8))
+        push(:num, int_literal(text, 8))
       else
-        push(:num, text.to_i)
+        push(:num, int_literal(text, 10))
       end
+    end
+
+    IV_MAX = 9223372036854775807
+
+    # Past IV_MAX Perl keeps a UV up to 2**64 - 1 and a double beyond.
+    # Without bigint, String#to_i raises there, so the digits are summed
+    # into a Runtime::Uv instead.
+    def int_literal(text, base)
+      v = text.to_i(base)
+      return v if v <= IV_MAX
+      uv_literal(text, base)
+    rescue RangeError
+      uv_literal(text, base)
+    end
+
+    def uv_literal(text, base)
+      q = 0
+      r = 0
+      f = 0.0
+      big = false
+      text.each_char do |c|
+        d = c.to_i(base)
+        f = f * base + d
+        next if big
+        t = r * base + d
+        if q > (Runtime::Uv::HIGH_Q - t / 10) / base
+          big = true
+          next
+        end
+        q = q * base + t / 10
+        r = t % 10
+      end
+      return f if big
+      Runtime::Uv.new(q, r).plus(0) || f
     end
 
     # Returns the raw body between the delimiter at @pos and its closer;

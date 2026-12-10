@@ -6,7 +6,7 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 298 / 302 (98.7%) pass on all three parsers.**
+**Total: 299 / 302 (99.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
@@ -17,7 +17,7 @@ the perldoc of Perl 5.42.
 | perlref | 14 | 14 | 100 |
 | perlfunc_string | 24 | 24 | 100 |
 | perlfunc_list | 25 | 25 | 100 |
-| perlfunc_num | 11 | 13 | 85 |
+| perlfunc_num | 12 | 13 | 92 |
 | perlre | 19 | 19 | 100 |
 | oo_and_misc | 24 | 24 | 100 |
 | modern | 15 | 15 | 100 |
@@ -236,7 +236,7 @@ the perldoc of Perl 5.42.
 | exp-log | 5.0 | exp / log | ✅ | ✅ | ✅ |
 | sin-cos-atan2 | 5.0 | trig | ✅ | ✅ | ✅ |
 | rand-srand | 5.0 | srand(1); int(rand(10)) is in range | ✅ | ✅ | ✅ |
-| integer-overflow-to-float | 5.0 | 2**63 style overflow | ❌ | ❌ | ❌ |
+| integer-overflow-to-float | 5.0 | 2**63 style overflow | ✅ | ✅ | ✅ |
 | big-multiplication | 5.0 | 20! and 25! | ✅ | ✅ | ✅ |
 | float-formatting | 5.0 | %.15g style output | ✅ | ✅ | ✅ |
 | string-to-number-forms | 5.0 | "1e3" + 0, "0x10" + 0, ".5" + 0 | ✅ | ✅ | ✅ |

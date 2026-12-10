@@ -167,6 +167,7 @@ perlfunc_num/hex-oct
 perlfunc_num/exp-log
 perlfunc_num/sin-cos-atan2
 perlfunc_num/rand-srand
+perlfunc_num/integer-overflow-to-float
 perlfunc_num/big-multiplication
 perlfunc_num/float-formatting
 perlfunc_num/string-to-number-forms

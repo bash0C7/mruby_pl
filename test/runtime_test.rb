@@ -121,11 +121,44 @@ class RuntimeWithoutBigintTest < Minitest::Test
   def test_overflowing_integer_arithmetic_becomes_float_on_mruby
     out, status = run_mruby_code(<<~RUBY)
       r = Ppism::Runtime
-      p r.add(9223372036854775807, 1) == 9223372036854775808.0
+      p r.add(r.add(9223372036854775807, 9223372036854775807), 2) == 18446744073709551616.0
       p r.sub(-9223372036854775808, 1) == -9223372036854775808.0
       p r.mul(9223372036854775807, 3) == 27670116110564327424.0
     RUBY
     assert status.success?, out
     assert_equal ["true"] * 3, out.lines.map(&:chomp)
+  end
+
+  def test_sum_of_large_integer_literals_does_not_overflow_on_mruby
+    out, status = run_mruby_code(<<~'RUBY')
+      Ppism.run('print 9223372036854775807 + 1, "\n"; my $i = 9223372036854775806; $i++; $i++; print "$i\n";')
+    RUBY
+    assert status.success?, out
+    assert_equal "9223372036854775808\n9223372036854775808\n", out
+  end
+
+  def test_integer_literals_past_iv_max_load_on_mruby
+    out, status = run_mruby_code(<<~'RUBY')
+      Ppism.run('print 18446744073709551615, " ", 9223372036854775808 - 1, " ", 18446744073709551616, " ", 0xFFFFFFFFFFFFFFFF + 0, " ", 184467440737095516150, "\n";')
+    RUBY
+    assert status.success?, out
+    assert_equal "18446744073709551615 9223372036854775807 1.84467440737096e+19 18446744073709551615 1.84467440737096e+20\n", out
+  end
+
+  # Perl keeps a sum of two IVs in a UV while it fits in 64 unsigned bits.
+  def test_overflowing_sum_stays_an_exact_unsigned_integer_on_mruby
+    out, status = run_mruby_code(<<~RUBY)
+      r = Ppism::Runtime
+      max = 9223372036854775807
+      puts r.str(r.add(max, 1))
+      puts r.str(r.incr(max))
+      puts r.str(r.add(r.add(max, max), 1))
+      puts r.str(r.sub(r.add(max, 1), 1))
+      puts r.str(r.add(r.add(max, max), 2))
+      puts r.num(r.add(max, 1)) == 9223372036854775808.0
+    RUBY
+    assert status.success?, out
+    assert_equal ["9223372036854775808", "9223372036854775808", "18446744073709551615",
+                  "9223372036854775807", "1.84467440737096e+19", "true"], out.lines.map(&:chomp)
   end
 end

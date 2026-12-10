@@ -30,6 +30,51 @@ module Ppism
       yield(a.to_f, b.to_f)
     end
 
+    # A Perl UV above IV_MAX. Kept as value = q * 10 + r so that it fits in
+    # signed 64-bit Integers, since picoruby has no bigint.
+    class Uv
+      attr_reader :q, :r
+
+      # 2**63 and 2**64 - 1, split the same way.
+      LOW_Q = 922337203685477580
+      LOW_R = 8
+      HIGH_Q = 1844674407370955161
+      HIGH_R = 5
+
+      def initialize(q, r)
+        @q = q
+        @r = r
+      end
+
+      def self.from_int(i) = new(i / 10, i % 10)
+
+      # Integer below 2**63, Uv up to 2**64 - 1, nil past that.
+      def plus(k)
+        t = @r + k % 10
+        q = @q + k / 10 + t / 10
+        r = t % 10
+        return q * 10 + r if q < LOW_Q || (q == LOW_Q && r < LOW_R)
+        return nil if q > HIGH_Q || (q == HIGH_Q && r > HIGH_R)
+        Uv.new(q, r)
+      end
+
+      def to_f = @q * 10.0 + @r
+
+      def ==(other) = other.is_a?(Uv) && other.q == @q && other.r == @r
+      def to_s = "#{@q}#{@r}"
+    end
+
+    def self.uv_add(a, b)
+      a, b = b, a if b.is_a?(Uv)
+      if a.is_a?(Uv) && b.is_a?(Integer)
+        a.plus(b) || a.to_f + b
+      elsif a.is_a?(Integer) && b.is_a?(Integer) && a >= 0 && b >= 0
+        Uv.from_int(a).plus(b) || a.to_f + b
+      else
+        a.to_f + b.to_f
+      end
+    end
+
     def self.list_ret(*items)
       ListValue.new(flatten_list(*items))
     end
@@ -49,6 +94,7 @@ module Ppism
     def self.num(v)
       case v
       when Integer, Float then v
+      when Uv then v.to_f
       when nil, false then 0
       when true then 1
       when String then parse_number(v)
@@ -100,6 +146,7 @@ module Ppism
       when nil then ""
       when Integer then v.to_s
       when Float then float_str(v)
+      when Uv then v.to_s
       when true then "1"
       when false then ""
       when Ref, ScalarRef then ref_str(v)
@@ -139,8 +186,29 @@ module Ppism
       b ? 1 : ""
     end
 
-    def self.add(a, b) = int_op(num(a), num(b)) { |x, y| x + y }
-    def self.sub(a, b) = int_op(num(a), num(b)) { |x, y| x - y }
+    def self.add(a, b)
+      x = int_num(a)
+      y = int_num(b)
+      return uv_add(x, y) if x.is_a?(Uv) || y.is_a?(Uv)
+      return x + y unless x.is_a?(Integer) && y.is_a?(Integer)
+      begin
+        int_fix(x + y)
+      rescue RangeError
+        uv_add(x, y)
+      end
+    end
+
+    def self.sub(a, b)
+      x = int_num(a)
+      y = int_num(b)
+      if x.is_a?(Uv) || y.is_a?(Uv)
+        return y.is_a?(Integer) && y > IV_MIN ? uv_add(x, -y) : x.to_f - y.to_f
+      end
+      int_op(x, y) { |p, q| p - q }
+    end
+
+    # num, except that a Uv stays exact for add and sub.
+    def self.int_num(v) = v.is_a?(Uv) ? v : num(v)
     def self.mul(a, b) = int_op(num(a), num(b)) { |x, y| x * y }
 
     def self.div(a, b)
