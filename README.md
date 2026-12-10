@@ -47,6 +47,6 @@ picorake generate:racc / generate:lrama   # 文法を変えたときに生成し
 [R2P2-darwin](https://github.com/bash0C7/R2P2-darwin) の REPL アプリに組み込んでいる。
 Ruby / Perl と、パーサ3方式を画面で切り替えられる。
 
-![iOS Simulator で Perl を動かしたところ](docs/images/ios-repl-perl-lrama.png)
+![iOS Simulator で Perl 5.40 の class を動かしたところ](docs/images/ios-repl-perl-modern.png)
 
 記録は `docs/notes/2026-12-ios-baseline.md`。

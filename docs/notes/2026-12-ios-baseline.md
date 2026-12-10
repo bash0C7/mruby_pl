@@ -31,3 +31,10 @@ R2P2-darwin（`~/ghq/github.com/bash0C7/R2P2-darwin`、main `b45663d`）の repl
   - `UITextView.appearance().smartQuotesType` は UIKit の assert で落ちる。曲がった引用符は実行前に置き換える方式にした
 - 画面: `docs/images/ios-repl-perl-lrama.png`
 - 残っている制約: Integer だと推定された変数どうしの `+` / `-` は素の Ruby で出すので、64bit を超えると RangeError になる(Perl なら浮動小数点数に移る)
+
+## 2026-12-11 明け方: 新しい構文まで3方式で
+
+- 見本の Perl を 5.40 の class / field / method、ハッシュ、正規表現、map を使うものに差し替えた（R2P2-darwin 403a4f4）。
+- `rake ios:repl:observe ios:repl:observe_perl`: Ruby モードと Perl（descent / racc / lrama）がすべて ok。
+- `rake smoke:ppism_probes`（picoruby、3方式）: 296/302 前後で perl と一致。ホストとの差は stderr を出力にまとめる warn だけ。
+- 画面: `docs/images/ios-repl-perl-modern.png`。出力は変換後の Ruby の下にあるので、デモではスクロールが要る（並びを入れ替えるかは要検討）。
