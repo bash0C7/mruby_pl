@@ -264,3 +264,25 @@ class DescentReviewTest < Minitest::Test
     assert_equal [:list, [[:av, "a", 1], [:hv, "h", 1], [:arylen, "a", 1]], 1], stmt('@{a}, %{h}, $#{a}')
   end
 end
+
+class DescentReview2Test < Minitest::Test
+  def stmt(src)
+    result = Ppism.parse(src)
+    assert result.success?, result.errors.map(&:message).join(", ")
+    result.value[1][0]
+  end
+
+  def test_unclosed_signature_is_a_parse_error
+    refute Ppism.parse("sub (;").success?
+    refute Ppism.parse("sub f ($x").success?
+  end
+
+  def test_hash_slice_bareword_key_is_a_string
+    assert_equal [:hslice, "h", [:list, [[:str, "word", 1]], 1], 1], stmt("@h{word}")
+  end
+
+  def test_return_and_loop_control_inside_expressions
+    assert_equal [:or, [:sv, "x", 1], [:return, [:num, 0, 1], 1], 1], stmt("$x or return 0")
+    assert_equal [:and, [:sv, "x", 1], [:last, 1], 1], stmt("$x and last")
+  end
+end

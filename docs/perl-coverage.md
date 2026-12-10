@@ -6,13 +6,13 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 286 / 300 (95.3%) pass on all three parsers.**
+**Total: 286 / 301 (95.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
 | perldata | 35 | 35 | 100 |
 | perlop | 26 | 26 | 100 |
-| perlsyn | 21 | 22 | 95 |
+| perlsyn | 21 | 23 | 91 |
 | perlsub | 16 | 18 | 89 |
 | perlref | 14 | 14 | 100 |
 | perlfunc_string | 24 | 24 | 100 |
@@ -123,6 +123,7 @@ the perldoc of Perl 5.42.
 | string-ops-in-condition | 5.0 | "0" and "" are false, "0.0" is true | ✅ | ✅ | ✅ |
 | try-catch | 5.34 | use feature 'try' | ✅ | ✅ | ✅ |
 | for-list-multiple-vars | 5.36 | foreach my ($k, $v) (%h) | ✅ | ✅ | ✅ |
+| or-return-and-last | 5.0 | EXPR or return / EXPR and last | ✅ | ❌ | ❌ |
 
 ## perlsub
 

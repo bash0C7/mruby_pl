@@ -296,6 +296,7 @@ module Ppism
         params = []
         defaults = []
         until accept_op(")")
+          error("unterminated signature") if peek[0] == :eof
           t = advance
           case t[0]
           when :scalar, :array, :hash
@@ -768,8 +769,7 @@ module Ppism
         if accept_op("[")
           [:slice, t[1], as_index_list(close_subscript("]"), l), l]
         elsif op?("{")
-          advance
-          [:hslice, t[1], as_index_list(close_subscript("}"), l), l]
+          [:hslice, t[1], as_index_list(parse_hash_key, l), l]
         else
           [:av, t[1], l]
         end
@@ -912,6 +912,13 @@ module Ppism
       when "print", "say", "printf" then return parse_print(name, l)
       when "__PACKAGE__" then return [:package_name, l]
       when "__SUB__" then return [:call, name, [], l]
+      # $x or return 0, $x and last: control words inside an expression.
+      when "return" then return [:return, list_end? ? nil : parse_comma, l]
+      when "last", "next", "redo"
+        if peek[0] == :ident && !STMT_MODIFIERS.include?(peek[1]) && !LOW_OPS.include?(peek[1])
+          return [name.to_sym, advance[1], l]
+        end
+        return [name.to_sym, l]
       # `not` binds loosely even after `=`: $x = not 1.
       when "not" then return [:not, parse_assign, l]
       end

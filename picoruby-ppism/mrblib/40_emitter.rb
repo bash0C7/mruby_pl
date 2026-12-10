@@ -260,6 +260,16 @@ module Ppism
         emit_block(s[1], d + 1)
         @loops.pop
         put_line(d, "end while #{cond(s[2])}")
+      when :or, :and
+        ctl = s[2]
+        if [:return, :last, :next, :redo].include?(ctl[0])
+          # EXPR or return / EXPR and last: a Ruby modifier, since a jump
+          # cannot be a value inside an expression.
+          code = ctl[0] == :return ? "return #{return_value(ctl[1])}" : loop_control(ctl)
+          put_line(d, "#{code} #{s[0] == :or ? "unless" : "if"} #{cond(s[1])}", l)
+        else
+          put_line(d, stmt_expr(s), l)
+        end
       when :return
         put_line(d, "return #{return_value(s[1])}", l)
       when :last, :next, :redo

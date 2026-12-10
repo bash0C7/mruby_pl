@@ -54,3 +54,5 @@ a=1
 b=2
 --- code
 no warnings; my @kv = (a => 1, b => 2); foreach my ($k, $v) (@kv) { print "$k=$v\n" }
+### or-return-and-last | 5.0 | EXPR or return / EXPR and last
+sub f { my $x = shift; $x or return "zero"; return "got $x" } print f(0), " ", f(5), "\n"; for my $i (1 .. 5) { $i > 3 and last; print $i } print "\n";
