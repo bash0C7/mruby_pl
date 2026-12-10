@@ -39,4 +39,4 @@ Ppism::LramaParser.new(tokens).parse  # 同上（C で定義）
 - `unless c` は `[:if, [[[:not, c, l], block]], else, l]`、`until c` は `[:while, [:not, c, l], block, l]`。後置の `if` / `unless` / `while` / `until` / `for` も同じ形のノードにし、本体は `[:block, [stmt], l]`。
 - 括弧なしの呼び出し: `NAMED_UNARY`（`shift pop scalar defined length lc uc int abs sqrt chr ord keys values exists delete reverse sort`）は引数を高々1つ、加減算の優先順位で取る。それ以外の単語はリスト演算子として、文の終わりまでのカンマ区切りを引数にする。
 - `use` / `no` の文は木に残さない。
-- 行番号は各ノードの最後の要素。そのノードの最初のトークンの行。
+- 行番号は各ノードの最後の要素。原則はそのノードの最初のトークンの行だが、手書きパーサの実際は次のとおりで、こちらが正解: 二項演算子（`+` や `eq` など）は演算子の行、`**` は底の先頭行、`or` / `and` / `xor` は右辺の先頭行、括弧の式は `(` の行。
