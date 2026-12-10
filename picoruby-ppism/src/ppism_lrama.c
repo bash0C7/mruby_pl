@@ -130,6 +130,9 @@ lrama_parse(mrb_state *mrb, mrb_value self)
   st.value_end = FALSE;
   st.closed = 0;
   st.skip_version = FALSE;
+  st.attr_mode = 0;
+  st.class_attrs = FALSE;
+  st.class_open = FALSE;
   st.depth = 0;
   st.sig_state = 0;
   st.sig_depth = 0;
