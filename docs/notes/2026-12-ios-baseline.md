@@ -14,3 +14,20 @@ R2P2-darwin（`~/ghq/github.com/bash0C7/R2P2-darwin`、main `b45663d`）の repl
 
 - Simulator で repl が起動し、`parity: ALL OK` が出ること
 - `repl_eval` の中で入れ子の `eval` が動くこと（ppism は生成した Ruby を `eval` する）
+
+## 2026-12-11 夜: Simulator で Perl が動いた
+
+- Simulator runtime: iOS 27.2(`xcodebuild -downloadPlatform iOS`)、iPhone 18 Pro。
+- `rake ios:repl:observe`(Ruby モード)は ok。`parity: ALL OK`(interp / AOT / GPU)が出る。
+- 入れ子の eval(`puts eval("1 + 2")`)は repl_eval のタスクの中でも動く(R2P2-darwin の `rake smoke:ppism`)。
+- R2P2-darwin(ブランチ fix/prism-vendor-include、push していない)に以下を足した:
+  - build_config の ios-repl-sim / -device に mruby-catch と picoruby-ppism(`PPISM_DIR` で差し替えできる)
+  - ContentView に Ruby / Perl の切り替えと parser(descent / racc / lrama)の選択を追加。起動引数 `--perl --parser=lrama` でも選べる
+  - Perl のソースは `Ppism.demo(<<'PPISM_PERL', :lrama)` のヒアドキュメントで包む。終端の行がソースに含まれていれば `_` を足して避ける(Swift 版と Ruby 版の一致をテストで確認)
+  - `rake smoke:ppism`: ホストの picoruby で repl_eval を通し、fixture 11本 × 3方式を perl の出力と比べる → 33/33 PASS
+  - `rake ios:repl:observe_perl`: Simulator で Perl モードを3方式とも起動 → すべて ok
+- 見つかって直したもの:
+  - picoruby には mruby-bigint が無い。Runtime の `UV_MAX` の整数リテラルが読み込み時に RangeError になり、Runtime のメソッドが一つも定義されていなかった。ホストのテスト用 mruby も bigint を外して条件をそろえた
+  - `UITextView.appearance().smartQuotesType` は UIKit の assert で落ちる。曲がった引用符は実行前に置き換える方式にした
+- 画面: `docs/images/ios-repl-perl-lrama.png`
+- 残っている制約: Integer だと推定された変数どうしの `+` / `-` は素の Ruby で出すので、64bit を超えると RangeError になる(Perl なら浮動小数点数に移る)
