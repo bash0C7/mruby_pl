@@ -29,7 +29,7 @@ Ppism::LramaParser.new(tokens).parse  # 同上（C で定義）
 ## 正解の確かめ方
 
 - `test/parity/corpus.rb` の `PARITY_SOURCES` と `test/fixtures/*.pl` で、`:descent` と同じ木になること。`PARITY_ERRORS` はどの方式でも拒否されること（エラーの行は違ってよい）。
-- CRuby に載る方式（`:racc`）は `test/parity_test.rb`、mruby にだけ載る方式（`:lrama`）は `test/mruby/parity.rb` が確かめる。どちらも `bundle exec rake test` で回る。
+- CRuby に載る方式（`:racc`）は `test/parity_test.rb`、mruby にだけ載る方式（`:lrama`）は `test/mruby/parity.rb` が確かめる。どちらも `picorake test` で回る（picorake は https://github.com/bash0C7/picorake ）。
 - 手書きパーサの振る舞いを変えたくなったら、方式の側で合わせずに理由を書いて相談する。
 
 ## 手書きパーサの決めごと（文法を書くときに効くもの）
