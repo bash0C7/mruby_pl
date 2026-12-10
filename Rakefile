@@ -38,4 +38,12 @@ namespace :generate do
     sh "bundle", "exec", "racc", "-l", "-o", RACC_PARSER, RACC_GRAMMAR
     sh "ruby", "-i", "-ne", "print unless $_.start_with?(\"require 'racc/\")", RACC_PARSER
   end
+
+  # perl_lrama.c is committed, so building the gem (also for iOS) needs no
+  # lrama; run this only after editing the grammar.
+  desc "Regenerate picoruby-ppism/src/perl_lrama.c from perl_lrama.y with Lrama"
+  task :lrama do
+    sh "bundle", "exec", "lrama", "-o", "picoruby-ppism/src/perl_lrama.c",
+       "picoruby-ppism/src/perl_lrama.y"
+  end
 end

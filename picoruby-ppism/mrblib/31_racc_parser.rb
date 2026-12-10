@@ -1182,6 +1182,8 @@ module Ppism
         end
         term = terminal(type, value)
         term = :WORD if type == :ident && OP_WORDS.include?(term) && !after_value?(prev)
+        # After `sub` comes the name, whatever word it is (descent reads `sub if`).
+        term = :WORD if type == :ident && prev && prev[0] == :SUB
         if term == "(" && prev && (prev[0] == :WORD || prev[0] == :NUNARY)
           term = :CALL_LP
         end

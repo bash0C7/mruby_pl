@@ -39,9 +39,16 @@ PARITY_SOURCES = [
   "foo((1,2)); foo(1,); (1,); 1,;", "foo x 3; x(1); foo(1) x 2; $i++ x 2;",
   "++$i++; print 1 if $a if $b; return 1, 2;",
   "$a or\n(\n1);", "$a and\n2;", "(\n$a) ** 2;", "(\n$x)++;", "(\n1..2);", "(\n1), 2;",
+  # corners a generated grammar can miss: precedence, lists, words by position
+  "$a ? $b : $c = 1;", "$a = $b ? 1 : 2;", "$a .. $b ? 1 : 2;", "2 ** -1 * 3;", "++$i++; $i++ x 2;",
+  "shift @a ** 2; uc $a . $b; length $s == 3;", "foo 1, bar 2, 3; foo 1, ; (1,); $x = 1, 2;",
+  "foo(1 or 2); foo((1, 2)); print qw(a b); not $a, $b;", "my () = @_; my ($a $b); my @a; my (%h);",
+  "$a or\n$b; $a and\n$b; $a\n|| $b;", "1\n+\n2;", "$x = 1 if $a or $b; print for 1, 2;",
+  "for my $x () { } sub if { 1 } if ($a) { } else { } foo;", "1; use strict", "foo x 3; foo eq 1;",
 ]
 
 # Inputs every strategy must reject (the error lines may differ).
 PARITY_ERRORS = [
   "(1 + 2;", "if (1) { 1;", "1 +;", "my 1;", "sub { 1 }", "\"abc", "$a = ;", "foo(1,", "1 2;",
+  "1 .. 2 .. 3;", "$i++ ++;", "for () { }", "$x = %h;", "$x->y;",
 ]
