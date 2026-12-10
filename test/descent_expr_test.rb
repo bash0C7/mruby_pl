@@ -97,7 +97,8 @@ class DescentExprTest < Minitest::Test
   end
 
   def test_my_declaration_list
-    assert_equal [:assign, "=", [:my, [sv("a"), sv("b")], 1], [:av, "_", 1], 1], expr("my ($a, $b) = @_;")
+    assert_equal [:assign, "=", [:mylist, [sv("a"), sv("b")], 1], [:av, "_", 1], 1], expr("my ($a, $b) = @_;")
+    assert_equal [:assign, "=", [:mylist, [sv("x")], 1], [:av, "_", 1], 1], expr("my ($x) = @_;")
     assert_equal [:assign, "=", [:my, [sv("x")], 1], n(1), 1], expr("my $x = 1;")
   end
 
