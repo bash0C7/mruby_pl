@@ -40,3 +40,18 @@ Ppism::LramaParser.new(tokens).parse  # 同上（C で定義）
 - 括弧なしの呼び出し: `NAMED_UNARY`（`shift pop scalar defined length lc uc int abs sqrt chr ord keys values exists delete reverse sort`）は引数を高々1つ、加減算の優先順位で取る。それ以外の単語はリスト演算子として、文の終わりまでのカンマ区切りを引数にする。
 - `use` / `no` の文は木に残さない。
 - 行番号は各ノードの最後の要素。原則はそのノードの最初のトークンの行だが、手書きパーサの実際は次のとおりで、こちらが正解: 二項演算子（`+` や `eq` など）は演算子の行、`**` は底の先頭行、`or` / `and` / `xor` は右辺の先頭行、括弧の式は `(` の行。
+
+## M2 第2弾（5.36〜5.42 の機能）
+
+`test/descent_more_test.rb` の `DescentModernTest` が形の仕様。
+
+- **字句**: `^^` は演算子トークン。`__END__` / `__DATA__` でトークン列は終わり、残りは `Lexer#data`（文法は気にしなくてよい）。
+- `defer { }` → `[:defer, block, l]`（文）。
+- `$a ^^ $b` → `[:binop, "^^", a, b, l]`（`||` `//` と同じ段）。
+- `my sub f {}` / `state sub` / `our sub` → ただの `[:sub, "f", block, l]`。
+- `sort NAME LIST` の NAME は、組み込みの語でなく、直後が `->` でも `,` でもなければ `[:funcref]`。`sort byn (3, 1)` の引数は平らに `[funcref, 3, 1]`。
+- リスト演算子の語の直後が `,` なら引数なしの呼び出し: `print true, "|"` → `[:call, "true", [], l]`。
+- `print P->new` の P は大文字でもファイルハンドルではない（直後が `->` `;` `(` `,` のときは対象外）。
+- `$r->@[...]` → `[:aslice_ref, r, list, l]`、`$r->@{...}` → `[:hslice_ref, r, list, l]`、`%h{...}` → `[:kvslice, "h", list, l]`、`%a[...]` → `[:kvslice_index, "a", list, l]`。
+- `__SUB__` → `[:call, "__SUB__", [], l]`（`->` の前でもクラス名にしない）。
+- `class NAME { ... }` → `[:class, "NAME", block, l]`。文の形 `class NAME;` は次の `class` / `package` か終わりまでを block にする。`:isa(P)` は block の先頭に `[:use_parent, ["P"], l]`。中身: `field $x :a :b = expr;` → `[:field, [:sv, "x", l], ["a", "b"], expr_or_nil, l]`、`method m {...}` → `[:method_def, "m", block, l]`（シグネチャは sub と同じ展開）、`ADJUST {...}` → `[:adjust, block, l]`。
