@@ -22,7 +22,7 @@ end
 [
   ["1 +;\n", "line 1: unexpected ';'"],
   ["1;\nif (1) {\n  2;", "line 3: unexpected end of input"],
-  ["$x->y;", "line 1: unexpected '->'"],
+  ["$x->;", "line 1: unexpected ';' after '->'"],
   ["\"${x\";", "line 1: unterminated ${ in string"],
 ].each do |src, message|
   r = Ppism.parse(src, parser: :lrama)
