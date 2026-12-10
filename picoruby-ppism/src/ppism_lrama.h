@@ -25,6 +25,9 @@ typedef struct ppism_lrama_state {
   mrb_bool value_end;   /* the last token ended a term */
   int closed;           /* bracket kind the last ) ] } closed */
   mrb_bool skip_version; /* drop the version after `package NAME` */
+  int attr_mode;        /* `:attr` may follow: 1 after class NAME, 2 after field $x */
+  mrb_bool class_attrs; /* the last ATTR belongs to a class name */
+  mrb_bool class_open;  /* inside `class NAME;`, which ends at class/package/EOF */
 
   /* The open brackets, each with the kind yylex decided for it. */
   unsigned char brackets[PPISM_LRAMA_MAX_DEPTH];
