@@ -38,3 +38,10 @@ R2P2-darwin（`~/ghq/github.com/bash0C7/R2P2-darwin`、main `b45663d`）の repl
 - `rake ios:repl:observe ios:repl:observe_perl`: Ruby モードと Perl（descent / racc / lrama）がすべて ok。
 - `rake smoke:ppism_probes`（picoruby、3方式）: 296/302 前後で perl と一致。ホストとの差は stderr を出力にまとめる warn だけ。
 - 画面: `docs/images/ios-repl-perl-modern.png`。出力は変換後の Ruby の下にあるので、デモではスクロールが要る（並びを入れ替えるかは要検討）。
+
+## 2026-12-11 朝: 実行結果を先に
+
+- デモの表示を「# Output → 実行結果 → # Ruby (parser) → 変換後の Ruby」の順に変えた（スクロールなしで結果が見える）。
+- `rake ios:repl:observe ios:repl:observe_perl`: Ruby モードと Perl（descent / racc / lrama）がすべて ok。
+- `rake smoke:ppism_probes`（picoruby、3方式）: 301/302。残る差は warn の stderr だけ。
+- 画面: `docs/images/ios-repl-perl-modern.png` を撮り直した（lrama）。
