@@ -6,7 +6,7 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 110 / 220 (50.0%) pass on all three parsers.**
+**Total: 126 / 265 (47.5%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
@@ -20,6 +20,9 @@ the perldoc of Perl 5.42.
 | perlfunc_num | 11 | 13 | 85 |
 | perlre | 0 | 19 | 0 |
 | oo_and_misc | 10 | 24 | 42 |
+| modern | 5 | 15 | 33 |
+| more_core | 11 | 20 | 55 |
+| programs | 0 | 10 | 0 |
 
 ## perldata
 
@@ -140,7 +143,7 @@ the perldoc of Perl 5.42.
 | signatures | 5.36 | sub f ($x, $y = 2) { ... } | ✅ | ❌ | ❌ |
 | wantarray-return | 5.0 | sub returns list or count by context | ✅ | ✅ | ❌ |
 | prototype-less-list-flatten | 5.0 | arrays flatten into @_ | ✅ | ✅ | ✅ |
-| lexical-subs | 5.26 | my sub foo { } | ❌ | ❌ | ❌ |
+| lexical-subs | 5.26 | my sub foo { } | ✅ | ❌ | ❌ |
 
 ## perlref
 
@@ -200,7 +203,7 @@ the perldoc of Perl 5.42.
 | sort-default | 5.0 | sort is string order | ✅ | ✅ | ✅ |
 | sort-numeric-block | 5.0 | sort { $a <=> $b } | ✅ | ❌ | ❌ |
 | sort-reverse-block | 5.0 | sort { $b cmp $a } | ✅ | ❌ | ❌ |
-| sort-by-sub-name | 5.0 | sort byname @list | ❌ | ❌ | ❌ |
+| sort-by-sub-name | 5.0 | sort byname @list | ✅ | ❌ | ❌ |
 | map-block | 5.0 | map { $_ * 2 } | ✅ | ❌ | ❌ |
 | map-expr | 5.0 | map EXPR, LIST | ✅ | ❌ | ❌ |
 | map-to-hash | 5.0 | my %h = map { $_ => 1 } @list | ✅ | ❌ | ❌ |
@@ -271,7 +274,7 @@ the perldoc of Perl 5.42.
 | inheritance-isa | 5.0 | our @ISA / use parent -norequire | ✅ | ❌ | ❌ |
 | class-method-and-ref | 5.0 | ref($obj) gives the class | ✅ | ❌ | ❌ |
 | can-isa-universal | 5.0 | $obj->can / ->isa | ✅ | ❌ | ❌ |
-| class-feature | 5.38 | use feature 'class'; class Point { field $x :param; method x { $x } } | ❌ | ❌ | ❌ |
+| class-feature | 5.38 | use feature 'class'; class Point { field $x :param; method x { $x } } | ✅ | ❌ | ❌ |
 | say | 5.10 | use feature 'say' | ✅ | ✅ | ✅ |
 | use-strict-warnings | 5.0 | use strict; use warnings; are accepted | ✅ | ✅ | ✅ |
 | die-eval | 5.0 | eval { die } and $@ | ✅ | ❌ | ❌ |
@@ -289,4 +292,64 @@ the perldoc of Perl 5.42.
 | stdin-readline | 5.0 | <STDIN> at eof is undef | ✅ | ❌ | ❌ |
 | heredoc-in-sub-call | 5.0 | print lc(<<EOT) | ✅ | ✅ | ✅ |
 | local-time-format | 5.0 | sprintf("%02d", ...) | ✅ | ✅ | ✅ |
-| builtin-true-false | 5.36 | use builtin qw(true false) | ❌ | ❌ | ❌ |
+| builtin-true-false | 5.36 | use builtin qw(true false) | ✅ | ✅ | ❌ |
+
+## modern
+
+| feature | since | what | descent | racc | lrama |
+|---|---|---|:-:|:-:|:-:|
+| try-catch-finally | 5.36 | try / catch / finally | ✅ | ❌ | ❌ |
+| defer | 5.36 | defer blocks run at scope exit | ✅ | ❌ | ❌ |
+| builtin-trim | 5.36 | builtin::trim | ✅ | ✅ | ✅ |
+| builtin-ceil-floor | 5.36 | builtin::ceil / floor | ✅ | ✅ | ✅ |
+| builtin-blessed-reftype | 5.36 | builtin::blessed / reftype | ✅ | ❌ | ❌ |
+| builtin-indexed | 5.36 | builtin::indexed | ✅ | ✅ | ✅ |
+| logical-xor-operator | 5.40 | ^^ logical xor | ✅ | ❌ | ❌ |
+| class-field-reader | 5.40 | field :param :reader | ✅ | ❌ | ❌ |
+| any-all-keywords | 5.42 | any / all as keywords | ✅ | ❌ | ❌ |
+| postfix-deref-slice | 5.24 | $r->@[0, 2] and $h->%{...} | ✅ | ❌ | ❌ |
+| key-value-slice | 5.20 | %h{'a', 'b'} | ✅ | ❌ | ❌ |
+| fc | 5.16 | fc() casefolding | ✅ | ✅ | ✅ |
+| current-sub | 5.16 | __SUB__ for anonymous recursion | ✅ | ❌ | ❌ |
+| state-array | 5.28 | state @a | ✅ | ❌ | ❌ |
+| say-list | 5.10 | say with a list | ✅ | ✅ | ✅ |
+
+## more_core
+
+| feature | since | what | descent | racc | lrama |
+|---|---|---|:-:|:-:|:-:|
+| sprintf-star-width | 5.0 | %*d takes the width from the list | ✅ | ✅ | ✅ |
+| sprintf-precision-string | 5.0 | %.3s truncates | ✅ | ✅ | ✅ |
+| end-marker | 5.0 | __END__ stops the program text | ✅ | ✅ | ✅ |
+| data-section | 5.0 | <DATA> reads after __DATA__ | ✅ | ❌ | ❌ |
+| local-topic | 5.0 | local $_ inside a loop | ✅ | ❌ | ❌ |
+| unless-elsif | 5.0 | unless with elsif | ✅ | ✅ | ✅ |
+| printf-filehandle | 5.0 | printf STDOUT | ✅ | ❌ | ❌ |
+| list-repeat-range | 5.0 | (1..3) x 2 | ✅ | ✅ | ✅ |
+| sort-descending | 5.0 | sort { $b <=> $a } | ✅ | ❌ | ❌ |
+| reverse-sort | 5.0 | reverse sort | ✅ | ✅ | ✅ |
+| ternary-lvalue | 5.0 | (cond ? $a : $b) = v | ✅ | ✅ | ✅ |
+| increment-undef | 5.0 | $u++ on undef is 1 | ✅ | ✅ | ✅ |
+| local-hash-element | 5.0 | local $h{a} | ✅ | ❌ | ❌ |
+| each-hashref | 5.0 | while (my ($k, $v) = each %$h) | ✅ | ❌ | ❌ |
+| string-numeric-eq | 5.0 | "10" == 10.0 | ✅ | ✅ | ✅ |
+| nested-sort-map | 5.0 | Schwartzian transform | ✅ | ❌ | ❌ |
+| hash-of-hashes | 5.0 | $h{a}{b} autovivification and keys | ✅ | ❌ | ❌ |
+| array-functions-wantarray | 5.0 | localtime in list context has 9 elements | ✅ | ✅ | ✅ |
+| sprintf-rounding | 5.0 | %.2f rounds | ✅ | ✅ | ✅ |
+| chained-method-calls | 5.0 | method chaining returns self | ✅ | ❌ | ❌ |
+
+## programs
+
+| feature | since | what | descent | racc | lrama |
+|---|---|---|:-:|:-:|:-:|
+| word-frequency | 5.0 | count words with a hash | ✅ | ❌ | ❌ |
+| prime-sieve | 5.0 | sieve of Eratosthenes | ✅ | ❌ | ❌ |
+| matrix-multiply | 5.0 | array of arrays arithmetic | ✅ | ❌ | ❌ |
+| stack-class | 5.0 | a small class with methods | ✅ | ❌ | ❌ |
+| dumper-recursion | 5.0 | recursive walk over nested refs | ✅ | ❌ | ❌ |
+| reverse-words | 5.0 | split, reverse, join, ucfirst | ✅ | ❌ | ❌ |
+| fizzbuzz-oneliner | 5.0 | ternary chain with modulus | ✅ | ❌ | ❌ |
+| closure-generators | 5.0 | closures over loop variables | ✅ | ❌ | ❌ |
+| string-report | 5.0 | sprintf table with totals | ✅ | ❌ | ❌ |
+| regex-parse-log | 5.0 | captures in a loop over lines | ✅ | ❌ | ❌ |

@@ -22,7 +22,7 @@ module Ppism
     SUBSCRIPTS = [:elem, :helem, :index, :hindex]
     DECLARATORS = ["my", "our", "local", "state"]
     # Words that never name a class before `->` (shift->{x} is a call).
-    BUILTIN_WORDS = LIST_OPS + NAMED_UNARY + DECLARATORS + ["sub", "do", "eval", "__PACKAGE__"]
+    BUILTIN_WORDS = LIST_OPS + NAMED_UNARY + DECLARATORS + ["sub", "do", "eval", "__PACKAGE__", "__SUB__"]
 
     def initialize(tokens)
       @toks = tokens
@@ -105,7 +105,21 @@ module Ppism
           advance
           return [:label, t[1], parse_statement, l]
         end
+        if DECLARATORS.include?(t[1]) && word?("sub", 1) && peek(2)[0] == :ident
+          advance
+          return parse_sub
+        end
         case t[1]
+        when "defer" then return [:defer, (advance; parse_block), l] if op?("{", 1)
+        when "class" then return parse_class if peek(1)[0] == :ident
+        when "field" then return parse_field if [:scalar, :array, :hash].include?(peek(1)[0])
+        when "method"
+          if peek(1)[0] == :ident
+            advance
+            name = advance[1]
+            return [:method_def, name, parse_sub_body(l), l]
+          end
+        when "ADJUST" then return [:adjust, (advance; parse_block), l] if op?("{", 1)
         when "if", "unless" then return parse_if
         when "while", "until" then return parse_while
         when "for", "foreach" then return parse_for
@@ -305,6 +319,58 @@ module Ppism
       [:block, pre + block[1], block[2]]
     end
 
+    # class NAME { ... } or class NAME; up to the next class/package.
+    # :isa(Parent) becomes a use_parent statement at the top of the body.
+    def parse_class
+      l = line
+      advance
+      name = advance[1]
+      advance while peek[0] == :num || peek[0] == :str
+      pre = []
+      while accept_op(":")
+        attr = advance[1]
+        if accept_op("(")
+          parent = advance
+          expect_op(")")
+          pre << [:use_parent, [parent[1]], l] if attr == "isa"
+        end
+      end
+      if op?("{")
+        block = parse_block
+        return [:class, name, [:block, pre + block[1], block[2]], l]
+      end
+      end_statement
+      stmts = []
+      until peek[0] == :eof || word?("class") || word?("package")
+        if accept_op(";")
+          next
+        end
+        st = parse_statement
+        stmts << st if st
+      end
+      [:class, name, [:block, pre + stmts, l], l]
+    end
+
+    def parse_field
+      l = line
+      advance
+      var = parse_my_var
+      attrs = []
+      while accept_op(":")
+        attrs << advance[1]
+        if accept_op("(")
+          advance until op?(")")
+          advance
+        end
+      end
+      default = nil
+      if accept_op("=") || accept_op("//=") || accept_op("||=")
+        default = parse_assign
+      end
+      end_statement
+      [:field, var, attrs, default, l]
+    end
+
     def parse_package
       l = line
       advance
@@ -451,10 +517,15 @@ module Ppism
 
     def parse_oror
       left = parse_andand
-      while op?("||") || op?("//")
+      while op?("||") || op?("//") || op?("^^")
         l = line
         o = advance[1]
-        left = [o == "||" ? :or : :or_d, left, parse_andand, l]
+        right = parse_andand
+        left = case o
+               when "||" then [:or, left, right, l]
+               when "//" then [:or_d, left, right, l]
+               else [:binop, "^^", left, right, l]
+               end
       end
       left
     end
@@ -615,6 +686,14 @@ module Ppism
             term = [:call_ref, term, call_args_until_paren, l]
           elsif op?("@*") || op?("%*") || op?("$*")
             term = [:deref, advance[1][0], term, l]
+          elsif op?("@") && op?("[", 1)
+            advance
+            advance
+            term = [:aslice_ref, term, as_index_list(close_subscript("]"), l), l]
+          elsif op?("@") && op?("{", 1)
+            advance
+            advance
+            term = [:hslice_ref, term, as_index_list(close_subscript("}"), l), l]
           elsif peek[0] == :ident
             name = advance[1]
             args = accept_op("(") ? call_args_until_paren : []
@@ -696,7 +775,13 @@ module Ppism
         end
       when :hash
         advance
-        [:hv, t[1], l]
+        if accept_op("{")
+          [:kvslice, t[1], as_index_list(close_subscript("}"), l), l]
+        elsif accept_op("[")
+          [:kvslice_index, t[1], as_index_list(close_subscript("]"), l), l]
+        else
+          [:hv, t[1], l]
+        end
       when :arylen
         advance
         [:arylen, t[1], l]
@@ -826,6 +911,7 @@ module Ppism
       when "first", "any", "all", "none", "reduce" then return parse_block_list_op(name, l) if op?("{")
       when "print", "say", "printf" then return parse_print(name, l)
       when "__PACKAGE__" then return [:package_name, l]
+      when "__SUB__" then return [:call, name, [], l]
       end
       if op?("->") && !BUILTIN_WORDS.include?(name)
         return [:str, name, l]
@@ -840,7 +926,7 @@ module Ppism
         return [:call, name, [], l] if list_end? || op?(",") || op?("=") || op?("?") || binop_after_word?
         return [:call, name, [parse_shift], l]
       end
-      return [:call, name, [], l] if list_end? || op?("=") || binop_after_word?
+      return [:call, name, [], l] if list_end? || op?("=") || op?(",") || binop_after_word?
       [:call, name, list_items(parse_comma), l]
     end
 
@@ -866,7 +952,7 @@ module Ppism
         bl = line
         fn = [:block_fn, parse_block, bl]
         accept_op(",")
-      elsif name == "sort" && peek[0] == :ident && !op?("(", 1) && !BUILTIN_WORDS.include?(peek[1])
+      elsif name == "sort" && peek[0] == :ident && !BUILTIN_WORDS.include?(peek[1]) && !op?("->", 1) && !op?(",", 1)
         fn = [:funcref, advance[1], l]
       end
       rest = if paren
@@ -888,7 +974,7 @@ module Ppism
       paren = accept_op("(")
       fh = nil
       t = peek
-      if t[0] == :ident && (FILEHANDLES.include?(t[1]) || upper_word?(t[1])) && !op?("(", 1) && !op?(",", 1)
+      if t[0] == :ident && (FILEHANDLES.include?(t[1]) || upper_word?(t[1])) && !op?("(", 1) && !op?(",", 1) && !op?("->", 1) && !op?(";", 1)
         advance
         fh = [:fh, t[1], l]
       elsif op?("{")

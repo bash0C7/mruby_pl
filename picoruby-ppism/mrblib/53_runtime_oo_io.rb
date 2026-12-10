@@ -214,7 +214,27 @@ module Ppism
       items.map { |v| str(v) }.join(sep) + ($ppism_ors.nil? ? "" : str($ppism_ors))
     end
 
+    # <DATA>: the text after __DATA__ / __END__.
+    class DataHandle
+      def initialize(text)
+        @lines = text.nil? ? [] : text.lines
+      end
+
+      def gets
+        @lines.shift
+      end
+
+      def eof?
+        @lines.empty?
+      end
+    end
+
+    def self.set_data(text)
+      @data = DataHandle.new(text)
+    end
+
     def self.handle(fh)
+      return @data if fh == "DATA" && @data
       return fh unless fh.is_a?(String)
       return STDERR if fh == "STDERR" && Object.const_defined?(:STDERR)
       return STDIN if fh == "STDIN" && Object.const_defined?(:STDIN)

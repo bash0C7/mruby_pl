@@ -32,6 +32,10 @@ module Ppism
                 "chr", "ord", "hex", "oct", "sqrt", "exp", "log", "sin", "cos", "atan2", "rand",
                 "srand", "time", "exit", "ref", "bless", "wantarray", "open", "close", "eof",
                 "readline", "eval", "quotemeta", "sprintf", "local", "lock", "fc", "uc", "binmode"]
+    # builtin:: (5.36) functions, used when the program has no sub of that name.
+    BUILTIN_MODULE = ["trim", "ceil", "floor", "blessed", "reftype", "refaddr", "indexed",
+                      "true", "false", "is_bool", "weaken", "unweaken", "is_weak", "stringify",
+                      "created_as_string", "created_as_number"]
     # List::Util and friends, used when the program has no sub of that name.
     LIST_UTIL = ["sum", "sum0", "max", "min", "first", "any", "all", "none", "reduce",
                  "shuffle", "uniq", "maxstr", "minstr", "product"]
@@ -96,7 +100,7 @@ module Ppism
 
     def collect_list_subs(n)
       return unless n.is_a?(Array)
-      if n[0] == :sub && returns_list?(n[2])
+      if n[0] == :sub && (returns_list?(n[2]) || implicit_list?(n[2]))
         @list_subs[n[1]] = true
       end
       n.each { |c| collect_list_subs(c) }
@@ -157,8 +161,28 @@ module Ppism
           emit_local(s, target, stmts[(i + 1)..-1], d)
           return
         end
+        if s[0] == :defer
+          # The rest of the block runs first; the deferred block on the way out.
+          put_line(d, "begin", s[-1])
+          emit_stmts(stmts[(i + 1)..-1], d + 1)
+          put_line(d, "ensure")
+          emit_block(s[1], d + 1)
+          put_line(d, "end")
+          return
+        end
         emit_stmt(s, d)
       end
+    end
+
+    NOT_VALUES = [:if, :while, :cfor, :foreach, :label, :bare_block, :do_while, :return, :last,
+                  :next, :redo, :package, :package_block, :yada, :try, :sub, :defer, :class,
+                  :use_parent, :our, :state, :my, :mylist, :local]
+
+    # A sub returns its last statement's value; in list context it is a list.
+    def with_implicit_return(block)
+      stmts = block[1]
+      return block if stmts.empty? || NOT_VALUES.include?(stmts[-1][0]) || local_target(stmts[-1])
+      [:block, stmts[0...-1] + [[:implicit_return, stmts[-1], stmts[-1][-1]]], block[2]]
     end
 
     def local_target(s)
@@ -199,10 +223,13 @@ module Ppism
         loops = @loops
         @in_sub = true
         @loops = []
-        emit_block(s[2], d + 1)
+        emit_block(with_implicit_return(s[2]), d + 1)
         @in_sub = was
         @loops = loops
         put_line(d, s[1].include?("::") ? "end)" : "end")
+      when :implicit_return
+        put_line(d, return_value(s[1]), l)
+      when :class then emit_class(s, d, l)
       when :if
         s[1].each_with_index do |clause, i|
           put_line(d, "#{i == 0 ? "if" : "elsif"} #{cond(clause[0])}", i == 0 ? l : nil)
@@ -257,6 +284,50 @@ module Ppism
       else
         put_line(d, stmt_expr(s), l)
       end
+    end
+
+    # class NAME { field ...; method ...; ADJUST ... } (5.38): a constructor
+    # NAME::new and one sub per method. Inside them the fields are Ruby
+    # locals, loaded from the object at the start and stored back at the end.
+    def emit_class(s, d, l)
+      name, fields, members = s[1], s[2], s[3]
+      put_line(d, "#{R}.defsub(#{(name + "::new").inspect}, lambda do |*_args|", l)
+      put_line(d + 1, "_self = #{R}.bless(#{R}::Ref.new({}), _args.shift)")
+      put_line(d + 1, "_params = #{R}.hash_from(_args)")
+      fields.each do |f|
+        local, key, kind, attrs, default = f
+        init = default ? (kind == :scalar ? expr(default) : list(default)) : (kind == :array ? "[]" : (kind == :hash ? "{}" : "nil"))
+        init = "#{R}.hash_from(#{init})" if kind == :hash && default
+        if attrs.include?("param")
+          put_line(d + 1, "#{local} = _params.key?(#{key.inspect}) ? _params[#{key.inspect}] : #{init}")
+        else
+          put_line(d + 1, "#{local} = #{init}")
+        end
+      end
+      members.select { |m| m[0] == :adjust }.each { |m| emit_block(m[1], d + 1) }
+      fields.each { |f| put_line(d + 1, "_self.target[#{f[1].inspect}] = #{f[0]}") }
+      put_line(d + 1, "_self")
+      put_line(d, "end)")
+      fields.each do |f|
+        next unless f[3].include?("reader")
+        put_line(d, "#{R}.defsub(#{(name + "::" + f[1]).inspect}, lambda { |*_args| _args[0].target[#{f[1].inspect}] })")
+      end
+      members.each do |m|
+        next unless m[0] == :method_def
+        put_line(d, "#{R}.defsub(#{(name + "::" + m[1]).inspect}, lambda do |*_args|", m[-1])
+        put_line(d + 1, "_self = _args.shift")
+        fields.each { |f| put_line(d + 1, "#{f[0]} = _self.target[#{f[1].inspect}]") }
+        put_line(d + 1, "begin")
+        was = @in_sub
+        @in_sub = true
+        emit_block(with_implicit_return(m[2]), d + 2)
+        @in_sub = was
+        put_line(d + 1, "ensure")
+        fields.each { |f| put_line(d + 2, "_self.target[#{f[1].inspect}] = #{f[0]}") }
+        put_line(d + 1, "end")
+        put_line(d, "end)")
+      end
+      emit_stmts(members.reject { |m| m[0] == :method_def || m[0] == :adjust }, d)
     end
 
     # A loop whose body may be the target of `next LABEL` / `last LABEL`:
@@ -346,8 +417,11 @@ module Ppism
         end
       when :my, :mylist
         return e[1].map { |v| "#{v[1]} = #{empty_value_of(v)}" }.join("; ")
-      when :our, :state
+      when :our
         return "nil"
+      when :state
+        inits = e[1].map { |v| v[2] == :scalar ? nil : "#{v[1]} ||= #{empty_value_of(v)}" }.compact
+        return inits.empty? ? "nil" : inits.join("; ")
       when :assign
         return list_assign(e[2][1], e[3]) if list_lhs?(e[2])
       end
@@ -392,6 +466,11 @@ module Ppism
         return v.nil? || v[0] == :list || (v[0] == :var && (v[2] == :array || v[2] == :hash)) || listy?(v)
       end
       n.any? { |c| returns_list?(c) }
+    end
+
+    def implicit_list?(block)
+      last = block[1][-1]
+      last && !NOT_VALUES.include?(last[0]) && listy?(last)
     end
 
     def user_sub_call?(e)
@@ -485,7 +564,7 @@ module Ppism
       when :helem then "#{R}.hget(#{e[1]}, #{key(e[2])})"
       when :index then "#{R}.elem(#{R}.aref(#{expr(e[1])}), #{expr(e[2])})"
       when :hindex then "#{R}.hget(#{R}.href(#{expr(e[1])}), #{key(e[2])})"
-      when :slice, :hslice, :lslice then "#{list(e)}.last"
+      when :slice, :hslice, :lslice, :aslice_ref, :hslice_ref, :kvslice, :kvslice_index then "#{list(e)}.last"
       when :arylen then "(#{e[1]}.size - 1)"
       when :my, :mylist, :our, :state
         v = e[1][0]
@@ -571,7 +650,7 @@ module Ppism
         "#{R}.repeat(#{expr(a)}, #{expr(b)})"
       when "<=>" then "#{R}.num_cmp(#{expr(a)}, #{expr(b)})"
       when "cmp" then "#{R}.str_cmp(#{expr(a)}, #{expr(b)})"
-      when "xor" then "#{R}.bool_val(#{cond(a)} ^ #{cond(b)})"
+      when "xor", "^^" then "#{R}.bool_val(#{cond(a)} ^ #{cond(b)})"
       else "#{R}.#{ARITH_FN[op]}(#{expr(a)}, #{expr(b)})"
       end
     end
@@ -773,15 +852,19 @@ module Ppism
       "lambda { |*_a| #{Resolver.sub_name(name)}(*_a) }"
     end
 
+    # The lambda is stored in a variable first so __SUB__ inside can name it.
     def anon_sub(e)
       was = @in_sub
       loops = @loops
       @in_sub = true
       @loops = []
-      body = block_body(e[1], 1)
+      me = temp
+      (@self_subs ||= []).push(me)
+      body = block_body(with_implicit_return(e[1]), 1)
+      @self_subs.pop
       @in_sub = was
       @loops = loops
-      "lambda { |*_args|\n#{body}\n}"
+      "(#{me} = nil; #{me} = lambda { |*_args|\n#{body}\n})"
     end
 
     def deref(e)
@@ -895,6 +978,10 @@ module Ppism
         else "[#{e[1]}]"
         end
       when :slice then "#{list(e[2])}.map { |_i| #{R}.elem(#{e[1]}, _i) }"
+      when :aslice_ref then "#{list(e[2])}.map { |_i| #{R}.elem(#{R}.aref(#{expr(e[1])}), _i) }"
+      when :hslice_ref then "#{list(e[2])}.map { |_k| #{R}.hget(#{R}.href(#{expr(e[1])}), _k) }"
+      when :kvslice then "#{R}.kv_slice(#{e[1]}, #{list(e[2])})"
+      when :kvslice_index then "#{R}.kv_slice_index(#{e[1]}, #{list(e[2])})"
       when :hslice then "#{list(e[2])}.map { |_k| #{R}.hget(#{e[1]}, _k) }"
       when :lslice then "#{R}.lslice(#{list(e[1])}, #{list(e[2])})"
       when :deref
@@ -909,6 +996,7 @@ module Ppism
       when :call
         return list_call(e) if LIST_CALLS.include?(e[1]) && !@user_subs[e[1]]
         return "#{R}.list_of(#{call(e, :list)})" if user_sub_call?(e)
+        return call(e) if e[1] == "indexed" || e[1] == "builtin::indexed"
         "[#{call(e)}]"
       when :method then "#{R}.list_of(#{method_call(e)})"
       when :call_ref then "#{R}.list_of(#{R}.call_code(#{expr(e[1])}#{e[2].empty? ? "" : ", " + args(e[2])}))"
@@ -938,9 +1026,10 @@ module Ppism
     def listy?(e)
       case e[0]
       when :var then e[2] == :array || e[2] == :hash
-      when :list, :range, :slice, :hslice, :lslice, :method, :call_ref then true
+      when :list, :range, :slice, :hslice, :lslice, :method, :call_ref, :aslice_ref, :hslice_ref, :kvslice, :kvslice_index then true
       when :deref then e[1] == "@" || e[1] == "%"
-      when :call then (LIST_CALLS.include?(e[1]) && !@user_subs[e[1]] && list_call_ok?(e)) || user_list_call?(e)
+      when :call then (LIST_CALLS.include?(e[1]) && !@user_subs[e[1]] && list_call_ok?(e)) || user_list_call?(e) ||
+                      ((e[1] == "indexed" || e[1] == "builtin::indexed") && !@user_subs[e[1]])
       when :bind then e[3][0] == :match && e[1] == "=~"
       when :match then true
       when :readline then false
@@ -1074,8 +1163,15 @@ module Ppism
     def call(e, ctx = :scalar)
       name = e[1]
       a = e[2]
+      name = name[9..-1] if name.start_with?("builtin::")
+      name = name[6..-1] if name.start_with?("CORE::")
+      if name == "__SUB__"
+        return (@self_subs || [])[-1] || "nil"
+      end
+      return "#{R}.bi_#{name}(#{args(a)})" if BUILTIN_MODULE.include?(name) && !@user_subs[name]
       return "#{R}.call_sub(#{name.inspect}#{a.empty? ? "" : ", " + args(a)})" if name.include?("::") && !@user_subs[name].is_a?(String)
-      if @user_subs[name]
+      # Perl's builtins win over a sub of the same name (sub push in a class).
+      if @user_subs[name] && !BUILTINS.include?(name)
         target = @user_subs[name].is_a?(String) ? @user_subs[name] : nil
         return "#{R}.call_sub(#{target.inspect}#{a.empty? ? "" : ", " + args(a)})" if target
         return "#{R}.in_context(#{ctx == :list}) { #{Resolver.sub_name(name)}(#{args(a)}) }" if @want
@@ -1163,6 +1259,7 @@ module Ppism
       when "eof" then "#{R}.bool_val(#{R}.eof?(#{a.empty? ? "\"STDIN\"" : expr(a[0])}))"
       when "readline" then "#{R}.readline(#{expr(a[0])})"
       when "binmode", "local", "lock" then "1"
+      when "sprintf" then "#{R}.sprintf(#{args(a)})"
       else "#{Resolver.sub_name(name)}(#{args(a)})"
       end
     end
@@ -1332,7 +1429,8 @@ module Ppism
       when :av then used["@" + n[1]] = true unless n[1] == "_"
       when :hv then used["%" + n[1]] = true
       when :elem, :arylen, :slice then used["@" + n[1]] = true unless n[1] == "_"
-      when :helem, :hslice then used["%" + n[1]] = true
+      when :helem, :hslice, :kvslice then used["%" + n[1]] = true
+      when :kvslice_index then used["@" + n[1]] = true
       end
       n.each { |c| walk_vars(c, declared, used) }
     end
@@ -1433,6 +1531,8 @@ module Ppism
       when :helem then [:helem, hash_name(n[1]), node(n[2]), n[3]]
       when :slice then [:slice, lookup("@" + n[1]), node(n[2]), n[3]]
       when :hslice then [:hslice, hash_name(n[1]), node(n[2]), n[3]]
+      when :kvslice then [:kvslice, hash_name(n[1]), node(n[2]), n[3]]
+      when :kvslice_index then [:kvslice_index, lookup("@" + n[1]), node(n[2]), n[3]]
       when :arylen then [:arylen, lookup("@" + n[1]), n[2]]
       when :my, :mylist
         # The initializer of `my $x = $x` sees the outer $x; assign handles
@@ -1462,6 +1562,7 @@ module Ppism
         @package = saved
         [:package_block, n[1], body, n[3]]
       when :package_name then [:package_name, @package, n[-1]]
+      when :class then resolve_class(n)
       when :use_parent then [:isa_assign, @package, [:list, n[1].map { |x| [:str, x, n[2]] }, n[2]], n[2]]
       when :sub
         was = @in_sub
@@ -1485,7 +1586,7 @@ module Ppism
       when :call
         name = n[1]
         qualified = @package == "main" || name.include?("::") ? name : "#{@package}::#{name}"
-        name = qualified if @user_subs[qualified].is_a?(String)
+        name = qualified if @user_subs[qualified].is_a?(String) && !Emitter::BUILTINS.include?(name)
         args = node(n[2])
         args += [[:str, @package, n[3]]] if name == "bless" && args.size == 1
         [:call, name, args, n[3]]
@@ -1515,6 +1616,50 @@ module Ppism
       else
         n.map { |c| node(c) }
       end
+    end
+
+    # [:class, name, fields, members, line]; each field is
+    # [ruby_local, name, kind, attrs, default].
+    def resolve_class(n)
+      saved = @package
+      @package = n[1]
+      stmts = n[2][1]
+      field_nodes = stmts.select { |s| s[0] == :field }
+      keys = field_nodes.map { |f| key_of(f[1]) }
+      members = []
+      fields = nil
+      in_class_scope(keys) do |names|
+        fields = field_nodes.each_with_index.map do |f, i|
+          [names[i], f[1][1], var_kind(f[1]), f[2], f[3] ? node(f[3]) : nil]
+        end
+        stmts.each do |s|
+          case s[0]
+          when :field then nil
+          when :adjust then members << [:adjust, node(s[1]), s[2]]
+          end
+        end
+      end
+      stmts.each do |s|
+        next unless s[0] == :method_def
+        in_class_scope(keys) do |_names|
+          members << [:method_def, s[1], node(s[2]), s[3]]
+        end
+      end
+      stmts.each { |s| members << node(s) unless [:field, :adjust, :method_def].include?(s[0]) }
+      @package = saved
+      [:class, n[1], fields, members, n[3]]
+    end
+
+    def in_class_scope(keys)
+      was = @in_sub
+      saved = @scopes
+      @in_sub = true
+      @scopes = [{ "$self" => "_self" }]
+      names = keys.map { |k| declare(k) }
+      result = yield names
+      @scopes = saved
+      @in_sub = was
+      result
     end
 
     def var_kind(v)

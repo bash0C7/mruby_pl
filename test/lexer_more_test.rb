@@ -84,3 +84,15 @@ class LexerMoreTest < Minitest::Test
     assert_equal [[:readline, "STDIN"], [:op, ","], [:readline, "$fh"]], lex("<STDIN>, <$fh>")
   end
 end
+
+class LexerTailTest < Minitest::Test
+  def test_end_and_data_markers_stop_the_program_text
+    lexer = Ppism::Lexer.new("print 1;\n__DATA__\nx\ny\n")
+    assert_equal [[:ident, "print"], [:num, 1], [:op, ";"]], lexer.tokens.map { |t| [t[0], t[1]] }[0...-1]
+    assert_equal "x\ny\n", lexer.data
+  end
+
+  def test_logical_xor_operator
+    assert_equal [:op, "^^"], Ppism::Lexer.new("$a ^^ $b").tokens[1][0, 2]
+  end
+end

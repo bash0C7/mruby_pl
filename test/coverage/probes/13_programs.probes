@@ -1,0 +1,71 @@
+### word-frequency | 5.0 | count words with a hash
+my $text = "the cat and the hat and the bat";
+my %count;
+$count{$_}++ for split /\s+/, $text;
+for my $w (sort { $count{$b} <=> $count{$a} || $a cmp $b } keys %count) {
+  printf "%-4s %d\n", $w, $count{$w};
+}
+### prime-sieve | 5.0 | sieve of Eratosthenes
+my $n = 50;
+my @is = (1) x ($n + 1);
+@is[0, 1] = (0, 0);
+for my $i (2 .. int(sqrt $n)) {
+  next unless $is[$i];
+  for (my $j = $i * $i; $j <= $n; $j += $i) { $is[$j] = 0 }
+}
+print join(" ", grep { $is[$_] } 0 .. $n), "\n";
+### matrix-multiply | 5.0 | array of arrays arithmetic
+my @a = ([1, 2], [3, 4]);
+my @b = ([5, 6], [7, 8]);
+my @c;
+for my $i (0 .. 1) {
+  for my $j (0 .. 1) {
+    $c[$i][$j] = 0;
+    $c[$i][$j] += $a[$i][$_] * $b[$_][$j] for 0 .. 1;
+  }
+}
+print join(" ", map { join(",", @$_) } @c), "\n";
+### stack-class | 5.0 | a small class with methods
+package Stack;
+sub new { my $class = shift; return bless { items => [] }, $class }
+sub push { my ($self, @x) = @_; push @{ $self->{items} }, @x; return $self }
+sub pop { my $self = shift; return pop @{ $self->{items} } }
+sub size { my $self = shift; return scalar @{ $self->{items} } }
+package main;
+my $s = Stack->new;
+$s->push(1, 2, 3);
+my $top = $s->pop;
+print "top=$top size=", $s->size, "\n";
+### dumper-recursion | 5.0 | recursive walk over nested refs
+sub dump_it {
+  my $d = shift;
+  if (ref $d eq 'HASH') { return "{" . join(",", map { "$_:" . dump_it($d->{$_}) } sort keys %$d) . "}" }
+  if (ref $d eq 'ARRAY') { return "[" . join(",", map { dump_it($_) } @$d) . "]" }
+  return defined $d ? $d : "undef";
+}
+print dump_it({ a => [1, 2, { b => undef }], c => "x" }), "\n";
+### reverse-words | 5.0 | split, reverse, join, ucfirst
+my $line = "perl on picoruby is fun";
+print join(" ", map { ucfirst } reverse split / /, $line), "\n";
+### fizzbuzz-oneliner | 5.0 | ternary chain with modulus
+print join(" ", map { $_ % 15 ? $_ % 5 ? $_ % 3 ? $_ : "Fizz" : "Buzz" : "FizzBuzz" } 1 .. 15), "\n";
+### closure-generators | 5.0 | closures over loop variables
+my @subs;
+for my $i (1 .. 3) { push @subs, sub { return $i * 10 } }
+print join(",", map { $_->() } @subs), "\n";
+### string-report | 5.0 | sprintf table with totals
+my %sales = (apple => 3.5, banana => 12, cherry => 0.25);
+my $total = 0;
+for my $k (sort keys %sales) {
+  printf "%-8s %6.2f\n", $k, $sales{$k};
+  $total += $sales{$k};
+}
+printf "%-8s %6.2f\n", "TOTAL", $total;
+### regex-parse-log | 5.0 | captures in a loop over lines
+my @log = ("GET /index 200", "POST /api 500", "GET /about 404");
+my %by;
+for (@log) {
+  next unless /^(\w+) (\S+) (\d+)$/;
+  push @{ $by{$1} }, "$2:$3";
+}
+print "$_ => @{$by{$_}}\n" for sort keys %by;

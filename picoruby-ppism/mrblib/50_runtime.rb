@@ -248,6 +248,10 @@ module Ppism
         end
         spec = fmt[i..j]
         conv = fmt[j]
+        while spec.include?("*")
+          w = num(args.shift).to_i
+          spec = spec.sub("*", w.to_s)
+        end
         k = 1
         k += 1 while k < spec.size && digit?(spec[k])
         if k > 1 && spec[k] == "$"

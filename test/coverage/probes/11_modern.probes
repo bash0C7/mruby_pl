@@ -1,0 +1,60 @@
+### try-catch-finally | 5.36 | try / catch / finally
+--- expect
+c:x
+f
+--- code
+use feature 'try'; no warnings; try { die "x\n" } catch ($e) { print "c:$e" } finally { print "f\n" }
+### defer | 5.36 | defer blocks run at scope exit
+--- expect
+1
+2
+--- code
+use feature 'defer'; no warnings; { defer { print "2\n" } print "1\n"; }
+### builtin-trim | 5.36 | builtin::trim
+--- expect
+[a b]
+--- code
+use builtin 'trim'; no warnings; print "[", trim("  a b  "), "]\n";
+### builtin-ceil-floor | 5.36 | builtin::ceil / floor
+--- expect
+2 -2
+--- code
+use builtin qw(ceil floor); no warnings; print ceil(1.2), " ", floor(-1.2), "\n";
+### builtin-blessed-reftype | 5.36 | builtin::blessed / reftype
+--- expect
+Foo HASH
+--- code
+use builtin qw(blessed reftype); no warnings; my $o = bless {}, 'Foo'; print blessed($o), " ", reftype($o), "\n";
+### builtin-indexed | 5.36 | builtin::indexed
+--- expect
+0 a 1 b
+--- code
+use builtin 'indexed'; no warnings; my @a = indexed('a', 'b'); print "@a\n";
+### logical-xor-operator | 5.40 | ^^ logical xor
+--- expect
+t f
+--- code
+print((1 ^^ 0) ? "t" : "f", " ", (1 ^^ 1) ? "t" : "f", "\n");
+### class-field-reader | 5.40 | field :param :reader
+--- expect
+5
+--- code
+use v5.40; use experimental 'class'; class P { field $x :param :reader; } say P->new(x => 5)->x;
+### any-all-keywords | 5.42 | any / all as keywords
+--- expect
+has big
+all positive
+--- code
+use v5.42; use experimental qw(keyword_any keyword_all); my @n = (1, 5, 9); say "has big" if any { $_ > 8 } @n; say "all positive" if all { $_ > 0 } @n;
+### postfix-deref-slice | 5.24 | $r->@[0, 2] and $h->%{...}
+my $r = [10, 20, 30]; my @s = $r->@[0, 2]; print "@s\n";
+### key-value-slice | 5.20 | %h{'a', 'b'}
+my %h = (a => 1, b => 2, c => 3); my %s = %h{'a', 'b'}; print join(",", map { "$_=$s{$_}" } sort keys %s), "\n";
+### fc | 5.16 | fc() casefolding
+use feature 'fc'; print fc("HeLLo"), "\n";
+### current-sub | 5.16 | __SUB__ for anonymous recursion
+use feature 'current_sub'; my $f = sub { my $n = shift; $n <= 1 ? 1 : $n * __SUB__->($n - 1) }; print $f->(5), "\n";
+### state-array | 5.28 | state @a
+use feature 'state'; sub f { state @a; push @a, 1; return scalar @a } f(); print f(), "\n";
+### say-list | 5.10 | say with a list
+use feature 'say'; say 1, 2;

@@ -9,14 +9,18 @@ module Ppism
     OPS3 = ["<=>", "**=", "||=", "&&=", "...", "//=", "<<=", ">>="]
     OPS2 = ["==", "!=", "<=", ">=", ".=", "+=", "-=", "*=", "/=", "&&", "||",
             "..", "++", "--", "=>", "**", "->", "=~", "!~", "::", "%=", "//",
-            "&=", "|=", "^=", "<<", ">>"]
+            "&=", "|=", "^=", "<<", ">>", "^^"]
     OPS1 = ["=", "+", "-", "*", "/", "%", ".", "<", ">", "!", "?", ":",
             ";", ",", "(", ")", "{", "}", "[", "]", "\\", "&", "|", "^", "~", "$", "@"]
     # Punctuation variables read as one name after `$`.
     SPECIAL_VARS = "&`'+!@/\\,;.0\"<>"
     PAIRS = { "(" => ")", "[" => "]", "{" => "}", "<" => ">" }
 
+    # The text after __END__ / __DATA__, which <DATA> reads.
+    attr_reader :data
+
     def initialize(src)
+      @data = nil
       @src = src
       @pos = 0
       @line = 1
@@ -195,7 +199,11 @@ module Ppism
     def lex_word
       start = @pos
       word = read_name
-      if QUOTE_LIKE.include?(word) && quote_delimiter?
+      if word == "__END__" || word == "__DATA__"
+        line_end = @src.index("\n", @pos)
+        @data = line_end ? @src[(line_end + 1)..-1] : ""
+        @pos = @src.size
+      elsif QUOTE_LIKE.include?(word) && quote_delimiter?
         lex_quote_like(word)
       elsif word == "x" && peek == "=" && peek(1) != "=" && peek(1) != "~" && value_before?
         @pos += 1

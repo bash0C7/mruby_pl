@@ -129,6 +129,57 @@ module Ppism
       v
     end
 
+    def self.kv_slice(h, keys)
+      out = []
+      keys.each do |k|
+        k = key(k)
+        out << k << h[k] if h.key?(k)
+      end
+      out
+    end
+
+    def self.kv_slice_index(ary, idx)
+      out = []
+      idx.each { |i| out << i << elem(ary, i) }
+      out
+    end
+
+    # builtin:: functions (5.36).
+    def self.bi_true(*) = 1
+    def self.bi_false(*) = ""
+    def self.bi_is_bool(v) = bool_val(v == 1 || v == "")
+    def self.bi_trim(v) = str(v).strip
+    def self.bi_ceil(v)
+      n = num(v)
+      n.is_a?(Integer) ? n : n.ceil
+    end
+    def self.bi_floor(v)
+      n = num(v)
+      n.is_a?(Integer) ? n : n.floor
+    end
+    def self.bi_blessed(v)
+      (v.is_a?(Ref) || v.is_a?(ScalarRef)) ? v.blessed : nil
+    end
+    def self.bi_reftype(v)
+      case v
+      when Ref, ScalarRef then v.kind
+      when Proc then "CODE"
+      else nil
+      end
+    end
+    def self.bi_refaddr(v) = (v.is_a?(Ref) || v.is_a?(ScalarRef) || v.is_a?(Proc)) ? num(v) : nil
+    def self.bi_indexed(*items)
+      out = []
+      items.each_with_index { |v, i| out << i << v }
+      ListValue.new(out)
+    end
+    def self.bi_weaken(*) = nil
+    def self.bi_unweaken(*) = nil
+    def self.bi_is_weak(*) = ""
+    def self.bi_stringify(v) = str(v)
+    def self.bi_created_as_string(v) = bool_val(v.is_a?(String))
+    def self.bi_created_as_number(v) = bool_val(v.is_a?(Integer) || v.is_a?(Float))
+
     def self.lslice(list, idx)
       idx.map { |i| list[num(i).to_i] }
     end

@@ -185,3 +185,62 @@ class DescentMoreTest < Minitest::Test
     assert_equal [:range, n(1), n(3), 1], stmt("1 ... 3")
   end
 end
+
+class DescentModernTest < Minitest::Test
+  def stmts(src)
+    result = Ppism.parse(src)
+    assert result.success?, result.errors.map(&:message).join(", ")
+    result.value[1]
+  end
+
+  def stmt(src) = stmts(src)[0]
+  def n(v) = [:num, v, 1]
+  def s(v) = [:str, v, 1]
+  def sv(name) = [:sv, name, 1]
+  def blk(*st) = [:block, st, 1]
+
+  def test_defer
+    assert_equal [:defer, blk(n(1)), 1], stmt("defer { 1 }")
+  end
+
+  def test_logical_xor_is_at_the_oror_level
+    assert_equal [:binop, "^^", sv("a"), [:and, sv("b"), sv("c"), 1], 1], stmt("$a ^^ $b && $c")
+  end
+
+  def test_lexical_sub_is_a_sub
+    assert_equal [:sub, "f", blk(n(1)), 1], stmt("my sub f { 1 }")
+  end
+
+  def test_sort_subname_with_parenthesized_list
+    assert_equal [:call, "sort", [[:funcref, "byn", 1], n(3), n(1)], 1], stmt("sort byn (3, 1)")
+  end
+
+  def test_bareword_before_comma_is_a_call_without_arguments
+    assert_equal [:call, "print", [[:call, "true", [], 1], s("|")], 1], stmt('print true, "|"')
+  end
+
+  def test_postfix_deref_slices
+    assert_equal [:list, [[:aslice_ref, sv("r"), [:list, [n(0), n(2)], 1], 1], [:hslice_ref, sv("h"), [:list, [s("a")], 1], 1]], 1],
+                 stmt("$r->@[0, 2], $h->@{'a'}")
+  end
+
+  def test_key_value_slices
+    assert_equal [:list, [[:kvslice, "h", [:list, [s("a")], 1], 1], [:kvslice_index, "a", [:list, [n(0)], 1], 1]], 1],
+                 stmt("%h{'a'}, %a[0]")
+  end
+
+  def test_current_sub
+    assert_equal [:call_ref, [:call, "__SUB__", [], 1], [n(1)], 1], stmt("__SUB__->(1)")
+  end
+
+  def test_class_with_fields_and_methods
+    assert_equal [:class, "P", blk([:field, sv("x"), ["param", "reader"], n(0), 1],
+                                   [:method_def, "get", blk(sv("x")), 1],
+                                   [:adjust, blk(n(1)), 1]), 1],
+                 stmt("class P { field $x :param :reader = 0; method get { $x } ADJUST { 1 } }")
+  end
+
+  def test_statement_form_class
+    assert_equal [[:class, "P", blk([:field, sv("y"), [], nil, 1]), 1]], stmts("class P; field $y;")
+  end
+end

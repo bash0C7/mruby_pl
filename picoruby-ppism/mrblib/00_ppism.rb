@@ -49,13 +49,23 @@ module Ppism
   # methods on Ppism or on Object.
   def self.run(src, parser: :descent)
     code = to_ruby(src, parser: parser)
-    execute(code)
+    execute(code, data_section(src))
+  end
+
+  # The text after __END__ / __DATA__, for <DATA>.
+  def self.data_section(src)
+    lexer = Lexer.new(src)
+    lexer.tokens
+    lexer.data
+  rescue SyntaxError
+    nil
   end
 
   # exit unwinds to here; die that nobody catches goes to STDERR, and the
   # program ends there like perl's.
-  def self.execute(code)
+  def self.execute(code, data = nil)
     Runtime.reset
+    Runtime.set_data(data)
     top = Object.new.instance_eval { binding }
     eval(code, top)
   rescue Runtime::Exit
@@ -76,7 +86,7 @@ module Ppism
     puts code
     puts "# Output"
     begin
-      execute(code)
+      execute(code, data_section(src))
     rescue Runtime::Die => e
       print Runtime.str(e.value)
     rescue => e
