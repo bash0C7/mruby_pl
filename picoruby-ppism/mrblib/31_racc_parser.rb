@@ -2895,7 +2895,7 @@ def _reduce_18(val, _values, result)
 end
 
 def _reduce_19(val, _values, result)
- l = val[0][1]; result = [:foreach, [:my, [val[2]], l], val[3], val[4], l]
+ l = val[0][1]; result = [:foreach, [val[1][0] == :our ? :our : :my, [val[2]], l], val[3], val[4], l]
     result
 end
 

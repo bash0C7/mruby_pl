@@ -116,7 +116,7 @@ static mrb_value class_node(ppism_lrama_state *p, mrb_value name, mrb_value attr
 
 %type <node> body stmts lsimple simple nomod base compound block cond elsifs else_opt
 %type <node> foreach_list opt_expr lowexpr comma items expr term post subs primary hsub
-%type <node> myvar myvars localvars deref_target fh bfn sig_opt sigparams class_attrs
+%type <node> myvar myvars localvars deref_target fh bfn sig_opt sigparams class_attrs decl_kw
 
 /* Loosest first, as in perlop. */
 %nonassoc LOWEST
@@ -253,7 +253,7 @@ compound
       }
   | FOR decl_kw myvar foreach_list block
       {
-        mrb_value var = nd(p, @1.first_line, "my", 1, one(p, $3));
+        mrb_value var = nd(p, @1.first_line, str_is($2, "our") ? "our" : "my", 1, one(p, $3));
         $$ = nd(p, @1.first_line, "foreach", 3, var, $4, $5);
       }
   | FOR decl_kw DECL_LPAREN myvars ')' foreach_list block
@@ -308,7 +308,7 @@ compound
   | LABEL ':' compound { $$ = nd(p, @1.first_line, "label", 2, $1, $3); }
   ;
 
-/* foreach my/our/state $x: all three make [:my, ...], as parse_for does. */
+/* foreach our $x makes [:our, ...]; my and state make [:my, ...], as parse_for does. */
 class_attrs
   : %empty { $$ = ary(p); }
   | class_attrs ATTR { $$ = push(p, $1, $2); }

@@ -93,6 +93,11 @@ class SemanticsTest < Minitest::Test
     assert_like_perl('package P; sub up { $_[0] = uc $_[0] } package main; my $s = "x"; P::up($s); print "$s\n";')
   end
 
+  def test_foreach_over_a_global_localizes_it_for_the_subs_called
+    assert_like_perl('our $x = 9; sub show { print $x } for our $x (1..2) { show() } print "|$x|\n"; for $x (3..4) { show() } print "|$x|\n";')
+    assert_like_perl('our @a = (1, 2); for our $y (@a) { $y *= 10 } print "@a\n"; my $z = 5; for $z (1..2) { } print "$z\n";')
+  end
+
   def test_use_integer_truncates_arithmetic_until_the_end_of_the_block
     assert_like_perl('use integer; print 7 / 2, " ", -7 / 2, " ", -7 % 2, " ", 3.7 + 1.2, " ", 2.5 * 2.5, "\n"; { no integer; print 7 / 2, "\n"; } print 7/2, "\n"; my $x = 10; $x /= 3; print "$x\n"; sub f { 9 / 2 } print f(), "\n";')
     assert_like_perl('{ use integer; print 7 / 2, "\n"; } print 7 / 2, "\n";')

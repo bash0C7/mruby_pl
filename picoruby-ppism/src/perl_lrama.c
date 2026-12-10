@@ -3266,7 +3266,7 @@ yyreduce:
   case 43: /* compound: FOR decl_kw myvar foreach_list block  */
 #line 255 "picoruby-ppism/src/perl_lrama.y"
       {
-        mrb_value var = nd(p, (yylsp[-4]).first_line, "my", 1, one(p, (yyvsp[-2].node)));
+        mrb_value var = nd(p, (yylsp[-4]).first_line, str_is((yyvsp[-3].node), "our") ? "our" : "my", 1, one(p, (yyvsp[-2].node)));
         (yyval.node) = nd(p, (yylsp[-4]).first_line, "foreach", 3, var, (yyvsp[-1].node), (yyvsp[0].node));
       }
 #line 3273 "picoruby-ppism/src/perl_lrama.c"

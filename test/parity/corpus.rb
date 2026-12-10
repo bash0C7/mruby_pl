@@ -4,6 +4,7 @@
 PARITY_SOURCES = [
   # prototypes are dropped, even where they look like special variables
   "sub f($;$) { 1 } sub g(\\@;$$) { 2 }",
+  "for our $x (1) { } for state $y (2) { } for my $z (3) { } for $w (4) { }",
   # a list operator in a signature default takes the commas after it
   "sub h ($a, $b = join '-', 1, 2) { 1 } sub k ($a, $b = join('-', 1), $c = [map { $_ } 1, 2], $d) { 2 }",
   # expressions and precedence

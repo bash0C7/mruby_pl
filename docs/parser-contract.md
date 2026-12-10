@@ -76,3 +76,4 @@ Ppism::LramaParser.new(tokens).parse  # 同上（C で定義）
 ## プラグマ
 
 - `use integer;` → `[:pragma, "integer", true, l]`、`no integer;` → `[:pragma, "integer", false, l]`（文）。そのほかの `use` / `no` は、これまでどおり何も残さない（`use parent` / `use base` は `[:use_parent]`）。効く範囲（その block の終わりまで）は Resolver が決める。
+- `for our $x (...)` → `[:foreach, [:our, [[:sv, "x", l]], l], list, block, l]`（`my` と `state` は `[:my, ...]` のまま）。

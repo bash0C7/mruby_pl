@@ -242,6 +242,21 @@ module Ppism
       $ppism_topic = saved
     end
 
+    # each_topic for any global loop variable, reached through get and set.
+    def self.each_global(ary, get, set)
+      saved = get.call
+      i = 0
+      while i < ary.size
+        set.call(ary[i])
+        yield
+        ary[i] = get.call if i < ary.size
+        i += 1
+      end
+      ary
+    ensure
+      set.call(saved)
+    end
+
     def self.map(list)
       saved = $ppism_topic
       out = []

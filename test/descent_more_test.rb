@@ -130,6 +130,11 @@ class DescentMoreTest < Minitest::Test
                  stmts("our $x; local $y = 1; state $z;")
   end
 
+  def test_foreach_our_keeps_the_global
+    assert_equal [:foreach, [:our, [sv("x")], 1], n(1), blk, 1], stmt("for our $x (1) { }")
+    assert_equal [:foreach, [:my, [sv("x")], 1], n(1), blk, 1], stmt("for state $x (1) { }")
+  end
+
   def test_prototype_with_special_variable_lookalikes_is_dropped
     assert_equal [:sub, "f", blk(n(1)), 1], stmt("sub f($;$) { 1 }")
     assert_equal [:sub, "g", blk(n(1)), 1], stmt("sub g(\\@;$$) { 1 }")

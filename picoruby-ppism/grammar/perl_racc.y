@@ -88,7 +88,7 @@ rule
           | UNTIL cond block { l = val[0][1]; result = [:while, [:not, val[1], l], val[2], l] }
           | UNTIL '(' rp block { l = val[0][1]; result = [:while, [:not, [:num, 1, l], l], val[3], l] }
           | FOR MY myvar foreach_list block
-              { l = val[0][1]; result = [:foreach, [:my, [val[2]], l], val[3], val[4], l] }
+              { l = val[0][1]; result = [:foreach, [val[1][0] == :our ? :our : :my, [val[2]], l], val[3], val[4], l] }
           | FOR MY '(' myvars rp foreach_list block
               { result = [:foreach, [:mylist, val[3], val[2][1]], val[5], val[6], val[0][1]] }
           | FOR SCALAR foreach_list block

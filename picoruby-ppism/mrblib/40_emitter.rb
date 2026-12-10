@@ -508,10 +508,13 @@ module Ppism
         return
       end
       var = s[1][0] == :my ? s[1][1][0] : s[1]
-      if var[1].start_with?("$")
+      if var[1] == "$ppism_topic"
         # A global loop variable ($_): set it per element, write it back so
         # the element is aliased, and restore it afterwards (Perl localizes).
         loop_body(d, "#{R}.each_topic(#{foreach_source(s[2])}) do", l, s[3], [:plain])
+      elsif var[1].start_with?("$")
+        g = var[1]
+        loop_body(d, "#{R}.each_global(#{foreach_source(s[2])}, lambda { #{g} }, lambda { |v| #{g} = v }) do", l, s[3], [:plain])
       elsif s[2][0] == :var && s[2][2] == :array && writes_var?(s[3], var[1])
         # Perl aliases the loop variable to each element; map! writes the
         # value back, so the body ends with the variable and next passes it.
@@ -1627,6 +1630,11 @@ module Ppism
       "$#{base}"
     end
 
+    def lexical?(key)
+      @scopes.reverse_each { |s| return !s[key].start_with?("$") if s[key] }
+      false
+    end
+
     def with_scope
       @scopes.push({})
       integer = @integer
@@ -1751,12 +1759,20 @@ module Ppism
       when :foreach
         list = node(n[2])
         with_scope do
+          # Without my, the loop runs on the global (localized) unless a
+          # lexical of that name is in scope. A file-scope lexical that subs
+          # share is a Ruby global too; localizing it gives the same result.
           var = if n[1][0] == :my || n[1][0] == :mylist
                   node(n[1])
+                elsif n[1][0] == :our
+                  v = n[1][1][0]
+                  [:var, declare_global(key_of(v)), :scalar, v[2]]
                 elsif n[1][1] == "_"
                   [:var, "$ppism_topic", :scalar, n[1][2]]
-                else
+                elsif lexical?("$" + n[1][1])
                   [:var, declare("$" + n[1][1]), :scalar, n[1][2]]
+                else
+                  [:var, lookup("$" + n[1][1]), :scalar, n[1][2]]
                 end
           [:foreach, var, list, node(n[3]), n[4]]
         end

@@ -242,8 +242,10 @@ module Ppism
       l = line
       advance
       if word?("my") || word?("our") || word?("state")
-        advance
-        var = op?("(") ? parse_decl(:mylist) : [:my, [parse_my_var], l]
+        # for our $x walks the global itself (localized); my and state make
+        # a fresh lexical.
+        kind = advance[1] == "our" ? :our : :my
+        var = op?("(") ? parse_decl(:mylist) : [kind, [parse_my_var], l]
         return [:foreach, var, parse_foreach_list, parse_block, l]
       elsif peek[0] == :scalar
         t = advance
