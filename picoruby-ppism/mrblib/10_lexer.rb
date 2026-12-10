@@ -133,6 +133,10 @@ module Ppism
       elsif c == "%" && word_start?(peek(1)) && !value_before?
         @pos += 1
         push(:hash, read_name)
+      elsif c == "%" && peek(1) == "+" && !value_before?
+        # %+: the named captures of the last match.
+        @pos += 2
+        push(:hash, "+")
       elsif word_start?(c)
         lex_word
       elsif c == "/" && !value_before?

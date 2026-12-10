@@ -96,3 +96,9 @@ class LexerTailTest < Minitest::Test
     assert_equal [:op, "^^"], Ppism::Lexer.new("$a ^^ $b").tokens[1][0, 2]
   end
 end
+
+class LexerNamedCapturesTest < Minitest::Test
+  def test_percent_plus_is_the_named_capture_hash
+    assert_equal [[:ident, "keys"], [:hash, "+"]], Ppism::Lexer.new("keys %+").tokens.map { |t| [t[0], t[1]] }[0...-1]
+  end
+end

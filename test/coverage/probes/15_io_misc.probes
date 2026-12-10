@@ -1,0 +1,30 @@
+### write-and-read-lines | 5.0 | write a file then read all lines
+my $p = "/tmp/ppism_probe_io.txt"; open(my $o, '>', $p) or die; print $o "a\nb\nc\n"; close $o; open(my $i, '<', $p) or die; my @l = <$i>; close $i; print scalar(@l), " $l[2]";
+### read-loop-chomp | 5.0 | while (my $l = <$fh>) with chomp
+my $p = "/tmp/ppism_probe_io2.txt"; open(my $o, '>', $p) or die; print $o "x\ny\n"; close $o; open(my $i, '<', $p) or die; while (my $l = <$i>) { chomp $l; print "[$l]" } close $i; print "\n";
+### append-mode | 5.0 | >> appends
+my $p = "/tmp/ppism_probe_io3.txt"; open(my $o, '>', $p) or die; print $o "1\n"; close $o; open($o, '>>', $p) or die; print $o "2\n"; close $o; open(my $i, '<', $p) or die; my @l = <$i>; print scalar(@l), "\n";
+### open-failure | 5.0 | open returns false for a missing file
+if (open(my $fh, '<', "/nonexistent/ppism")) { print "opened\n" } else { print "failed\n" }
+### printf-to-handle | 5.0 | printf $fh
+my $p = "/tmp/ppism_probe_io4.txt"; open(my $o, '>', $p) or die; printf $o "%03d\n", 7; close $o; open(my $i, '<', $p) or die; print <$i>;
+### sprintf-list-join | 5.0 | sprintf in map
+print join(",", map { sprintf("%02x", $_) } 10, 255), "\n";
+### lc-uc-chain | 5.0 | ucfirst(lc($s))
+print ucfirst(lc("hELLO")), "\n";
+### repeat-string-build | 5.0 | building a string in a loop with .=
+my $s = ""; $s .= $_ for 1 .. 5; print "$s\n";
+### numeric-sort-strings | 5.0 | sort { $a <=> $b } on numeric strings
+print join(" ", sort { $a <=> $b } qw(10 9 100 1)), "\n";
+### nested-ternary-assign | 5.0 | grade with nested ternaries
+for my $n (95, 75, 40) { my $g = $n >= 90 ? "A" : $n >= 70 ? "B" : "C"; print $g } print "\n";
+### last-expression-value-of-do | 5.0 | do block with if/else value
+my $x = do { if (1) { "yes" } else { "no" } }; print "$x\n";
+### unless-modifier-with-complex | 5.0 | statement unless cond && cond
+print "ok\n" unless 0 && 1;
+### hash-slice-assign | 5.0 | @h{qw(a b)} = (1, 2)
+my %h; @h{qw(a b)} = (1, 2); print join(",", map { "$_$h{$_}" } sort keys %h), "\n";
+### array-negative-slice | 5.0 | @a[-2, -1]
+my @a = (1 .. 5); print "@a[-2, -1]\n";
+### exists-vs-defined | 5.0 | exists true for undef value
+my %h = (k => undef); print exists $h{k} ? "e" : "-", defined $h{k} ? "d" : "-", "\n";

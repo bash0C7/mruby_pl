@@ -6,7 +6,7 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 126 / 265 (47.5%) pass on all three parsers.**
+**Total: 132 / 300 (44.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
@@ -23,6 +23,8 @@ the perldoc of Perl 5.42.
 | modern | 5 | 15 | 33 |
 | more_core | 11 | 20 | 55 |
 | programs | 0 | 10 | 0 |
+| regex_more | 0 | 20 | 0 |
+| io_misc | 6 | 15 | 40 |
 
 ## perldata
 
@@ -353,3 +355,48 @@ the perldoc of Perl 5.42.
 | closure-generators | 5.0 | closures over loop variables | ✅ | ❌ | ❌ |
 | string-report | 5.0 | sprintf table with totals | ✅ | ❌ | ❌ |
 | regex-parse-log | 5.0 | captures in a loop over lines | ✅ | ❌ | ❌ |
+
+## regex_more
+
+| feature | since | what | descent | racc | lrama |
+|---|---|---|:-:|:-:|:-:|
+| non-greedy | 5.0 | .*? matches as little as possible | ✅ | ❌ | ❌ |
+| alternation-groups | 5.0 | (cat | ✅ | ❌ | ❌ |
+| word-boundary | 5.0 | \b | ✅ | ❌ | ❌ |
+| lookahead | 5.0 | (?=...) and (?!...) | ✅ | ❌ | ❌ |
+| backreference | 5.0 | \1 in the pattern | ✅ | ❌ | ❌ |
+| quantifier-braces | 5.0 | {n,m} | ✅ | ❌ | ❌ |
+| case-insensitive-subst | 5.0 | s///gi | ✅ | ❌ | ❌ |
+| subst-count | 5.0 | s///g returns the count | ✅ | ❌ | ❌ |
+| match-in-list-assign | 5.0 | my ($k, $v) = split /=/, $s, 2 | ✅ | ❌ | ❌ |
+| split-trailing-empty | 5.0 | trailing empty fields are dropped | ✅ | ❌ | ❌ |
+| split-leading-empty | 5.0 | a leading empty field is kept | ✅ | ❌ | ❌ |
+| join-split-roundtrip | 5.0 | join and split on | ✅ | ❌ | ❌ |
+| tr-ranges-and-delete | 5.0 | tr/a-c//d deletes | ✅ | ❌ | ❌ |
+| tr-squeeze | 5.0 | tr/a-z//s squeezes runs | ✅ | ❌ | ❌ |
+| sprintf-in-subst | 5.0 | s///e with sprintf | ✅ | ❌ | ❌ |
+| regex-special-chars | 5.0 | escaped metacharacters | ✅ | ❌ | ❌ |
+| interpolated-pattern | 5.0 | /$re/ with a variable | ✅ | ❌ | ❌ |
+| quotemeta-pattern | 5.0 | \Q...\E | ✅ | ❌ | ❌ |
+| global-match-pos-loop | 5.0 | while /g with captures and positions | ✅ | ❌ | ❌ |
+| named-capture-hash | 5.10 | %+ after a match | ✅ | ❌ | ❌ |
+
+## io_misc
+
+| feature | since | what | descent | racc | lrama |
+|---|---|---|:-:|:-:|:-:|
+| write-and-read-lines | 5.0 | write a file then read all lines | ✅ | ❌ | ❌ |
+| read-loop-chomp | 5.0 | while (my $l = <$fh>) with chomp | ✅ | ❌ | ❌ |
+| append-mode | 5.0 | >> appends | ✅ | ❌ | ❌ |
+| open-failure | 5.0 | open returns false for a missing file | ✅ | ✅ | ✅ |
+| printf-to-handle | 5.0 | printf $fh | ✅ | ❌ | ❌ |
+| sprintf-list-join | 5.0 | sprintf in map | ✅ | ❌ | ❌ |
+| lc-uc-chain | 5.0 | ucfirst(lc($s)) | ✅ | ✅ | ✅ |
+| repeat-string-build | 5.0 | building a string in a loop with .= | ✅ | ✅ | ✅ |
+| numeric-sort-strings | 5.0 | sort { $a <=> $b } on numeric strings | ✅ | ❌ | ❌ |
+| nested-ternary-assign | 5.0 | grade with nested ternaries | ✅ | ✅ | ✅ |
+| last-expression-value-of-do | 5.0 | do block with if/else value | ✅ | ❌ | ❌ |
+| unless-modifier-with-complex | 5.0 | statement unless cond && cond | ✅ | ✅ | ✅ |
+| hash-slice-assign | 5.0 | @h{qw(a b)} = (1, 2) | ✅ | ❌ | ❌ |
+| array-negative-slice | 5.0 | @a[-2, -1] | ✅ | ✅ | ✅ |
+| exists-vs-defined | 5.0 | exists true for undef value | ✅ | ❌ | ❌ |

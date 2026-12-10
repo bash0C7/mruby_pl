@@ -1,0 +1,40 @@
+### non-greedy | 5.0 | .*? matches as little as possible
+"<a><b>" =~ /<(.+?)>/; print "$1\n";
+### alternation-groups | 5.0 | (cat|dog)
+for (qw(cat dog cow)) { print "$_ " if /^(cat|dog)$/ } print "\n";
+### word-boundary | 5.0 | \b
+my @w = ("a cat", "concat"); print scalar(grep { /\bcat\b/ } @w), "\n";
+### lookahead | 5.0 | (?=...) and (?!...)
+my $s = "price: 100 dollars, 200 euros"; my @d = $s =~ /(\d+)(?= dollars)/g; print "@d\n";
+### backreference | 5.0 | \1 in the pattern
+print "hello" =~ /(l)\1/ ? "double l\n" : "no\n";
+### quantifier-braces | 5.0 | {n,m}
+print join(",", "aaa ab aaaa" =~ /\b(a{3,4})\b/g), "\n";
+### case-insensitive-subst | 5.0 | s///gi
+my $s = "Perl perl PERL"; $s =~ s/perl/Ruby/gi; print "$s\n";
+### subst-count | 5.0 | s///g returns the count
+my $s = "a.b.c"; my $n = ($s =~ s/\./-/g); print "$n $s\n";
+### match-in-list-assign | 5.0 | my ($k, $v) = split /=/, $s, 2
+my ($k, $v) = split /=/, "a=b=c", 2; print "$k|$v\n";
+### split-trailing-empty | 5.0 | trailing empty fields are dropped
+my @f = split /,/, "a,b,,,"; print scalar(@f), "\n";
+### split-leading-empty | 5.0 | a leading empty field is kept
+my @f = split /,/, ",a,b"; print scalar(@f), "[$f[0]]\n";
+### join-split-roundtrip | 5.0 | join and split on |
+my @parts = split /\|/, "x|y|z"; print join("-", @parts), "\n";
+### tr-ranges-and-delete | 5.0 | tr/a-c//d deletes
+my $s = "abcdef"; (my $t = $s) =~ tr/a-c//d; print "$t\n";
+### tr-squeeze | 5.0 | tr/a-z//s squeezes runs
+my $s = "aabbccdd"; $s =~ tr/a-z//s; print "$s\n";
+### sprintf-in-subst | 5.0 | s///e with sprintf
+my $s = "1 22 333"; $s =~ s/(\d+)/sprintf("%04d", $1)/ge; print "$s\n";
+### regex-special-chars | 5.0 | escaped metacharacters
+print "a.b" =~ /^a\.b$/ ? "y" : "n", "a+b" =~ /a\+b/ ? "y" : "n", "\n";
+### interpolated-pattern | 5.0 | /$re/ with a variable
+my $word = "cat"; print "concatenate" =~ /$word/ ? "found\n" : "missing\n";
+### quotemeta-pattern | 5.0 | \Q...\E
+my $lit = "a.b"; print "axb" =~ /\Q$lit\E/ ? "y\n" : "n\n";
+### global-match-pos-loop | 5.0 | while /g with captures and positions
+my $s = "x=1,y=2"; my @pairs; while ($s =~ /(\w)=(\d)/g) { push @pairs, "$1$2" } print "@pairs\n";
+### named-capture-hash | 5.10 | %+ after a match
+if ("2026-12" =~ /(?<y>\d+)-(?<m>\d+)/) { print join(",", map { "$_=$+{$_}" } sort keys %+), "\n" }

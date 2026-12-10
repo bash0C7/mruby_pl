@@ -124,3 +124,9 @@ more_core/increment-undef
 more_core/string-numeric-eq
 more_core/array-functions-wantarray
 more_core/sprintf-rounding
+io_misc/open-failure
+io_misc/lc-uc-chain
+io_misc/repeat-string-build
+io_misc/nested-ternary-assign
+io_misc/unless-modifier-with-complex
+io_misc/array-negative-slice
