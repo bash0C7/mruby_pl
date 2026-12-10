@@ -710,6 +710,8 @@ module Ppism
         raise ParseError.new("cannot assign to #{lhs[1]}()", lhs[-1])
       when :cond
         "(#{cond(lhs[1])} ? (#{assign_to(lhs[2], value)}) : (#{assign_to(lhs[3], value)}))"
+      # (my $t = $s) =~ s/// works on $t after the copy.
+      when :assign then assign_to(lhs[2], value)
       else raise ParseError.new("cannot assign to #{lhs[0]}", lhs[-1])
       end
     end

@@ -248,7 +248,7 @@ the perldoc of Perl 5.42.
 | match-list-context | 5.0 | my ($a, $b) = $s =~ /re/ | ✅ | ❌ | ❌ |
 | match-global-list | 5.0 | my @all = $s =~ /\d+/g | ✅ | ❌ | ❌ |
 | match-global-while | 5.0 | while ($s =~ /re/g) | ✅ | ❌ | ❌ |
-| substitute | 5.0 | s/// and s///g | ❌ | ❌ | ❌ |
+| substitute | 5.0 | s/// and s///g | ✅ | ❌ | ❌ |
 | substitute-captures | 5.0 | s/(\w+)/<$1>/ | ✅ | ❌ | ❌ |
 | substitute-expr | 5.0 | s/(\d+)/$1*2/e | ✅ | ❌ | ❌ |
 | substitute-return-r | 5.14 | s///r returns the new string | ✅ | ❌ | ❌ |
