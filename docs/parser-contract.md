@@ -41,6 +41,22 @@ Ppism::LramaParser.new(tokens).parse  # 同上（C で定義）
 - `use` / `no` の文は木に残さない。
 - 行番号は各ノードの最後の要素。原則はそのノードの最初のトークンの行だが、手書きパーサの実際は次のとおりで、こちらが正解: 二項演算子（`+` や `eq` など）は演算子の行、`**` は底の先頭行、`or` / `and` / `xor` は右辺の先頭行、括弧の式は `(` の行。
 
+## M2 で増えた木（coverage を上げるために足したもの）
+
+`test/descent_more_test.rb` が形の仕様。迷ったら `Ppism.parse(src).value`（`:descent`）が正解。
+
+- **トークン**: `:match [pat, flags]`、`:subst [pat, repl, flags]`、`:trans [from, to, flags]`、`:qr [pat, flags]`、`:readline "STDIN"|"$fh"` が増えた。`$` `@` `%` `$#` `&` は前置のとき演算子トークン（デリファレンスと `&foo`）。`->` の直後の `@*` `%*` `$*` は1つの演算子トークン。`Foo::bar` は1つの `:ident`。数値・ヒアドキュメント・q/qq・POD は字句解析器が片付けるので、文法は気にしなくてよい。
+- **共有の補助**: `:match` / `:qr` / `:subst` のパターンは `Interpolation.parse(raw, line, regex: true)`、`:subst` の置換は `e` フラグなら `[:code, Interpolation.parse_code(repl, line), line]`、それ以外は `Interpolation.parse(repl, line)`。`:trans` は生の文字列のまま `[:trans, from, to, flags, line]`。
+- **ハッシュ**: `%h` → `[:hv, "h", l]`、`$h{k}` → `[:helem, "h", key, l]`（`{word}` と `{-word}` は `[:str]`）、`@a[...]` → `[:slice, "a", list, l]`、`@h{...}` → `[:hslice, "h", list, l]`（添字は常に `[:list, ...]`）、`(LIST)[...]` → `[:lslice, list, list, l]`。`word =>` の word は `[:str]`。
+- **リファレンス**: `[...]` → `[:anon_array, items, l]`、式の位置の `{...}` → `[:anon_hash, items, l]`、`\X` → `[:ref, X, l]`（`\&f` は `[:ref, [:funcref, "f", l], l]`）、`@$r` `@{...}` `$r->@*` → `[:deref, "@", inner, l]`（`%` `$` `$#` も同じ）、`$$r[0]` → `[:index, r, 0, l]`。
+- **添字の連鎖**: `->[i]` → `[:index, base, i, l]`、`->{k}` → `[:hindex, base, key, l]`、`->(args)` → `[:call_ref, base, args, l]`、`->name(args)` → `[:method, base, "name", args, l]`。添字（`:elem :helem :index :hindex`）の直後の `[` `{` は矢印を省いた添字。`Word->` の Word は `[:str]`（組み込みの語を除く）。
+- **呼び出し**: `&name(...)` → `[:call, "name", args, l]`、`&$f(...)` / `&{$f}(...)` → `[:call_ref, f, args, l]`。`map/grep/sort/first/any/all/none/reduce BLOCK LIST` は第1引数が `[:block_fn, block, l]`。`map/grep EXPR, LIST` も EXPR を `[:block_fn, [:block, [EXPR], l], l]` に包む。`sort NAME LIST` は `[:funcref, "NAME", l]`。`print/say/printf` のファイルハンドルは第1引数 `[:fh, "STDERR"|expr, l]`。
+- **ブロック**: 文頭の `{` は `[:bare_block, block, l]`、`do {}` → `[:do_block, block, l]`、`do {} while/until c` → `[:do_while, block, cond, l]`（until は `:not`）、`eval {}` → `[:eval_block, block, l]`、`sub {}` → `[:anon_sub, block, l]`、`try {} catch ($e) {}` → `[:try, block, [:sv, "e", l], block, l]`。
+- **文**: `LABEL:` → `[:label, "LABEL", stmt, l]`、`next/last/redo LABEL` → `[:next, "LABEL", l]`、`...` → `[:yada, l]`、`package Foo;` → `[:package, "Foo", l]`、`use parent ...` → `[:use_parent, [names], l]`、`__PACKAGE__` → `[:package_name, l]`。
+- **宣言**: `our` / `state` / `local` は `[:our, vars, l]` などで、括弧の有無で形は変わらない（`my` だけが `:my` / `:mylist` に分かれる）。`local` の中身は左辺値の式。`foreach my ($k, $v) (...)` の変数は `[:mylist, ...]`。
+- **シグネチャ**: `sub f ($x, $y = 2) {...}` は本体の先頭に `my ($x, $y) = @_;` と `if (@_ < 2) { $y = 2 }` を足した `[:sub, ...]` にする（専用のノードはない）。プロトタイプ `($$)` は捨てる。
+- **演算子**: `=~` / `!~` → `[:bind, op, target, rhs, l]`。`//` → `[:or_d, a, b, l]`（`||` と同じ段）。`| ^`（`&&` の下）、`&`（その下）、`<< >>`（`+` の上の段）、単項 `~` は `[:unop, "~", x, l]`。`isa` は関係演算子の段で、右の単語は `[:str]`。`...` は `..` と同じ `[:range]`。代入演算子に `//= x= |= &= ^= <<= >>=`。`(X) x N` の `(X)` は1要素でも `[:list]`。
+- **名前つき単項演算子**: 一覧は `DescentParser::NAMED_UNARY`。引数は shift の段（`<<` `>>`）で取る。`reverse` と `sort` はリスト演算子に移った。
 ## M2 第2弾（5.36〜5.42 の機能）
 
 `test/descent_more_test.rb` の `DescentModernTest` が形の仕様。

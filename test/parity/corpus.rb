@@ -49,6 +49,24 @@ PARITY_SOURCES = [
 
 # Inputs every strategy must reject (the error lines may differ).
 PARITY_ERRORS = [
-  "(1 + 2;", "if (1) { 1;", "1 +;", "my 1;", "sub { 1 }", "\"abc", "$a = ;", "foo(1,", "1 2;",
-  "1 .. 2 .. 3;", "$i++ ++;", "for () { }", "$x = %h;", "$x->y;",
+  "(1 + 2;", "if (1) { 1;", "1 +;", "my 1;", "\"abc", "$a = ;", "foo(1,", "1 2;",
+  "1 .. 2 .. 3;", "$i++ ++;", "for () { }", "$x->;", "$h{a;", "[1, 2;", "s/a/b", "@{$r;",
 ]
+
+# Every coverage probe (test/coverage/probes/*.probes) that :descent
+# accepts is a parity source too: the grammars follow descent into the
+# Perl the probes exercise.
+def parity_probe_sources(test_dir)
+  dir = "#{test_dir}/coverage/probes"
+  out = []
+  Dir.entries(dir).sort.each do |name|
+    next unless name.end_with?(".probes")
+    text = File.open("#{dir}/#{name}") { |f| f.read }
+    text.split("### ").drop(1).each do |chunk|
+      header, body = chunk.split("\n", 2)
+      body = body.split("--- code\n", 2)[1] if body.start_with?("--- expect\n")
+      out << ["#{name}: #{header.split("|")[0].strip}", body]
+    end
+  end
+  out.select { |_label, src| Ppism.parse(src).success? }
+end

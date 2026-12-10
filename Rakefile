@@ -33,10 +33,14 @@ namespace :generate do
   # module_eval on a string, and PicoRuby has no string eval.
   # The generated `require 'racc/parser.rb'` is dropped: mrblib has no
   # require, and the parser inherits Ppism::RaccRuntime::Parser instead.
+  # The `Ractor.make_shareable(...) if defined?(Ractor)` lines are dropped
+  # too: Ractor is never used, and their `if` comes after the tables, more
+  # than 32KB into the class body, where mrc's int16 jump offset overflows.
   desc "Regenerate #{RACC_PARSER} from #{RACC_GRAMMAR}"
   task :racc do
     sh "bundle", "exec", "racc", "-l", "-o", RACC_PARSER, RACC_GRAMMAR
-    sh "ruby", "-i", "-ne", "print unless $_.start_with?(\"require 'racc/\")", RACC_PARSER
+    sh "ruby", "-i", "-ne",
+       "print unless $_.start_with?(\"require 'racc/\") || $_.start_with?(\"Ractor.make_shareable\")", RACC_PARSER
   end
 
   # perl_lrama.c is committed, so building the gem (also for iOS) needs no
