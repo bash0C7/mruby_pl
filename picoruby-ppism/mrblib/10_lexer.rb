@@ -166,7 +166,7 @@ module Ppism
       @pos += 1
       start = @pos
       until peek == close
-        raise SyntaxError, "line #{@line}: unterminated string" if eof?
+        raise ParseError.new("unterminated string", @line) if eof?
         @line += 1 if peek == "\n"
         @pos += (peek == "\\" ? 2 : 1)
       end
@@ -200,7 +200,7 @@ module Ppism
           end
         end
       end
-      raise SyntaxError, "line #{@line}: unexpected character #{peek.inspect}"
+      raise ParseError.new("unexpected character #{peek.inspect}", @line)
     end
   end
 end
