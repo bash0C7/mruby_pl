@@ -6,25 +6,25 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 132 / 300 (44.0%) pass on all three parsers.**
+**Total: 286 / 300 (95.3%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
-| perldata | 21 | 35 | 60 |
-| perlop | 18 | 26 | 69 |
-| perlsyn | 14 | 22 | 64 |
-| perlsub | 9 | 18 | 50 |
-| perlref | 0 | 14 | 0 |
-| perlfunc_string | 18 | 24 | 75 |
-| perlfunc_list | 9 | 25 | 36 |
+| perldata | 35 | 35 | 100 |
+| perlop | 26 | 26 | 100 |
+| perlsyn | 21 | 22 | 95 |
+| perlsub | 16 | 18 | 89 |
+| perlref | 14 | 14 | 100 |
+| perlfunc_string | 24 | 24 | 100 |
+| perlfunc_list | 24 | 25 | 96 |
 | perlfunc_num | 11 | 13 | 85 |
-| perlre | 0 | 19 | 0 |
-| oo_and_misc | 10 | 24 | 42 |
-| modern | 5 | 15 | 33 |
-| more_core | 11 | 20 | 55 |
-| programs | 0 | 10 | 0 |
-| regex_more | 0 | 20 | 0 |
-| io_misc | 6 | 15 | 40 |
+| perlre | 19 | 19 | 100 |
+| oo_and_misc | 22 | 24 | 92 |
+| modern | 9 | 15 | 60 |
+| more_core | 20 | 20 | 100 |
+| programs | 10 | 10 | 100 |
+| regex_more | 20 | 20 | 100 |
+| io_misc | 15 | 15 | 100 |
 
 ## perldata
 
@@ -37,7 +37,7 @@ the perldoc of Perl 5.42.
 | double-quoted-escapes | 5.0 | \t \n \\ \" \$ in "" | ✅ | ✅ | ✅ |
 | interpolate-scalar | 5.0 | "$x" and "${x}" | ✅ | ✅ | ✅ |
 | interpolate-array | 5.0 | "@a" joins with space | ✅ | ✅ | ✅ |
-| interpolate-element | 5.0 | "$a[1]" and "$h{k}" | ✅ | ❌ | ❌ |
+| interpolate-element | 5.0 | "$a[1]" and "$h{k}" | ✅ | ✅ | ✅ |
 | interpolate-method-expr | 5.0 | "@{[ expr ]}" | ✅ | ✅ | ✅ |
 | q-qq-qw | 5.0 | q() qq{} qw// | ✅ | ✅ | ✅ |
 | heredoc | 5.0 | <<"EOT" | ✅ | ✅ | ✅ |
@@ -45,26 +45,26 @@ the perldoc of Perl 5.42.
 | array-literal-and-index | 5.0 | ($a[0], $a[-1]) | ✅ | ✅ | ✅ |
 | array-last-index | 5.0 | $#a | ✅ | ✅ | ✅ |
 | array-size-scalar | 5.0 | scalar(@a), @a in numeric context | ✅ | ✅ | ✅ |
-| array-slice | 5.0 | @a[1,2] | ✅ | ❌ | ❌ |
+| array-slice | 5.0 | @a[1,2] | ✅ | ✅ | ✅ |
 | array-assign-grow | 5.0 | assigning past the end grows the array | ✅ | ✅ | ✅ |
 | list-assignment-swap | 5.0 | ($a, $b) = ($b, $a) | ✅ | ✅ | ✅ |
 | list-assignment-count | 5.0 | scalar list assignment gives the rhs count | ✅ | ✅ | ✅ |
-| hash-literal-and-access | 5.0 | %h = (k => v); $h{k} | ✅ | ❌ | ❌ |
-| hash-keys-sorted | 5.0 | sort keys %h | ✅ | ❌ | ❌ |
-| hash-exists-delete | 5.0 | exists / delete | ✅ | ❌ | ❌ |
-| hash-slice | 5.0 | @h{qw(a b)} | ✅ | ❌ | ❌ |
-| hash-each | 5.0 | while (my ($k, $v) = each %h) | ✅ | ❌ | ❌ |
-| hash-in-list-context | 5.0 | %h flattens to a list | ✅ | ❌ | ❌ |
-| hash-count | 5.0 | scalar(keys %h) | ✅ | ❌ | ❌ |
+| hash-literal-and-access | 5.0 | %h = (k => v); $h{k} | ✅ | ✅ | ✅ |
+| hash-keys-sorted | 5.0 | sort keys %h | ✅ | ✅ | ✅ |
+| hash-exists-delete | 5.0 | exists / delete | ✅ | ✅ | ✅ |
+| hash-slice | 5.0 | @h{qw(a b)} | ✅ | ✅ | ✅ |
+| hash-each | 5.0 | while (my ($k, $v) = each %h) | ✅ | ✅ | ✅ |
+| hash-in-list-context | 5.0 | %h flattens to a list | ✅ | ✅ | ✅ |
+| hash-count | 5.0 | scalar(keys %h) | ✅ | ✅ | ✅ |
 | undef-value | 5.0 | undef and defined | ✅ | ✅ | ✅ |
 | numeric-string-conversion | 5.0 | "3abc" + 1 (with no warnings) | ✅ | ✅ | ✅ |
 | string-increment | 5.0 | magic ++ on "az" | ✅ | ✅ | ✅ |
-| wantarray | 5.0 | wantarray in list vs scalar context | ✅ | ✅ | ❌ |
-| local-variable | 5.0 | local $x | ✅ | ❌ | ❌ |
-| our-variable | 5.6 | our $x shared across subs | ✅ | ❌ | ❌ |
-| state-variable | 5.10 | state $n | ✅ | ❌ | ❌ |
+| wantarray | 5.0 | wantarray in list vs scalar context | ✅ | ✅ | ✅ |
+| local-variable | 5.0 | local $x | ✅ | ✅ | ✅ |
+| our-variable | 5.6 | our $x shared across subs | ✅ | ✅ | ✅ |
+| state-variable | 5.10 | state $n | ✅ | ✅ | ✅ |
 | special-var-underscore | 5.0 | $_ default in for and print | ✅ | ✅ | ✅ |
-| special-var-0-and-comma | 5.0 | $, and $" separators | ✅ | ❌ | ❌ |
+| special-var-0-and-comma | 5.0 | $, and $" separators | ✅ | ✅ | ✅ |
 
 ## perlop
 
@@ -78,23 +78,23 @@ the perldoc of Perl 5.42.
 | numeric-comparison | 5.0 | == != < > <= >= <=> | ✅ | ✅ | ✅ |
 | string-comparison | 5.0 | eq ne lt gt le ge cmp | ✅ | ✅ | ✅ |
 | logical-ops | 5.0 | && | ✅ | ✅ | ✅ |
-| defined-or | 5.10 | // and //= | ✅ | ❌ | ❌ |
+| defined-or | 5.10 | // and //= | ✅ | ✅ | ✅ |
 | low-precedence-logic | 5.0 | and or not xor | ✅ | ✅ | ✅ |
 | ternary | 5.0 | ?: and nested ?: | ✅ | ✅ | ✅ |
-| assignment-ops | 5.0 | += -= *= /= .= %= **= x= | ✅ | ❌ | ❌ |
-| bitwise-assignment-ops | 5.0 |  | ✅ | ❌ | ❌ |
+| assignment-ops | 5.0 | += -= *= /= .= %= **= x= | ✅ | ✅ | ✅ |
+| bitwise-assignment-ops | 5.0 |  | ✅ | ✅ | ✅ |
 | logical-assignment-ops | 5.0 |  | ✅ | ✅ | ✅ |
 | increment-decrement | 5.0 | pre/post ++ and -- | ✅ | ✅ | ✅ |
-| bitwise-ops | 5.0 | & | ✅ | ❌ | ❌ |
+| bitwise-ops | 5.0 | & | ✅ | ✅ | ✅ |
 | unary-minus-string | 5.0 | -"foo" is "-foo" | ✅ | ✅ | ✅ |
 | range-list | 5.0 | 1..5 and 'a'..'e' | ✅ | ✅ | ✅ |
 | chained-comparison | 5.32 | 1 < $x < 10 | ✅ | ✅ | ✅ |
 | string-multiplication-context | 5.0 | "3" * "4" | ✅ | ✅ | ✅ |
-| comma-operator-scalar | 5.0 | scalar comma returns the last value | ✅ | ❌ | ❌ |
-| list-slice | 5.0 | (list)[i, j] | ✅ | ❌ | ❌ |
+| comma-operator-scalar | 5.0 | scalar comma returns the last value | ✅ | ✅ | ✅ |
+| list-slice | 5.0 | (list)[i, j] | ✅ | ✅ | ✅ |
 | precedence | 5.0 | 2 + 3 * 4 ** 2 | ✅ | ✅ | ✅ |
-| isa-operator | 5.32 | $obj isa Class | ✅ | ❌ | ❌ |
-| yada-yada | 5.12 | ... statement dies Unimplemented | ✅ | ❌ | ❌ |
+| isa-operator | 5.32 | $obj isa Class | ✅ | ✅ | ✅ |
+| yada-yada | 5.12 | ... statement dies Unimplemented | ✅ | ✅ | ✅ |
 | numeric-string-equality | 5.0 | "1.0" == 1 but ne "1" | ✅ | ✅ | ✅ |
 
 ## perlsyn
@@ -111,18 +111,18 @@ the perldoc of Perl 5.42.
 | foreach-aliasing | 5.0 | modifying the loop var changes the array | ✅ | ✅ | ✅ |
 | last-next | 5.0 | last and next | ✅ | ✅ | ✅ |
 | redo | 5.0 | redo restarts the iteration | ❌ | ❌ | ❌ |
-| labels | 5.0 | next OUTER in nested loops | ✅ | ❌ | ❌ |
+| labels | 5.0 | next OUTER in nested loops | ✅ | ✅ | ✅ |
 | last-in-while | 5.0 | last inside while | ✅ | ✅ | ✅ |
 | statement-modifiers | 5.0 | EXPR if/unless/while/until/for | ✅ | ✅ | ✅ |
-| do-block | 5.0 | my $x = do { ... } | ✅ | ❌ | ❌ |
-| do-while | 5.0 | do {} while | ✅ | ❌ | ❌ |
-| bare-block-scope | 5.0 | { my $x } scoping | ✅ | ❌ | ❌ |
-| bare-block-last | 5.0 | last out of a bare block | ✅ | ❌ | ❌ |
+| do-block | 5.0 | my $x = do { ... } | ✅ | ✅ | ✅ |
+| do-while | 5.0 | do {} while | ✅ | ✅ | ✅ |
+| bare-block-scope | 5.0 | { my $x } scoping | ✅ | ✅ | ✅ |
+| bare-block-last | 5.0 | last out of a bare block | ✅ | ✅ | ✅ |
 | nested-subs-recursion | 5.0 | recursive factorial | ✅ | ✅ | ✅ |
 | comments-and-pod | 5.0 | # comments and =pod blocks are skipped | ✅ | ✅ | ✅ |
 | string-ops-in-condition | 5.0 | "0" and "" are false, "0.0" is true | ✅ | ✅ | ✅ |
-| try-catch | 5.34 | use feature 'try' | ✅ | ❌ | ❌ |
-| for-list-multiple-vars | 5.36 | foreach my ($k, $v) (%h) | ✅ | ❌ | ❌ |
+| try-catch | 5.34 | use feature 'try' | ✅ | ✅ | ✅ |
+| for-list-multiple-vars | 5.36 | foreach my ($k, $v) (%h) | ✅ | ✅ | ✅ |
 
 ## perlsub
 
@@ -134,16 +134,16 @@ the perldoc of Perl 5.42.
 | sub-args-count | 5.0 | scalar(@_) | ✅ | ✅ | ✅ |
 | sub-implicit-return | 5.0 | last expression is the return value | ✅ | ✅ | ✅ |
 | sub-return-list | 5.0 | return (a, b) into my ($x, $y) | ✅ | ✅ | ✅ |
-| sub-ampersand-call | 5.0 | &foo() call form | ✅ | ❌ | ❌ |
+| sub-ampersand-call | 5.0 | &foo() call form | ✅ | ✅ | ✅ |
 | sub-call-before-definition | 5.0 | foo() used before sub foo | ✅ | ✅ | ✅ |
 | sub-recursion | 5.0 | recursive sub | ✅ | ✅ | ✅ |
 | sub-modify-args-alias | 5.0 | @_ aliases the caller's variables | ❌ | ❌ | ❌ |
-| anon-sub | 5.0 | my $f = sub { ... }; $f->() | ✅ | ❌ | ❌ |
-| closure-counter | 5.0 | closure keeps its own variable | ✅ | ❌ | ❌ |
-| code-ref-call-forms | 5.0 | &$f() and &{$f}() | ✅ | ❌ | ❌ |
-| named-sub-ref | 5.0 | \&foo | ✅ | ❌ | ❌ |
-| signatures | 5.36 | sub f ($x, $y = 2) { ... } | ✅ | ❌ | ❌ |
-| wantarray-return | 5.0 | sub returns list or count by context | ✅ | ✅ | ❌ |
+| anon-sub | 5.0 | my $f = sub { ... }; $f->() | ✅ | ✅ | ✅ |
+| closure-counter | 5.0 | closure keeps its own variable | ✅ | ✅ | ✅ |
+| code-ref-call-forms | 5.0 | &$f() and &{$f}() | ✅ | ✅ | ✅ |
+| named-sub-ref | 5.0 | \&foo | ✅ | ✅ | ✅ |
+| signatures | 5.36 | sub f ($x, $y = 2) { ... } | ✅ | ✅ | ✅ |
+| wantarray-return | 5.0 | sub returns list or count by context | ✅ | ✅ | ✅ |
 | prototype-less-list-flatten | 5.0 | arrays flatten into @_ | ✅ | ✅ | ✅ |
 | lexical-subs | 5.26 | my sub foo { } | ✅ | ❌ | ❌ |
 
@@ -151,20 +151,20 @@ the perldoc of Perl 5.42.
 
 | feature | since | what | descent | racc | lrama |
 |---|---|---|:-:|:-:|:-:|
-| scalar-ref | 5.0 | \$x and $$x | ✅ | ❌ | ❌ |
-| array-ref-anon | 5.0 | [1, 2, 3] and $r->[1] | ✅ | ❌ | ❌ |
-| hash-ref-anon | 5.0 | {a => 1} and $r->{a} | ✅ | ❌ | ❌ |
-| array-ref-of-named | 5.0 | \@a then push @$r | ✅ | ❌ | ❌ |
-| deref-block | 5.0 | @{$r} and %{$r} | ✅ | ❌ | ❌ |
-| nested-data | 5.0 | $d->{list}[0]{name} | ✅ | ❌ | ❌ |
-| array-of-arrays | 5.0 | $m[1][0] | ✅ | ❌ | ❌ |
-| hash-of-arrays-push | 5.0 | push @{$h{k}}, v (autovivification) | ✅ | ❌ | ❌ |
-| ref-function | 5.0 | ref() names the type | ✅ | ❌ | ❌ |
-| postfix-deref | 5.24 | $r->@* and $r->%* | ✅ | ❌ | ❌ |
-| arrow-chain-omit | 5.0 | $r->[0][1] omits inner arrows | ✅ | ❌ | ❌ |
-| array-functions-on-ref | 5.0 | scalar(@$r), $#$r, $#{$r} | ✅ | ❌ | ❌ |
-| ref-equality | 5.0 | two refs to the same thing are == | ✅ | ❌ | ❌ |
-| code-ref-in-hash | 5.0 | dispatch table | ✅ | ❌ | ❌ |
+| scalar-ref | 5.0 | \$x and $$x | ✅ | ✅ | ✅ |
+| array-ref-anon | 5.0 | [1, 2, 3] and $r->[1] | ✅ | ✅ | ✅ |
+| hash-ref-anon | 5.0 | {a => 1} and $r->{a} | ✅ | ✅ | ✅ |
+| array-ref-of-named | 5.0 | \@a then push @$r | ✅ | ✅ | ✅ |
+| deref-block | 5.0 | @{$r} and %{$r} | ✅ | ✅ | ✅ |
+| nested-data | 5.0 | $d->{list}[0]{name} | ✅ | ✅ | ✅ |
+| array-of-arrays | 5.0 | $m[1][0] | ✅ | ✅ | ✅ |
+| hash-of-arrays-push | 5.0 | push @{$h{k}}, v (autovivification) | ✅ | ✅ | ✅ |
+| ref-function | 5.0 | ref() names the type | ✅ | ✅ | ✅ |
+| postfix-deref | 5.24 | $r->@* and $r->%* | ✅ | ✅ | ✅ |
+| arrow-chain-omit | 5.0 | $r->[0][1] omits inner arrows | ✅ | ✅ | ✅ |
+| array-functions-on-ref | 5.0 | scalar(@$r), $#$r, $#{$r} | ✅ | ✅ | ✅ |
+| ref-equality | 5.0 | two refs to the same thing are == | ✅ | ✅ | ✅ |
+| code-ref-in-hash | 5.0 | dispatch table | ✅ | ✅ | ✅ |
 
 ## perlfunc_string
 
@@ -180,18 +180,18 @@ the perldoc of Perl 5.42.
 | sprintf-vector | 5.0 | %3$s positional args | ✅ | ✅ | ✅ |
 | join | 5.0 | join | ✅ | ✅ | ✅ |
 | split-string | 5.0 | split on a fixed string | ✅ | ✅ | ✅ |
-| split-regex | 5.0 | split /\s+/ | ✅ | ❌ | ❌ |
-| split-limit | 5.0 | split with a limit | ✅ | ❌ | ❌ |
-| split-chars | 5.0 | split //, $s | ✅ | ❌ | ❌ |
+| split-regex | 5.0 | split /\s+/ | ✅ | ✅ | ✅ |
+| split-limit | 5.0 | split with a limit | ✅ | ✅ | ✅ |
+| split-chars | 5.0 | split //, $s | ✅ | ✅ | ✅ |
 | reverse-string | 5.0 | scalar reverse | ✅ | ✅ | ✅ |
 | repeat-x | 5.0 | "ab" x 3 | ✅ | ✅ | ✅ |
 | chomp-chop | 5.0 | chomp / chop | ✅ | ✅ | ✅ |
 | chr-ord | 5.0 | chr / ord | ✅ | ✅ | ✅ |
 | lc-in-comparison | 5.0 | lc($a) eq lc($b) | ✅ | ✅ | ✅ |
-| tr-count | 5.0 | ($s =~ tr/a//) counts | ✅ | ❌ | ❌ |
-| tr-translate | 5.0 | tr/a-z/A-Z/ | ✅ | ❌ | ❌ |
+| tr-count | 5.0 | ($s =~ tr/a//) counts | ✅ | ✅ | ✅ |
+| tr-translate | 5.0 | tr/a-z/A-Z/ | ✅ | ✅ | ✅ |
 | sprintf-string-pad | 5.0 | %5s and %-5s | ✅ | ✅ | ✅ |
-| string-repetition-join | 5.0 | join with x list | ✅ | ❌ | ❌ |
+| string-repetition-join | 5.0 | join with x list | ✅ | ✅ | ✅ |
 | lc-uc-escapes | 5.0 | \U \L \u \E in strings | ✅ | ✅ | ✅ |
 | numeric-format-output | 5.0 | print 0.1 + 0.2, 1/3, 1e21 | ✅ | ✅ | ✅ |
 
@@ -203,27 +203,27 @@ the perldoc of Perl 5.42.
 | splice | 5.0 | splice remove/insert | ✅ | ✅ | ✅ |
 | reverse-list | 5.0 | reverse @a | ✅ | ✅ | ✅ |
 | sort-default | 5.0 | sort is string order | ✅ | ✅ | ✅ |
-| sort-numeric-block | 5.0 | sort { $a <=> $b } | ✅ | ❌ | ❌ |
-| sort-reverse-block | 5.0 | sort { $b cmp $a } | ✅ | ❌ | ❌ |
+| sort-numeric-block | 5.0 | sort { $a <=> $b } | ✅ | ✅ | ✅ |
+| sort-reverse-block | 5.0 | sort { $b cmp $a } | ✅ | ✅ | ✅ |
 | sort-by-sub-name | 5.0 | sort byname @list | ✅ | ❌ | ❌ |
-| map-block | 5.0 | map { $_ * 2 } | ✅ | ❌ | ❌ |
-| map-expr | 5.0 | map EXPR, LIST | ✅ | ❌ | ❌ |
-| map-to-hash | 5.0 | my %h = map { $_ => 1 } @list | ✅ | ❌ | ❌ |
-| grep-block | 5.0 | grep { $_ % 2 } | ✅ | ❌ | ❌ |
-| grep-count | 5.0 | scalar grep counts matches | ✅ | ❌ | ❌ |
-| grep-regex | 5.0 | grep /re/, @list | ✅ | ❌ | ❌ |
-| join-map-chain | 5.0 | join(",", map {...} grep {...} @a) | ✅ | ❌ | ❌ |
-| wantarray-sort-scalar | 5.0 | scalar(@a) after sort | ✅ | ❌ | ❌ |
+| map-block | 5.0 | map { $_ * 2 } | ✅ | ✅ | ✅ |
+| map-expr | 5.0 | map EXPR, LIST | ✅ | ✅ | ✅ |
+| map-to-hash | 5.0 | my %h = map { $_ => 1 } @list | ✅ | ✅ | ✅ |
+| grep-block | 5.0 | grep { $_ % 2 } | ✅ | ✅ | ✅ |
+| grep-count | 5.0 | scalar grep counts matches | ✅ | ✅ | ✅ |
+| grep-regex | 5.0 | grep /re/, @list | ✅ | ✅ | ✅ |
+| join-map-chain | 5.0 | join(",", map {...} grep {...} @a) | ✅ | ✅ | ✅ |
+| wantarray-sort-scalar | 5.0 | scalar(@a) after sort | ✅ | ✅ | ✅ |
 | exists-array | 5.0 | exists $a[i] | ✅ | ✅ | ✅ |
 | keys-values-each-array | 5.12 | keys @array | ✅ | ✅ | ✅ |
-| list-util-sum | 5.0 | List::Util sum/max/min/first | ✅ | ❌ | ❌ |
+| list-util-sum | 5.0 | List::Util sum/max/min/first | ✅ | ✅ | ✅ |
 | array-in-boolean | 5.0 | if (@a) tests emptiness | ✅ | ✅ | ✅ |
 | delete-local-copy | 5.0 | copying an array is a copy | ✅ | ✅ | ✅ |
 | join-nested-lists | 5.0 | lists flatten | ✅ | ✅ | ✅ |
-| hash-values-sum | 5.0 | values %h | ✅ | ❌ | ❌ |
-| hash-delete-returns | 5.0 | delete returns the value | ✅ | ❌ | ❌ |
-| hash-nested-exists | 5.0 | exists $h{a}{b} | ✅ | ❌ | ❌ |
-| sort-hash-by-value | 5.0 | sort { $h{$a} <=> $h{$b} } keys %h | ✅ | ❌ | ❌ |
+| hash-values-sum | 5.0 | values %h | ✅ | ✅ | ✅ |
+| hash-delete-returns | 5.0 | delete returns the value | ✅ | ✅ | ✅ |
+| hash-nested-exists | 5.0 | exists $h{a}{b} | ✅ | ✅ | ✅ |
+| sort-hash-by-value | 5.0 | sort { $h{$a} <=> $h{$b} } keys %h | ✅ | ✅ | ✅ |
 
 ## perlfunc_num
 
@@ -247,73 +247,73 @@ the perldoc of Perl 5.42.
 
 | feature | since | what | descent | racc | lrama |
 |---|---|---|:-:|:-:|:-:|
-| match-bool | 5.0 | if ($s =~ /re/) | ✅ | ❌ | ❌ |
-| match-negated | 5.0 | !~ | ✅ | ❌ | ❌ |
-| match-captures | 5.0 | $1 $2 | ✅ | ❌ | ❌ |
-| match-list-context | 5.0 | my ($a, $b) = $s =~ /re/ | ✅ | ❌ | ❌ |
-| match-global-list | 5.0 | my @all = $s =~ /\d+/g | ✅ | ❌ | ❌ |
-| match-global-while | 5.0 | while ($s =~ /re/g) | ✅ | ❌ | ❌ |
-| substitute | 5.0 | s/// and s///g | ✅ | ❌ | ❌ |
-| substitute-captures | 5.0 | s/(\w+)/<$1>/ | ✅ | ❌ | ❌ |
-| substitute-expr | 5.0 | s/(\d+)/$1*2/e | ✅ | ❌ | ❌ |
-| substitute-return-r | 5.14 | s///r returns the new string | ✅ | ❌ | ❌ |
-| case-insensitive | 5.0 | /i | ✅ | ❌ | ❌ |
-| anchors-classes | 5.0 | ^ $ \d \w \s [a-z] | ✅ | ❌ | ❌ |
-| named-captures | 5.10 | (?<name>...) and $+{name} | ✅ | ❌ | ❌ |
-| qr-objects | 5.0 | my $re = qr/.../; $s =~ $re | ✅ | ❌ | ❌ |
-| match-default-var | 5.0 | /re/ against $_ | ✅ | ❌ | ❌ |
-| tr-return-count | 5.0 | tr counts matching chars | ✅ | ❌ | ❌ |
-| prematch-postmatch | 5.0 | $` $& $' | ✅ | ❌ | ❌ |
-| split-with-captures | 5.0 | split /(,)/ keeps separators | ✅ | ❌ | ❌ |
-| regex-modifiers-x | 5.0 | /x allows spaces and comments | ✅ | ❌ | ❌ |
+| match-bool | 5.0 | if ($s =~ /re/) | ✅ | ✅ | ✅ |
+| match-negated | 5.0 | !~ | ✅ | ✅ | ✅ |
+| match-captures | 5.0 | $1 $2 | ✅ | ✅ | ✅ |
+| match-list-context | 5.0 | my ($a, $b) = $s =~ /re/ | ✅ | ✅ | ✅ |
+| match-global-list | 5.0 | my @all = $s =~ /\d+/g | ✅ | ✅ | ✅ |
+| match-global-while | 5.0 | while ($s =~ /re/g) | ✅ | ✅ | ✅ |
+| substitute | 5.0 | s/// and s///g | ✅ | ✅ | ✅ |
+| substitute-captures | 5.0 | s/(\w+)/<$1>/ | ✅ | ✅ | ✅ |
+| substitute-expr | 5.0 | s/(\d+)/$1*2/e | ✅ | ✅ | ✅ |
+| substitute-return-r | 5.14 | s///r returns the new string | ✅ | ✅ | ✅ |
+| case-insensitive | 5.0 | /i | ✅ | ✅ | ✅ |
+| anchors-classes | 5.0 | ^ $ \d \w \s [a-z] | ✅ | ✅ | ✅ |
+| named-captures | 5.10 | (?<name>...) and $+{name} | ✅ | ✅ | ✅ |
+| qr-objects | 5.0 | my $re = qr/.../; $s =~ $re | ✅ | ✅ | ✅ |
+| match-default-var | 5.0 | /re/ against $_ | ✅ | ✅ | ✅ |
+| tr-return-count | 5.0 | tr counts matching chars | ✅ | ✅ | ✅ |
+| prematch-postmatch | 5.0 | $` $& $' | ✅ | ✅ | ✅ |
+| split-with-captures | 5.0 | split /(,)/ keeps separators | ✅ | ✅ | ✅ |
+| regex-modifiers-x | 5.0 | /x allows spaces and comments | ✅ | ✅ | ✅ |
 
 ## oo_and_misc
 
 | feature | since | what | descent | racc | lrama |
 |---|---|---|:-:|:-:|:-:|
-| package-and-sub | 5.0 | package Foo; Foo::bar() | ✅ | ❌ | ❌ |
-| bless-and-method | 5.0 | bless {}, $class; $obj->method | ✅ | ❌ | ❌ |
-| inheritance-isa | 5.0 | our @ISA / use parent -norequire | ✅ | ❌ | ❌ |
-| class-method-and-ref | 5.0 | ref($obj) gives the class | ✅ | ❌ | ❌ |
-| can-isa-universal | 5.0 | $obj->can / ->isa | ✅ | ❌ | ❌ |
+| package-and-sub | 5.0 | package Foo; Foo::bar() | ✅ | ✅ | ✅ |
+| bless-and-method | 5.0 | bless {}, $class; $obj->method | ✅ | ✅ | ✅ |
+| inheritance-isa | 5.0 | our @ISA / use parent -norequire | ✅ | ✅ | ✅ |
+| class-method-and-ref | 5.0 | ref($obj) gives the class | ✅ | ✅ | ✅ |
+| can-isa-universal | 5.0 | $obj->can / ->isa | ✅ | ✅ | ✅ |
 | class-feature | 5.38 | use feature 'class'; class Point { field $x :param; method x { $x } } | ✅ | ❌ | ❌ |
 | say | 5.10 | use feature 'say' | ✅ | ✅ | ✅ |
 | use-strict-warnings | 5.0 | use strict; use warnings; are accepted | ✅ | ✅ | ✅ |
-| die-eval | 5.0 | eval { die } and $@ | ✅ | ❌ | ❌ |
+| die-eval | 5.0 | eval { die } and $@ | ✅ | ✅ | ✅ |
 | eval-string | 5.0 | eval "1 + 2" | ✅ | ✅ | ✅ |
-| die-object-line | 5.0 | die without newline appends "at ... line N." | ✅ | ❌ | ❌ |
+| die-object-line | 5.0 | die without newline appends "at ... line N." | ✅ | ✅ | ✅ |
 | warn-stderr | 5.0 | warn goes to STDERR | ✅ | ✅ | ✅ |
-| local-dollar-underscore | 5.0 | nested $_ in map inside for | ✅ | ❌ | ❌ |
+| local-dollar-underscore | 5.0 | nested $_ in map inside for | ✅ | ✅ | ✅ |
 | sprintf-list-in-string | 5.0 | sprintf with list from array | ✅ | ✅ | ✅ |
 | string-x-negative | 5.0 | "a" x -1 is empty | ✅ | ✅ | ✅ |
 | chained-string-ops | 5.0 | lc . uc . x | ✅ | ✅ | ✅ |
-| time-localtime | 5.0 | time is a number | ✅ | ✅ | ❌ |
+| time-localtime | 5.0 | time is a number | ✅ | ✅ | ✅ |
 | exit-code | 5.0 | exit 0 stops the program | ✅ | ✅ | ✅ |
-| file-io-print-stdout | 5.0 | print STDOUT and print STDERR | ✅ | ❌ | ❌ |
-| filehandle-open-write-read | 5.0 | open/print/close a file | ✅ | ❌ | ❌ |
-| stdin-readline | 5.0 | <STDIN> at eof is undef | ✅ | ❌ | ❌ |
+| file-io-print-stdout | 5.0 | print STDOUT and print STDERR | ✅ | ✅ | ✅ |
+| filehandle-open-write-read | 5.0 | open/print/close a file | ✅ | ✅ | ✅ |
+| stdin-readline | 5.0 | <STDIN> at eof is undef | ✅ | ✅ | ✅ |
 | heredoc-in-sub-call | 5.0 | print lc(<<EOT) | ✅ | ✅ | ✅ |
 | local-time-format | 5.0 | sprintf("%02d", ...) | ✅ | ✅ | ✅ |
-| builtin-true-false | 5.36 | use builtin qw(true false) | ✅ | ✅ | ❌ |
+| builtin-true-false | 5.36 | use builtin qw(true false) | ✅ | ❌ | ❌ |
 
 ## modern
 
 | feature | since | what | descent | racc | lrama |
 |---|---|---|:-:|:-:|:-:|
-| try-catch-finally | 5.36 | try / catch / finally | ✅ | ❌ | ❌ |
+| try-catch-finally | 5.36 | try / catch / finally | ✅ | ✅ | ✅ |
 | defer | 5.36 | defer blocks run at scope exit | ✅ | ❌ | ❌ |
 | builtin-trim | 5.36 | builtin::trim | ✅ | ✅ | ✅ |
 | builtin-ceil-floor | 5.36 | builtin::ceil / floor | ✅ | ✅ | ✅ |
-| builtin-blessed-reftype | 5.36 | builtin::blessed / reftype | ✅ | ❌ | ❌ |
+| builtin-blessed-reftype | 5.36 | builtin::blessed / reftype | ✅ | ✅ | ✅ |
 | builtin-indexed | 5.36 | builtin::indexed | ✅ | ✅ | ✅ |
 | logical-xor-operator | 5.40 | ^^ logical xor | ✅ | ❌ | ❌ |
 | class-field-reader | 5.40 | field :param :reader | ✅ | ❌ | ❌ |
-| any-all-keywords | 5.42 | any / all as keywords | ✅ | ❌ | ❌ |
+| any-all-keywords | 5.42 | any / all as keywords | ✅ | ✅ | ✅ |
 | postfix-deref-slice | 5.24 | $r->@[0, 2] and $h->%{...} | ✅ | ❌ | ❌ |
 | key-value-slice | 5.20 | %h{'a', 'b'} | ✅ | ❌ | ❌ |
 | fc | 5.16 | fc() casefolding | ✅ | ✅ | ✅ |
 | current-sub | 5.16 | __SUB__ for anonymous recursion | ✅ | ❌ | ❌ |
-| state-array | 5.28 | state @a | ✅ | ❌ | ❌ |
+| state-array | 5.28 | state @a | ✅ | ✅ | ✅ |
 | say-list | 5.10 | say with a list | ✅ | ✅ | ✅ |
 
 ## more_core
@@ -323,80 +323,80 @@ the perldoc of Perl 5.42.
 | sprintf-star-width | 5.0 | %*d takes the width from the list | ✅ | ✅ | ✅ |
 | sprintf-precision-string | 5.0 | %.3s truncates | ✅ | ✅ | ✅ |
 | end-marker | 5.0 | __END__ stops the program text | ✅ | ✅ | ✅ |
-| data-section | 5.0 | <DATA> reads after __DATA__ | ✅ | ❌ | ❌ |
-| local-topic | 5.0 | local $_ inside a loop | ✅ | ❌ | ❌ |
+| data-section | 5.0 | <DATA> reads after __DATA__ | ✅ | ✅ | ✅ |
+| local-topic | 5.0 | local $_ inside a loop | ✅ | ✅ | ✅ |
 | unless-elsif | 5.0 | unless with elsif | ✅ | ✅ | ✅ |
-| printf-filehandle | 5.0 | printf STDOUT | ✅ | ❌ | ❌ |
+| printf-filehandle | 5.0 | printf STDOUT | ✅ | ✅ | ✅ |
 | list-repeat-range | 5.0 | (1..3) x 2 | ✅ | ✅ | ✅ |
-| sort-descending | 5.0 | sort { $b <=> $a } | ✅ | ❌ | ❌ |
+| sort-descending | 5.0 | sort { $b <=> $a } | ✅ | ✅ | ✅ |
 | reverse-sort | 5.0 | reverse sort | ✅ | ✅ | ✅ |
 | ternary-lvalue | 5.0 | (cond ? $a : $b) = v | ✅ | ✅ | ✅ |
 | increment-undef | 5.0 | $u++ on undef is 1 | ✅ | ✅ | ✅ |
-| local-hash-element | 5.0 | local $h{a} | ✅ | ❌ | ❌ |
-| each-hashref | 5.0 | while (my ($k, $v) = each %$h) | ✅ | ❌ | ❌ |
+| local-hash-element | 5.0 | local $h{a} | ✅ | ✅ | ✅ |
+| each-hashref | 5.0 | while (my ($k, $v) = each %$h) | ✅ | ✅ | ✅ |
 | string-numeric-eq | 5.0 | "10" == 10.0 | ✅ | ✅ | ✅ |
-| nested-sort-map | 5.0 | Schwartzian transform | ✅ | ❌ | ❌ |
-| hash-of-hashes | 5.0 | $h{a}{b} autovivification and keys | ✅ | ❌ | ❌ |
+| nested-sort-map | 5.0 | Schwartzian transform | ✅ | ✅ | ✅ |
+| hash-of-hashes | 5.0 | $h{a}{b} autovivification and keys | ✅ | ✅ | ✅ |
 | array-functions-wantarray | 5.0 | localtime in list context has 9 elements | ✅ | ✅ | ✅ |
 | sprintf-rounding | 5.0 | %.2f rounds | ✅ | ✅ | ✅ |
-| chained-method-calls | 5.0 | method chaining returns self | ✅ | ❌ | ❌ |
+| chained-method-calls | 5.0 | method chaining returns self | ✅ | ✅ | ✅ |
 
 ## programs
 
 | feature | since | what | descent | racc | lrama |
 |---|---|---|:-:|:-:|:-:|
-| word-frequency | 5.0 | count words with a hash | ✅ | ❌ | ❌ |
-| prime-sieve | 5.0 | sieve of Eratosthenes | ✅ | ❌ | ❌ |
-| matrix-multiply | 5.0 | array of arrays arithmetic | ✅ | ❌ | ❌ |
-| stack-class | 5.0 | a small class with methods | ✅ | ❌ | ❌ |
-| dumper-recursion | 5.0 | recursive walk over nested refs | ✅ | ❌ | ❌ |
-| reverse-words | 5.0 | split, reverse, join, ucfirst | ✅ | ❌ | ❌ |
-| fizzbuzz-oneliner | 5.0 | ternary chain with modulus | ✅ | ❌ | ❌ |
-| closure-generators | 5.0 | closures over loop variables | ✅ | ❌ | ❌ |
-| string-report | 5.0 | sprintf table with totals | ✅ | ❌ | ❌ |
-| regex-parse-log | 5.0 | captures in a loop over lines | ✅ | ❌ | ❌ |
+| word-frequency | 5.0 | count words with a hash | ✅ | ✅ | ✅ |
+| prime-sieve | 5.0 | sieve of Eratosthenes | ✅ | ✅ | ✅ |
+| matrix-multiply | 5.0 | array of arrays arithmetic | ✅ | ✅ | ✅ |
+| stack-class | 5.0 | a small class with methods | ✅ | ✅ | ✅ |
+| dumper-recursion | 5.0 | recursive walk over nested refs | ✅ | ✅ | ✅ |
+| reverse-words | 5.0 | split, reverse, join, ucfirst | ✅ | ✅ | ✅ |
+| fizzbuzz-oneliner | 5.0 | ternary chain with modulus | ✅ | ✅ | ✅ |
+| closure-generators | 5.0 | closures over loop variables | ✅ | ✅ | ✅ |
+| string-report | 5.0 | sprintf table with totals | ✅ | ✅ | ✅ |
+| regex-parse-log | 5.0 | captures in a loop over lines | ✅ | ✅ | ✅ |
 
 ## regex_more
 
 | feature | since | what | descent | racc | lrama |
 |---|---|---|:-:|:-:|:-:|
-| non-greedy | 5.0 | .*? matches as little as possible | ✅ | ❌ | ❌ |
-| alternation-groups | 5.0 | (cat | ✅ | ❌ | ❌ |
-| word-boundary | 5.0 | \b | ✅ | ❌ | ❌ |
-| lookahead | 5.0 | (?=...) and (?!...) | ✅ | ❌ | ❌ |
-| backreference | 5.0 | \1 in the pattern | ✅ | ❌ | ❌ |
-| quantifier-braces | 5.0 | {n,m} | ✅ | ❌ | ❌ |
-| case-insensitive-subst | 5.0 | s///gi | ✅ | ❌ | ❌ |
-| subst-count | 5.0 | s///g returns the count | ✅ | ❌ | ❌ |
-| match-in-list-assign | 5.0 | my ($k, $v) = split /=/, $s, 2 | ✅ | ❌ | ❌ |
-| split-trailing-empty | 5.0 | trailing empty fields are dropped | ✅ | ❌ | ❌ |
-| split-leading-empty | 5.0 | a leading empty field is kept | ✅ | ❌ | ❌ |
-| join-split-roundtrip | 5.0 | join and split on | ✅ | ❌ | ❌ |
-| tr-ranges-and-delete | 5.0 | tr/a-c//d deletes | ✅ | ❌ | ❌ |
-| tr-squeeze | 5.0 | tr/a-z//s squeezes runs | ✅ | ❌ | ❌ |
-| sprintf-in-subst | 5.0 | s///e with sprintf | ✅ | ❌ | ❌ |
-| regex-special-chars | 5.0 | escaped metacharacters | ✅ | ❌ | ❌ |
-| interpolated-pattern | 5.0 | /$re/ with a variable | ✅ | ❌ | ❌ |
-| quotemeta-pattern | 5.0 | \Q...\E | ✅ | ❌ | ❌ |
-| global-match-pos-loop | 5.0 | while /g with captures and positions | ✅ | ❌ | ❌ |
-| named-capture-hash | 5.10 | %+ after a match | ✅ | ❌ | ❌ |
+| non-greedy | 5.0 | .*? matches as little as possible | ✅ | ✅ | ✅ |
+| alternation-groups | 5.0 | (cat | ✅ | ✅ | ✅ |
+| word-boundary | 5.0 | \b | ✅ | ✅ | ✅ |
+| lookahead | 5.0 | (?=...) and (?!...) | ✅ | ✅ | ✅ |
+| backreference | 5.0 | \1 in the pattern | ✅ | ✅ | ✅ |
+| quantifier-braces | 5.0 | {n,m} | ✅ | ✅ | ✅ |
+| case-insensitive-subst | 5.0 | s///gi | ✅ | ✅ | ✅ |
+| subst-count | 5.0 | s///g returns the count | ✅ | ✅ | ✅ |
+| match-in-list-assign | 5.0 | my ($k, $v) = split /=/, $s, 2 | ✅ | ✅ | ✅ |
+| split-trailing-empty | 5.0 | trailing empty fields are dropped | ✅ | ✅ | ✅ |
+| split-leading-empty | 5.0 | a leading empty field is kept | ✅ | ✅ | ✅ |
+| join-split-roundtrip | 5.0 | join and split on | ✅ | ✅ | ✅ |
+| tr-ranges-and-delete | 5.0 | tr/a-c//d deletes | ✅ | ✅ | ✅ |
+| tr-squeeze | 5.0 | tr/a-z//s squeezes runs | ✅ | ✅ | ✅ |
+| sprintf-in-subst | 5.0 | s///e with sprintf | ✅ | ✅ | ✅ |
+| regex-special-chars | 5.0 | escaped metacharacters | ✅ | ✅ | ✅ |
+| interpolated-pattern | 5.0 | /$re/ with a variable | ✅ | ✅ | ✅ |
+| quotemeta-pattern | 5.0 | \Q...\E | ✅ | ✅ | ✅ |
+| global-match-pos-loop | 5.0 | while /g with captures and positions | ✅ | ✅ | ✅ |
+| named-capture-hash | 5.10 | %+ after a match | ✅ | ✅ | ✅ |
 
 ## io_misc
 
 | feature | since | what | descent | racc | lrama |
 |---|---|---|:-:|:-:|:-:|
-| write-and-read-lines | 5.0 | write a file then read all lines | ✅ | ❌ | ❌ |
-| read-loop-chomp | 5.0 | while (my $l = <$fh>) with chomp | ✅ | ❌ | ❌ |
-| append-mode | 5.0 | >> appends | ✅ | ❌ | ❌ |
+| write-and-read-lines | 5.0 | write a file then read all lines | ✅ | ✅ | ✅ |
+| read-loop-chomp | 5.0 | while (my $l = <$fh>) with chomp | ✅ | ✅ | ✅ |
+| append-mode | 5.0 | >> appends | ✅ | ✅ | ✅ |
 | open-failure | 5.0 | open returns false for a missing file | ✅ | ✅ | ✅ |
-| printf-to-handle | 5.0 | printf $fh | ✅ | ❌ | ❌ |
-| sprintf-list-join | 5.0 | sprintf in map | ✅ | ❌ | ❌ |
+| printf-to-handle | 5.0 | printf $fh | ✅ | ✅ | ✅ |
+| sprintf-list-join | 5.0 | sprintf in map | ✅ | ✅ | ✅ |
 | lc-uc-chain | 5.0 | ucfirst(lc($s)) | ✅ | ✅ | ✅ |
 | repeat-string-build | 5.0 | building a string in a loop with .= | ✅ | ✅ | ✅ |
-| numeric-sort-strings | 5.0 | sort { $a <=> $b } on numeric strings | ✅ | ❌ | ❌ |
+| numeric-sort-strings | 5.0 | sort { $a <=> $b } on numeric strings | ✅ | ✅ | ✅ |
 | nested-ternary-assign | 5.0 | grade with nested ternaries | ✅ | ✅ | ✅ |
-| last-expression-value-of-do | 5.0 | do block with if/else value | ✅ | ❌ | ❌ |
+| last-expression-value-of-do | 5.0 | do block with if/else value | ✅ | ✅ | ✅ |
 | unless-modifier-with-complex | 5.0 | statement unless cond && cond | ✅ | ✅ | ✅ |
-| hash-slice-assign | 5.0 | @h{qw(a b)} = (1, 2) | ✅ | ❌ | ❌ |
+| hash-slice-assign | 5.0 | @h{qw(a b)} = (1, 2) | ✅ | ✅ | ✅ |
 | array-negative-slice | 5.0 | @a[-2, -1] | ✅ | ✅ | ✅ |
-| exists-vs-defined | 5.0 | exists true for undef value | ✅ | ❌ | ❌ |
+| exists-vs-defined | 5.0 | exists true for undef value | ✅ | ✅ | ✅ |
