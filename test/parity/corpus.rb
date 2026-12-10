@@ -32,6 +32,13 @@ PARITY_SOURCES = [
   "while (1) { last; next; } return 1 if $x; last if $x; next unless $y;",
   "use strict; use warnings; use feature 'say'; no warnings; 1;",
   "1;\n2;\n\nif ($a)\n{\n  3;\n}\n",
+  # corners where a grammar has to copy descent's choices
+  "$a ? 1 : $b = 2;", "$a ? $b ? 1 : 2 : 3 ? 4 : 5;", "2 ** -1 ** 2; +$a ** 2; -$a ** 2 * 3;",
+  "- shift @a + 1; shift - 1; foo -1; defined $x ? 1 : 2;", "shift, 1;",
+  "$x = foo 1, 2; foo 1, - 2; foo 1, 2 or bar;", "not 1, 2; not $a and $b;",
+  "foo((1,2)); foo(1,); (1,); 1,;", "foo x 3; x(1); foo(1) x 2; $i++ x 2;",
+  "++$i++; print 1 if $a if $b; return 1, 2;",
+  "$a or\n(\n1);", "$a and\n2;", "(\n$a) ** 2;", "(\n$x)++;", "(\n1..2);", "(\n1), 2;",
 ]
 
 # Inputs every strategy must reject (the error lines may differ).
