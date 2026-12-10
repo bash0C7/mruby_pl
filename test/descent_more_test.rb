@@ -130,6 +130,11 @@ class DescentMoreTest < Minitest::Test
                  stmts("our $x; local $y = 1; state $z;")
   end
 
+  def test_prototype_with_special_variable_lookalikes_is_dropped
+    assert_equal [:sub, "f", blk(n(1)), 1], stmt("sub f($;$) { 1 }")
+    assert_equal [:sub, "g", blk(n(1)), 1], stmt("sub g(\\@;$$) { 1 }")
+  end
+
   def test_signature_becomes_unpacking_statements
     assert_equal [:sub, "f", blk([:assign, "=", [:mylist, [sv("x"), sv("y")], 1], av("_"), 1],
                                  [:if, [[[:binop, "<", av("_"), n(2), 1], blk([:assign, "=", sv("y"), n(2), 1])]], nil, 1],

@@ -2,6 +2,8 @@
 # Plain Ruby without require, so test/parity_test.rb (CRuby) and
 # test/mruby/parity.rb (host mruby, where the Lrama strategy lives) share it.
 PARITY_SOURCES = [
+  # prototypes are dropped, even where they look like special variables
+  "sub f($;$) { 1 } sub g(\\@;$$) { 2 }",
   # expressions and precedence
   "1 + 2 * 3;", "2 ** 3 ** 2;", "-2 ** 2;", "$a . $b + 1;", "$a - $b - $c;",
   "$a == $b; $a != $b; $a <=> $b; $a < $b; $a > $b; $a <= $b; $a >= $b;",

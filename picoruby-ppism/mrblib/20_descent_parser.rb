@@ -298,7 +298,9 @@ module Ppism
         until accept_op(")")
           error("unterminated signature") if peek[0] == :eof
           t = advance
-          case t[0]
+          # $; in a prototype like ($;$) lexes as a special variable; only a
+          # named one is a parameter.
+          case (sig_name?(t[1]) ? t[0] : nil)
           when :scalar, :array, :hash
             v = t[0] == :scalar ? [:sv, t[1], l] : (t[0] == :array ? [:av, t[1], l] : [:hv, t[1], l])
             params << v
@@ -318,6 +320,11 @@ module Ppism
       end
       block = parse_block
       [:block, pre + block[1], block[2]]
+    end
+
+    def sig_name?(name)
+      c = name.is_a?(String) ? name[0] : nil
+      !c.nil? && (c == "_" || (c >= "a" && c <= "z") || (c >= "A" && c <= "Z"))
     end
 
     # class NAME { ... } or class NAME; up to the next class/package.

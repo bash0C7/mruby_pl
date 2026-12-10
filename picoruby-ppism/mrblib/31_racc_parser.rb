@@ -4104,7 +4104,7 @@ module Ppism
         return true
       end
       return false if t[0] == :op && t[1] == ")"
-      if t[0] == :scalar || t[0] == :array || t[0] == :hash
+      if (t[0] == :scalar || t[0] == :array || t[0] == :hash) && sig_name?(t[1])
         emit(:SIGVAR, [t[0], t[1]], t[2])
       elsif t[0] == :op && (t[1] == "=" || t[1] == "//=")
         emit(:SIGDEF, t[1], t[2])
@@ -4112,6 +4112,12 @@ module Ppism
       end
       @i += 1
       true
+    end
+
+    # $; of a prototype like ($;$) is a special variable, not a parameter.
+    def sig_name?(name)
+      c = name[0]
+      c == "_" || (c >= "a" && c <= "z") || (c >= "A" && c <= "Z")
     end
 
     # What descent's parse_statement and parse_simple_statement decide

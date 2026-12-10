@@ -5531,6 +5531,16 @@ read_use(ppism_lrama_state *p, YYSTYPE *lval, int line, mrb_bool on)
   return USE_PARENT;
 }
 
+static mrb_bool
+sig_name(ppism_lrama_state *p, mrb_value name)
+{
+  char c;
+  (void)p;
+  if (!mrb_string_p(name) || RSTRING_LEN(name) == 0) return FALSE;
+  c = RSTRING_PTR(name)[0];
+  return c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+}
+
 /* Inside a signature's parentheses the descent parser takes the variables
  * and the defaults after = or //=, and steps over everything else (a
  * prototype such as ($$) or the commas). Returns the kind, or 0 to drop. */
@@ -5546,7 +5556,10 @@ signature_token(ppism_lrama_state *p, mrb_value tok)
     return -1;
   }
   if (tok_op(p, tok, ")")) return -1;
-  if (tok_type(p, tok, p->s_scalar) || tok_type(p, tok, p->s_array) || tok_type(p, tok, p->s_hash)) {
+  /* $; of a prototype like ($;$) lexes as a special variable: only a
+   * named variable is a parameter. */
+  if ((tok_type(p, tok, p->s_scalar) || tok_type(p, tok, p->s_array) || tok_type(p, tok, p->s_hash))
+      && sig_name(p, tok_val(p, tok))) {
     p->sig_after_var = TRUE;
     return SIGVAR;
   }
