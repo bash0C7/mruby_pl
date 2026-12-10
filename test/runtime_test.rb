@@ -114,3 +114,18 @@ class RuntimeTest < Minitest::Test
     assert_equal [1, 10, 2], R.sort([10, 2, 1])
   end
 end
+
+# picoruby has no bigint: an Integer result past 64 bits raises RangeError
+# there, where Perl moves to a double.
+class RuntimeWithoutBigintTest < Minitest::Test
+  def test_overflowing_integer_arithmetic_becomes_float_on_mruby
+    out, status = run_mruby_code(<<~RUBY)
+      r = Ppism::Runtime
+      p r.add(9223372036854775807, 1) == 9223372036854775808.0
+      p r.sub(-9223372036854775808, 1) == -9223372036854775808.0
+      p r.mul(9223372036854775807, 3) == 27670116110564327424.0
+    RUBY
+    assert status.success?, out
+    assert_equal ["true"] * 3, out.lines.map(&:chomp)
+  end
+end

@@ -12,12 +12,22 @@ module Ppism
 
     # Perl keeps integers while they fit in an IV or UV and goes to a
     # double past that; Ruby would grow a Bignum instead.
+    # The upper bound is 2**64 as a Float: picoruby has no bigint, so the
+    # Integer UV_MAX would not even load there.
     IV_MIN = -9223372036854775808
-    UV_MAX = 18446744073709551615
+    UV_LIMIT = 18446744073709551616.0
 
     def self.int_fix(v)
-      return v.to_f if v.is_a?(Integer) && (v > UV_MAX || v < IV_MIN)
+      return v.to_f if v.is_a?(Integer) && (v >= UV_LIMIT || v < IV_MIN)
       v
+    end
+
+    # Without bigint an Integer result past 64 bits raises RangeError; Perl
+    # goes to a double instead.
+    def self.int_op(a, b)
+      int_fix(yield(a, b))
+    rescue RangeError
+      yield(a.to_f, b.to_f)
     end
 
     def self.list_ret(*items)
@@ -117,9 +127,9 @@ module Ppism
       b ? 1 : ""
     end
 
-    def self.add(a, b) = int_fix(num(a) + num(b))
-    def self.sub(a, b) = int_fix(num(a) - num(b))
-    def self.mul(a, b) = int_fix(num(a) * num(b))
+    def self.add(a, b) = int_op(num(a), num(b)) { |x, y| x + y }
+    def self.sub(a, b) = int_op(num(a), num(b)) { |x, y| x - y }
+    def self.mul(a, b) = int_op(num(a), num(b)) { |x, y| x * y }
 
     def self.div(a, b)
       x = num(a)
