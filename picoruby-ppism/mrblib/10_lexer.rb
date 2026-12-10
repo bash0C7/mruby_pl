@@ -1,5 +1,4 @@
-module MrubyPl
-  class SyntaxError < StandardError; end
+module Ppism
 
   # Tokens are [type, value, line] arrays: PicoRuby has no Struct by default.
   class Lexer

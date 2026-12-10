@@ -2,7 +2,7 @@ require_relative "test_helper"
 
 class LexerTest < Minitest::Test
   def lex(src)
-    MrubyPl::Lexer.new(src).tokens.map { |t| [t[0], t[1]] }
+    Ppism::Lexer.new(src).tokens.map { |t| [t[0], t[1]] }
   end
 
   def test_scalar_assignment_is_split_into_my_var_op_num_semicolon
@@ -55,8 +55,12 @@ class LexerTest < Minitest::Test
     assert_equal [[:qw, ["a", "b", "c"]], [:eof, nil]], lex("qw(a b c)")
   end
 
+  def test_lex_api_returns_same_tokens_as_lexer
+    assert_equal Ppism::Lexer.new("1;").tokens, Ppism.lex("1;")
+  end
+
   def test_line_numbers_are_tracked
-    toks = MrubyPl::Lexer.new("1;\n2;").tokens
+    toks = Ppism::Lexer.new("1;\n2;").tokens
     assert_equal [1, 1, 2, 2, 2], toks.map { |t| t[2] }
   end
 end

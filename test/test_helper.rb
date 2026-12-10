@@ -1,3 +1,3 @@
-$LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 require "minitest/autorun"
-require "mruby_pl"
+
+Dir[File.expand_path("../picoruby-ppism/mrblib/*.rb", __dir__)].sort.each { |f| load f }
