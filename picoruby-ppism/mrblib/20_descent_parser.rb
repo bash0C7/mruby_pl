@@ -87,9 +87,141 @@ module Ppism
     end
 
     def parse_statement
-      expr = parse_expr
+      t = peek
+      if t[0] == :ident
+        case t[1]
+        when "if", "unless" then return parse_if
+        when "while", "until" then return parse_while
+        when "for", "foreach" then return parse_for
+        when "sub" then return parse_sub
+        when "use", "no" then return skip_use
+        end
+      end
+      stmt = parse_modifiers(parse_simple_statement)
       end_statement
-      expr
+      stmt
+    end
+
+    def parse_simple_statement
+      l = line
+      if word?("return")
+        advance
+        return [:return, list_end? ? nil : parse_expr, l]
+      elsif word?("last") || word?("next")
+        return [advance[1].to_sym, l]
+      end
+      parse_expr
+    end
+
+    def parse_modifiers(stmt)
+      while peek[0] == :ident && STMT_MODIFIERS.include?(peek[1])
+        l = line
+        kw = advance[1]
+        cond = parse_expr
+        body = [:block, [stmt], l]
+        stmt = case kw
+               when "if" then [:if, [[cond, body]], nil, l]
+               when "unless" then [:if, [[[:not, cond, l], body]], nil, l]
+               when "while" then [:while, cond, body, l]
+               when "until" then [:while, [:not, cond, l], body, l]
+               else [:foreach, [:sv, "_", l], cond, body, l]
+               end
+      end
+      stmt
+    end
+
+    def parse_block
+      l = line
+      expect_op("{")
+      stmts = parse_statements
+      expect_op("}")
+      [:block, stmts, l]
+    end
+
+    def parse_cond
+      expect_op("(")
+      cond = parse_expr
+      expect_op(")")
+      cond
+    end
+
+    def parse_if
+      l = line
+      negate = advance[1] == "unless"
+      cond = parse_cond
+      cond = [:not, cond, l] if negate
+      clauses = [[cond, parse_block]]
+      else_block = nil
+      while word?("elsif")
+        advance
+        clauses << [parse_cond, parse_block]
+      end
+      if word?("else")
+        advance
+        else_block = parse_block
+      end
+      [:if, clauses, else_block, l]
+    end
+
+    def parse_while
+      l = line
+      negate = advance[1] == "until"
+      cond = parse_cond
+      cond = [:not, cond, l] if negate
+      [:while, cond, parse_block, l]
+    end
+
+    def parse_for
+      l = line
+      advance
+      if word?("my")
+        advance
+        var = [:my, [parse_my_var], l]
+        return [:foreach, var, parse_foreach_list, parse_block, l]
+      elsif peek[0] == :scalar
+        t = advance
+        return [:foreach, [:sv, t[1], t[2]], parse_foreach_list, parse_block, l]
+      end
+      expect_op("(")
+      init = op?(";") ? nil : parse_expr
+      unless op?(";")
+        expect_op(")")
+        return [:foreach, [:sv, "_", l], as_list(init, l), parse_block, l]
+      end
+      expect_op(";")
+      cond = op?(";") ? nil : parse_expr
+      expect_op(";")
+      step = op?(")") ? nil : parse_expr
+      expect_op(")")
+      [:cfor, init, cond, step, parse_block, l]
+    end
+
+    def parse_foreach_list
+      l = line
+      expect_op("(")
+      return [:list, [], l] if accept_op(")")
+      list = parse_expr
+      expect_op(")")
+      as_list(list, l)
+    end
+
+    def as_list(expr, l)
+      expr[0] == :range ? [:list, [expr], l] : expr
+    end
+
+    def parse_sub
+      l = line
+      advance
+      t = advance
+      error("expected a sub name but found #{describe(t)}") unless t[0] == :ident
+      [:sub, t[1], parse_block, l]
+    end
+
+    # use strict / use warnings / use feature ... change nothing in the subset.
+    def skip_use
+      advance until op?(";") || peek[0] == :eof
+      accept_op(";")
+      nil
     end
 
     def end_statement
@@ -395,10 +527,8 @@ module Ppism
       end
     end
 
-    # Filled in by the statements task; until then a double-quoted string
-    # without interpolation is enough.
     def parse_interpolation(raw, l)
-      [:str, raw, l]
+      Interpolation.parse(raw, l)
     end
   end
 end
