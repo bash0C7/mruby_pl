@@ -1,0 +1,56 @@
+### if-elsif-else | 5.0 | if / elsif / else
+my $n = 5; if ($n < 3) { print "a\n" } elsif ($n < 7) { print "b\n" } else { print "c\n" }
+### unless-else | 5.0 | unless / else
+unless (0) { print "u\n" } else { print "e\n" }
+### while-loop | 5.0 | while with counter
+my $i = 0; while ($i < 3) { print $i; $i++ } print "\n";
+### until-loop | 5.0 | until
+my $i = 0; until ($i >= 3) { print $i; $i++ } print "\n";
+### c-style-for | 5.0 | for (my $i = 0; $i < 3; $i++)
+for (my $i = 0; $i < 3; $i++) { print $i } print "\n";
+### foreach-my | 5.0 | foreach my $x (@list)
+foreach my $x (1, 2, 3) { print $x * 2 } print "\n";
+### foreach-default-var | 5.0 | for (@list) uses $_
+for (1 .. 3) { print $_ } print "\n";
+### foreach-aliasing | 5.0 | modifying the loop var changes the array
+my @a = (1, 2, 3); $_ *= 10 for @a; print "@a\n";
+### last-next | 5.0 | last and next
+for my $i (1 .. 10) { next if $i % 2; last if $i > 6; print $i } print "\n";
+### redo | 5.0 | redo restarts the iteration
+my $n = 0; for my $i (1 .. 2) { $n++; redo if $n == 1; print "$i" } print " $n\n";
+### labels | 5.0 | next OUTER in nested loops
+OUTER: for my $i (1 .. 3) { for my $j (1 .. 3) { next OUTER if $j == 2; print "$i$j " } } print "\n";
+### last-in-while | 5.0 | last inside while
+my $i = 0; while (1) { last if ++$i > 3 } print "$i\n";
+### statement-modifiers | 5.0 | EXPR if/unless/while/until/for
+my $i = 0; print "y\n" if 1; print "n\n" unless 1; $i++ while $i < 5; print "$_" for 1 .. 3; print " $i\n";
+### do-block | 5.0 | my $x = do { ... }
+my $x = do { 1; 2; 3 }; print "$x\n";
+### do-while | 5.0 | do {} while
+my $i = 0; do { $i++ } while ($i < 3); print "$i\n";
+### bare-block-scope | 5.0 | { my $x } scoping
+my $x = 1; { my $x = 2; print $x } print "$x\n";
+### bare-block-last | 5.0 | last out of a bare block
+{ print "a"; last; print "b"; } print "\n";
+### nested-subs-recursion | 5.0 | recursive factorial
+sub fact { my $n = shift; return $n <= 1 ? 1 : $n * fact($n - 1) } print fact(10), "\n";
+### comments-and-pod | 5.0 | # comments and =pod blocks are skipped
+print 1; # comment
+
+=pod
+
+ignored
+
+=cut
+
+print 2, "\n";
+### string-ops-in-condition | 5.0 | "0" and "" are false, "0.0" is true
+print "0" ? "t" : "f", "" ? "t" : "f", "0.0" ? "t" : "f", "\n";
+### try-catch | 5.34 | use feature 'try'
+use feature 'try'; no warnings; try { die "boom\n" } catch ($e) { print "caught $e" }
+### for-list-multiple-vars | 5.36 | foreach my ($k, $v) (%h)
+--- expect
+a=1
+b=2
+--- code
+no warnings; my @kv = (a => 1, b => 2); foreach my ($k, $v) (@kv) { print "$k=$v\n" }

@@ -1,0 +1,50 @@
+### push-pop-shift-unshift | 5.0 | array stack/queue ops
+my @a = (2, 3); push @a, 4; unshift @a, 1; my $p = pop @a; my $s = shift @a; print "$p $s @a\n";
+### splice | 5.0 | splice remove/insert
+my @a = (1, 2, 3, 4, 5); my @r = splice(@a, 1, 2, "x"); print "@r | @a\n";
+### reverse-list | 5.0 | reverse @a
+my @a = (1, 2, 3); my @r = reverse @a; print "@r\n";
+### sort-default | 5.0 | sort is string order
+my @a = sort (10, 9, 100); print "@a\n";
+### sort-numeric-block | 5.0 | sort { $a <=> $b }
+my @a = sort { $a <=> $b } (10, 9, 100); print "@a\n";
+### sort-reverse-block | 5.0 | sort { $b cmp $a }
+my @a = sort { $b cmp $a } qw(b c a); print "@a\n";
+### sort-by-sub-name | 5.0 | sort byname @list
+sub bynum { $a <=> $b } my @a = sort bynum (3, 1, 2); print "@a\n";
+### map-block | 5.0 | map { $_ * 2 }
+my @a = map { $_ * 2 } (1, 2, 3); print "@a\n";
+### map-expr | 5.0 | map EXPR, LIST
+my @a = map $_ + 1, (1, 2, 3); print "@a\n";
+### map-to-hash | 5.0 | my %h = map { $_ => 1 } @list
+my %h = map { $_ => 1 } qw(a b); print join(",", sort keys %h), "\n";
+### grep-block | 5.0 | grep { $_ % 2 }
+my @a = grep { $_ % 2 } (1 .. 6); print "@a\n";
+### grep-count | 5.0 | scalar grep counts matches
+my $n = grep { $_ > 2 } (1 .. 5); print "$n\n";
+### grep-regex | 5.0 | grep /re/, @list
+my @a = grep /^a/, qw(apple banana avocado); print "@a\n";
+### join-map-chain | 5.0 | join(",", map {...} grep {...} @a)
+print join(",", map { $_ * $_ } grep { $_ > 1 } (1, 2, 3)), "\n";
+### wantarray-sort-scalar | 5.0 | scalar(@a) after sort
+my @a = sort { $a <=> $b } (3, 1, 2); print scalar(@a), "\n";
+### exists-array | 5.0 | exists $a[i]
+my @a = (1, 2); print exists $a[1] ? "y" : "n", exists $a[5] ? "y" : "n", "\n";
+### keys-values-each-array | 5.12 | keys @array
+my @a = qw(x y); print join(",", keys @a), "\n";
+### list-util-sum | 5.0 | List::Util sum/max/min/first
+use List::Util qw(sum max min first); print sum(1, 2, 3), " ", max(3, 9, 2), " ", min(3, 9, 2), " ", first { $_ > 1 } (1, 2, 3); print "\n";
+### array-in-boolean | 5.0 | if (@a) tests emptiness
+my @a; print @a ? "full" : "empty", "\n";
+### delete-local-copy | 5.0 | copying an array is a copy
+my @a = (1, 2); my @b = @a; push @b, 3; print scalar(@a), "\n";
+### join-nested-lists | 5.0 | lists flatten
+my @a = (1, (2, 3), (), 4); print scalar(@a), "\n";
+### hash-values-sum | 5.0 | values %h
+my %h = (a => 1, b => 2); my $t = 0; $t += $_ for values %h; print "$t\n";
+### hash-delete-returns | 5.0 | delete returns the value
+my %h = (a => 7); my $v = delete $h{a}; print "$v ", scalar(keys %h), "\n";
+### hash-nested-exists | 5.0 | exists $h{a}{b}
+my %h = (a => {b => 1}); print exists $h{a}{b} ? "y" : "n", "\n";
+### sort-hash-by-value | 5.0 | sort { $h{$a} <=> $h{$b} } keys %h
+my %h = (x => 3, y => 1, z => 2); print join(",", sort { $h{$a} <=> $h{$b} } keys %h), "\n";

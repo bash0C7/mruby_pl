@@ -1,0 +1,76 @@
+### scalar-number-literals | 5.0 | Integer, float, exponent literals
+print 42, " ", 3.25, " ", 1e3, " ", -7, "\n";
+### hex-oct-bin-literals | 5.0 | 0x / 0 / 0b literals
+print 0xff, " ", 0755, " ", 0b101, "\n";
+### underscore-in-numbers | 5.0 | 1_000_000
+print 1_000_000, "\n";
+### single-quoted-string | 5.0 | 'no $interp\n'
+print 'a $x \n b', "\n";
+### double-quoted-escapes | 5.0 | \t \n \\ \" \$ in ""
+print "a\tb \\ \" \$x\n";
+### interpolate-scalar | 5.0 | "$x" and "${x}"
+my $x = 5; print "x=$x ${x}y\n";
+### interpolate-array | 5.0 | "@a" joins with space
+my @a = (1, 2, 3); print "a=@a\n";
+### interpolate-element | 5.0 | "$a[1]" and "$h{k}"
+my @a = (1, 2, 3); my %h = (k => 'v'); print "$a[1] $h{k}\n";
+### interpolate-method-expr | 5.0 | "@{[ expr ]}"
+print "sum=@{[ 1 + 2 ]}\n";
+### q-qq-qw | 5.0 | q() qq{} qw//
+my $n = 3; print q(a'b), " ", qq{n=$n}, " ", join(",", qw/x y z/), "\n";
+### heredoc | 5.0 | <<"EOT"
+my $n = 3;
+print <<"EOT";
+n is $n
+EOT
+### heredoc-indented | 5.26 | <<~EOT strips indentation
+  print <<~EOT;
+    one
+      two
+    EOT
+### array-literal-and-index | 5.0 | ($a[0], $a[-1])
+my @a = (10, 20, 30); print "$a[0] $a[-1]\n";
+### array-last-index | 5.0 | $#a
+my @a = (10, 20, 30); print "$#a\n";
+### array-size-scalar | 5.0 | scalar(@a), @a in numeric context
+my @a = (1, 2, 3); my $n = @a; print $n, " ", scalar(@a), " ", @a + 0, "\n";
+### array-slice | 5.0 | @a[1,2]
+my @a = (10, 20, 30, 40); my @b = @a[1, 2]; print "@b\n";
+### array-assign-grow | 5.0 | assigning past the end grows the array
+my @a = (1); $a[3] = 4; print scalar(@a), "\n";
+### list-assignment-swap | 5.0 | ($a, $b) = ($b, $a)
+my ($p, $q) = (1, 2); ($p, $q) = ($q, $p); print "$p $q\n";
+### list-assignment-count | 5.0 | scalar list assignment gives the rhs count
+my $c = () = (5, 6, 7); print "$c\n";
+### hash-literal-and-access | 5.0 | %h = (k => v); $h{k}
+my %h = (a => 1, b => 2); print $h{a} + $h{b}, "\n";
+### hash-keys-sorted | 5.0 | sort keys %h
+my %h = (b => 2, a => 1, c => 3); print join(",", sort keys %h), "\n";
+### hash-exists-delete | 5.0 | exists / delete
+my %h = (a => 1); delete $h{a}; print exists $h{a} ? "y" : "n", "\n";
+### hash-slice | 5.0 | @h{qw(a b)}
+my %h = (a => 1, b => 2, c => 3); my @v = @h{qw(a b)}; print "@v\n";
+### hash-each | 5.0 | while (my ($k, $v) = each %h)
+my %h = (a => 1); while (my ($k, $v) = each %h) { print "$k=$v\n"; }
+### hash-in-list-context | 5.0 | %h flattens to a list
+my %h = (a => 1); my @l = %h; print scalar(@l), "\n";
+### hash-count | 5.0 | scalar(keys %h)
+my %h = (a => 1, b => 2); print scalar(keys %h), "\n";
+### undef-value | 5.0 | undef and defined
+my $u; print defined($u) ? "d" : "u", "\n";
+### numeric-string-conversion | 5.0 | "3abc" + 1 (with no warnings)
+no warnings; print "3abc" + 1, " ", "abc" + 0, " ", " 12 " + 0, "\n";
+### string-increment | 5.0 | magic ++ on "az"
+my $s = "az"; $s++; print "$s\n";
+### wantarray | 5.0 | wantarray in list vs scalar context
+sub ctx { return wantarray ? "list" : "scalar" } my @l = ctx(); my $s = ctx(); print "$l[0] $s\n";
+### local-variable | 5.0 | local $x
+our $g = 1; sub show { print "$g\n" } sub t { local $g = 2; show() } t(); show();
+### our-variable | 5.6 | our $x shared across subs
+our $count = 0; sub inc { $count++ } inc(); inc(); print "$count\n";
+### state-variable | 5.10 | state $n
+use feature 'state'; sub counter { state $n = 0; return ++$n } counter(); print counter(), "\n";
+### special-var-underscore | 5.0 | $_ default in for and print
+for (1, 2) { print; } print "\n";
+### special-var-0-and-comma | 5.0 | $, and $" separators
+my @a = (1, 2); { local $" = "-"; print "@a\n"; } { local $, = ":"; print 1, 2; print "\n"; }

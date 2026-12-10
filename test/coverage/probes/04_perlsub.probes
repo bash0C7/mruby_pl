@@ -1,0 +1,36 @@
+### sub-args-shift | 5.0 | my $x = shift
+sub dbl { my $x = shift; return $x * 2 } print dbl(21), "\n";
+### sub-args-list | 5.0 | my ($a, $b) = @_
+sub add { my ($a, $b) = @_; return $a + $b } print add(2, 3), "\n";
+### sub-args-index | 5.0 | $_[0]
+sub first { return $_[0] } print first(7, 8), "\n";
+### sub-args-count | 5.0 | scalar(@_)
+sub cnt { return scalar(@_) } print cnt(1, 2, 3), "\n";
+### sub-implicit-return | 5.0 | last expression is the return value
+sub three { 1; 2; 3 } print three(), "\n";
+### sub-return-list | 5.0 | return (a, b) into my ($x, $y)
+sub pair { return (3, 4) } my ($x, $y) = pair(); print "$x $y\n";
+### sub-ampersand-call | 5.0 | &foo() call form
+sub hi { return "hi" } print &hi(), "\n";
+### sub-call-before-definition | 5.0 | foo() used before sub foo
+print later(), "\n"; sub later { return "later" }
+### sub-recursion | 5.0 | recursive sub
+sub f { my $n = shift; $n < 2 ? $n : f($n - 1) + f($n - 2) } print f(15), "\n";
+### sub-modify-args-alias | 5.0 | @_ aliases the caller's variables
+sub inc { $_[0]++ } my $v = 1; inc($v); print "$v\n";
+### anon-sub | 5.0 | my $f = sub { ... }; $f->()
+my $f = sub { return $_[0] + 1 }; print $f->(41), "\n";
+### closure-counter | 5.0 | closure keeps its own variable
+sub make { my $n = 0; return sub { return ++$n } } my $c = make(); $c->(); print $c->(), "\n";
+### code-ref-call-forms | 5.0 | &$f() and &{$f}()
+my $f = sub { "ok" }; print &$f(), &{$f}(), "\n";
+### named-sub-ref | 5.0 | \&foo
+sub sq { $_[0] ** 2 } my $r = \&sq; print $r->(9), "\n";
+### signatures | 5.36 | sub f ($x, $y = 2) { ... }
+use feature 'signatures'; no warnings; sub f ($x, $y = 2) { return $x + $y } print f(1), " ", f(1, 5), "\n";
+### wantarray-return | 5.0 | sub returns list or count by context
+sub ctx { return wantarray ? (1, 2, 3) : "s" } my @l = ctx(); my $s = ctx(); print scalar(@l), " $s\n";
+### prototype-less-list-flatten | 5.0 | arrays flatten into @_
+sub n { scalar(@_) } my @a = (1, 2); my @b = (3); print n(@a, @b), "\n";
+### lexical-subs | 5.26 | my sub foo { }
+use feature 'lexical_subs'; no warnings; my sub inner { return "in" } print inner(), "\n";

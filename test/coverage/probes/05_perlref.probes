@@ -1,0 +1,28 @@
+### scalar-ref | 5.0 | \$x and $$x
+my $x = 5; my $r = \$x; $$r = 6; print "$x\n";
+### array-ref-anon | 5.0 | [1, 2, 3] and $r->[1]
+my $r = [1, 2, 3]; print $r->[1], " ", scalar(@$r), "\n";
+### hash-ref-anon | 5.0 | {a => 1} and $r->{a}
+my $r = {a => 1, b => 2}; print $r->{b}, "\n";
+### array-ref-of-named | 5.0 | \@a then push @$r
+my @a = (1); my $r = \@a; push @$r, 2; print "@a\n";
+### deref-block | 5.0 | @{$r} and %{$r}
+my $r = [3, 4]; my $h = {k => 'v'}; print "@{$r} ", join(",", keys %{$h}), "\n";
+### nested-data | 5.0 | $d->{list}[0]{name}
+my $d = { list => [ { name => "x" } ] }; print $d->{list}[0]{name}, "\n";
+### array-of-arrays | 5.0 | $m[1][0]
+my @m = ([1, 2], [3, 4]); print $m[1][0], "\n";
+### hash-of-arrays-push | 5.0 | push @{$h{k}}, v (autovivification)
+my %h; push @{$h{k}}, 1, 2; print scalar(@{$h{k}}), "\n";
+### ref-function | 5.0 | ref() names the type
+print ref([]), " ", ref({}), " ", ref(\1), " ", ref(sub {}), "\n";
+### postfix-deref | 5.24 | $r->@* and $r->%*
+my $r = [1, 2, 3]; my $h = {a => 1}; print scalar($r->@*), " ", join(",", keys $h->%*), "\n";
+### arrow-chain-omit | 5.0 | $r->[0][1] omits inner arrows
+my $r = [[5, 6]]; print $r->[0][1], "\n";
+### array-functions-on-ref | 5.0 | scalar(@$r), $#$r, $#{$r}
+my $r = [1, 2, 3]; print scalar(@$r), " ", $#$r, " ", $#{$r}, "\n";
+### ref-equality | 5.0 | two refs to the same thing are ==
+my @a; my $p = \@a; my $q = \@a; print $p == $q ? "same" : "diff", "\n";
+### code-ref-in-hash | 5.0 | dispatch table
+my %ops = (add => sub { $_[0] + $_[1] }); print $ops{add}->(2, 3), "\n";

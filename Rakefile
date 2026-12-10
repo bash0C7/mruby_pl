@@ -47,3 +47,8 @@ namespace :generate do
        "picoruby-ppism/src/perl_lrama.y"
   end
 end
+
+desc "Measure Perl coverage: rewrite docs/perl-coverage.md and test/coverage/baseline.txt"
+task coverage: "mruby:build" do
+  sh "bundle", "exec", "ruby", "test/coverage/coverage.rb"
+end

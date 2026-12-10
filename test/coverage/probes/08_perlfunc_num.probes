@@ -1,0 +1,26 @@
+### abs-int-sqrt | 5.0 | abs / int / sqrt
+print abs(-3), " ", int(7.9), " ", int(-7.9), " ", sqrt(16), "\n";
+### hex-oct | 5.0 | hex() and oct()
+print hex("ff"), " ", oct("755"), " ", oct("0x1f"), " ", oct("0b11"), "\n";
+### exp-log | 5.0 | exp / log
+printf("%.4f %.4f\n", exp(1), log(10));
+### sin-cos-atan2 | 5.0 | trig
+printf("%.4f %.4f %.4f\n", sin(1), cos(0), atan2(1, 1) * 4);
+### rand-srand | 5.0 | srand(1); int(rand(10)) is in range
+srand(42); my $r = int(rand(10)); print $r >= 0 && $r < 10 ? "ok\n" : "ng\n";
+### integer-overflow-to-float | 5.0 | 2**63 style overflow
+print 9223372036854775807 + 1, "\n";
+### big-multiplication | 5.0 | 20! and 25!
+my $f = 1; $f *= $_ for 1 .. 25; print "$f\n";
+### float-formatting | 5.0 | %.15g style output
+print 1e15 + 0.5, " ", 3.0, " ", 2.50, "\n";
+### string-to-number-forms | 5.0 | "1e3" + 0, "0x10" + 0, ".5" + 0
+no warnings; print "1e3" + 0, " ", "0x10" + 0, " ", ".5" + 0, "\n";
+### int-division-truncation | 5.0 | int(-7 / 2)
+print int(-7 / 2), "\n";
+### use-integer | 5.0 | use integer makes / integer division
+use integer; print 7 / 2, "\n";
+### numeric-inc-float | 5.0 | $x = 1.5; $x++
+my $x = 1.5; $x++; print "$x\n";
+### inf-nan | 5.0 | 9**9**9 is Inf
+print 9**9**9, " ", -9**9**9, "\n";

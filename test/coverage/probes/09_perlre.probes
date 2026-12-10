@@ -1,0 +1,38 @@
+### match-bool | 5.0 | if ($s =~ /re/)
+my $s = "hello"; print $s =~ /ell/ ? "y" : "n", "\n";
+### match-negated | 5.0 | !~
+print "abc" !~ /z/ ? "no z\n" : "z\n";
+### match-captures | 5.0 | $1 $2
+"2026-12-11" =~ /(\d+)-(\d+)/; print "$1 $2\n";
+### match-list-context | 5.0 | my ($a, $b) = $s =~ /re/
+my ($y, $m) = "2026-12" =~ /(\d+)-(\d+)/; print "$y/$m\n";
+### match-global-list | 5.0 | my @all = $s =~ /\d+/g
+my @n = "a1b22c333" =~ /\d+/g; print "@n\n";
+### match-global-while | 5.0 | while ($s =~ /re/g)
+my $s = "a1b2"; while ($s =~ /(\d)/g) { print $1 } print "\n";
+### substitute | 5.0 | s/// and s///g
+my $s = "aaa"; (my $t = $s) =~ s/a/b/; $s =~ s/a/c/g; print "$t $s\n";
+### substitute-captures | 5.0 | s/(\w+)/<$1>/
+my $s = "hi there"; $s =~ s/(\w+)/<$1>/g; print "$s\n";
+### substitute-expr | 5.0 | s/(\d+)/$1*2/e
+my $s = "a1b2"; $s =~ s/(\d+)/$1*2/ge; print "$s\n";
+### substitute-return-r | 5.14 | s///r returns the new string
+my $s = "abc"; my $t = $s =~ s/b/B/r; print "$s $t\n";
+### case-insensitive | 5.0 | /i
+print "HeLLo" =~ /hello/i ? "y" : "n", "\n";
+### anchors-classes | 5.0 | ^ $ \d \w \s [a-z]
+print "ab12" =~ /^[a-z]+\d{2}$/ ? "y" : "n", "\n";
+### named-captures | 5.10 | (?<name>...) and $+{name}
+"k=v" =~ /(?<key>\w+)=(?<val>\w+)/; print "$+{key} $+{val}\n";
+### qr-objects | 5.0 | my $re = qr/.../; $s =~ $re
+my $re = qr/(\d+)/; "x42" =~ $re; print "$1\n";
+### match-default-var | 5.0 | /re/ against $_
+for ("ab", "cd") { print "$_\n" if /a/ }
+### tr-return-count | 5.0 | tr counts matching chars
+my $dna = "AACGT"; my $n = ($dna =~ tr/A//); print "$n\n";
+### prematch-postmatch | 5.0 | $` $& $'
+"hello" =~ /ll/; print "$`|$&|$'\n";
+### split-with-captures | 5.0 | split /(,)/ keeps separators
+print join("|", split(/(,)/, "a,b")), "\n";
+### regex-modifiers-x | 5.0 | /x allows spaces and comments
+print "abc" =~ / a  b  c /x ? "y" : "n", "\n";

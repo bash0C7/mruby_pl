@@ -1,0 +1,56 @@
+### package-and-sub | 5.0 | package Foo; Foo::bar()
+package Foo; sub bar { return "bar" } package main; print Foo::bar(), "\n";
+### bless-and-method | 5.0 | bless {}, $class; $obj->method
+package Counter; sub new { my $class = shift; return bless { n => 0 }, $class } sub inc { my $self = shift; $self->{n}++; return $self } sub n { $_[0]{n} } package main; my $c = Counter->new; $c->inc->inc; print $c->n, "\n";
+### inheritance-isa | 5.0 | our @ISA / use parent -norequire
+package Animal; sub new { bless {}, shift } sub speak { "..." } sub hi { my $s = shift; return ref($s) . " says " . $s->speak } package Dog; our @ISA = ('Animal'); sub speak { "woof" } package main; print Dog->new->hi, "\n";
+### class-method-and-ref | 5.0 | ref($obj) gives the class
+package P; sub new { bless [], shift } package main; print ref(P->new), "\n";
+### can-isa-universal | 5.0 | $obj->can / ->isa
+package Q; sub new { bless {}, shift } sub m1 { 1 } package main; my $o = Q->new; print $o->can("m1") ? "can" : "cannot", " ", $o->isa("Q") ? "isa" : "not", "\n";
+### class-feature | 5.38 | use feature 'class'; class Point { field $x :param; method x { $x } }
+--- expect
+3
+--- code
+use v5.38; use experimental 'class'; class Point { field $x :param; method x { return $x } } say Point->new(x => 3)->x;
+### say | 5.10 | use feature 'say'
+use feature 'say'; say "hello"; say for 1 .. 2;
+### use-strict-warnings | 5.0 | use strict; use warnings; are accepted
+use strict; use warnings; my $x = 1; print "$x\n";
+### die-eval | 5.0 | eval { die } and $@
+eval { die "oops\n" }; print "got: $@";
+### eval-string | 5.0 | eval "1 + 2"
+my $v = eval "1 + 2"; print "$v\n";
+### die-object-line | 5.0 | die without newline appends "at ... line N."
+eval { die "x" }; print $@ =~ /^x at .* line 1\.$/ ? "line\n" : "noline: $@\n";
+### warn-stderr | 5.0 | warn goes to STDERR
+warn "w\n"; print "out\n";
+### local-dollar-underscore | 5.0 | nested $_ in map inside for
+for (1, 2) { my @x = map { $_ * 10 } ($_); print "@x " } print "\n";
+### sprintf-list-in-string | 5.0 | sprintf with list from array
+my @a = (1, 2); print sprintf("%d-%d", @a), "\n";
+### string-x-negative | 5.0 | "a" x -1 is empty
+print "[", "a" x -1, "]\n";
+### chained-string-ops | 5.0 | lc . uc . x
+print lc("A") . uc("b") x 2, "\n";
+### time-localtime | 5.0 | time is a number
+print time > 1000000000 ? "ok\n" : "ng\n";
+### exit-code | 5.0 | exit 0 stops the program
+print "a\n"; exit 0; print "b\n";
+### file-io-print-stdout | 5.0 | print STDOUT and print STDERR
+print STDOUT "to stdout\n";
+### filehandle-open-write-read | 5.0 | open/print/close a file
+open(my $fh, '>', "/tmp/ppism_probe.txt") or die; print $fh "line1\n"; close $fh; open($fh, '<', "/tmp/ppism_probe.txt") or die; my $l = <$fh>; close $fh; print $l;
+### stdin-readline | 5.0 | <STDIN> at eof is undef
+my $l = <STDIN>; print defined $l ? "def\n" : "undef\n";
+### heredoc-in-sub-call | 5.0 | print lc(<<EOT)
+print lc(<<EOT);
+ABC
+EOT
+### local-time-format | 5.0 | sprintf("%02d", ...)
+printf("%02d:%02d\n", 5, 7);
+### builtin-true-false | 5.36 | use builtin qw(true false)
+--- expect
+1|
+--- code
+use v5.36; no warnings; use builtin qw(true false); print true, "|", false, "\n";

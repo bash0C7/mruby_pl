@@ -1,0 +1,48 @@
+### length | 5.0 | length
+print length("hello"), "\n";
+### substr | 5.0 | substr with offset/length/negative
+my $s = "Hello, world"; print substr($s, 0, 5), " ", substr($s, -5), "\n";
+### substr-lvalue | 5.0 | substr($s, 0, 1) = "J"
+my $s = "hello"; substr($s, 0, 1) = "J"; print "$s\n";
+### substr-4arg | 5.0 | substr replacement form
+my $s = "hello"; substr($s, 0, 1, "j"); print "$s\n";
+### index-rindex | 5.0 | index / rindex
+print index("hello", "l"), " ", rindex("hello", "l"), " ", index("hello", "z"), "\n";
+### uc-lc-ucfirst-lcfirst | 5.0 | case functions
+print uc("ab"), lc("CD"), ucfirst("ef"), lcfirst("GH"), "\n";
+### sprintf-formats | 5.0 | %d %s %05.2f %x %o %e %-5s|
+printf("%d|%s|%05.2f|%x|%o|%.2e|%-5s|\n", 42, "s", 3.14159, 255, 8, 12345.678, "ab");
+### sprintf-vector | 5.0 | %3$s positional args
+printf("%2\$s %1\$s\n", "world", "hello");
+### join | 5.0 | join
+print join("-", 1, 2, 3), "\n";
+### split-string | 5.0 | split on a fixed string
+my @p = split(",", "a,b,c"); print scalar(@p), " $p[2]\n";
+### split-regex | 5.0 | split /\s+/
+my @w = split /\s+/, "a  b   c"; print join("|", @w), "\n";
+### split-limit | 5.0 | split with a limit
+my @p = split(/,/, "a,b,c,d", 2); print "$p[1]\n";
+### split-chars | 5.0 | split //, $s
+print join(" ", split(//, "abc")), "\n";
+### reverse-string | 5.0 | scalar reverse
+print scalar reverse("abc"), "\n";
+### repeat-x | 5.0 | "ab" x 3
+print "ab" x 3, "\n";
+### chomp-chop | 5.0 | chomp / chop
+my $s = "line\n"; chomp($s); my $t = "abc"; chop($t); print "$s $t\n";
+### chr-ord | 5.0 | chr / ord
+print chr(65), ord("a"), "\n";
+### lc-in-comparison | 5.0 | lc($a) eq lc($b)
+print lc("ABC") eq lc("abc") ? "same\n" : "diff\n";
+### tr-count | 5.0 | ($s =~ tr/a//) counts
+my $s = "banana"; my $n = ($s =~ tr/a//); print "$n\n";
+### tr-translate | 5.0 | tr/a-z/A-Z/
+my $s = "hello"; $s =~ tr/a-z/A-Z/; print "$s\n";
+### sprintf-string-pad | 5.0 | %5s and %-5s
+print sprintf("[%5s][%-5s]", "ab", "cd"), "\n";
+### string-repetition-join | 5.0 | join with x list
+print join(",", ("a") x 3), "\n";
+### lc-uc-escapes | 5.0 | \U \L \u \E in strings
+my $n = "perl"; print "\U$n\E \u$n\n";
+### numeric-format-output | 5.0 | print 0.1 + 0.2, 1/3, 1e21
+print 0.1 + 0.2, " ", 1 / 3, " ", 1e21, "\n";
