@@ -1,12 +1,29 @@
-require "rake/testtask"
+# Run with picorake (https://github.com/bash0C7/picorake), not CRuby's rake.
+# Only task / file / namespace / desc / sh (argv form) / ENV are used.
 
-Rake::TestTask.new(:test) do |t|
-  t.libs << "test"
-  t.test_files = FileList["test/**/*_test.rb"]
-  t.warning = false
+ROOT = Dir.pwd
+PICORUBY_DIR = ENV["PICORUBY_DIR"] || "#{ENV["HOME"]}/ghq/github.com/bash0C7/picoruby"
+MRUBY_SRC = "#{PICORUBY_DIR}/mrbgems/picoruby-mruby/lib/mruby"
+
+desc "Run the tests (CRuby minitest, plus host mruby through child processes)"
+task default: :test
+
+desc "Build host mruby with picoruby-ppism, then run every test"
+task test: "mruby:build" do
+  sh "bundle", "exec", "ruby", "-Itest", "test/run_all.rb"
 end
 
-task default: :test
+namespace :mruby do
+  # mruby's own build is a CRuby rake build; picorake only starts it. The
+  # bundler variables are dropped so it does not load this project's Gemfile.
+  desc "Build host mruby with picoruby-ppism into build/mruby"
+  task :build do
+    sh "env", "-u", "BUNDLE_GEMFILE", "-u", "RUBYOPT", "-u", "BUNDLE_BIN_PATH",
+       "MRUBY_CONFIG=#{ROOT}/build_config/host.rb",
+       "MRUBY_BUILD_DIR=#{ROOT}/build/mruby",
+       "rake", "-j8", chdir: MRUBY_SRC
+  end
+end
 
 RACC_GRAMMAR = "picoruby-ppism/grammar/perl_racc.y"
 RACC_PARSER = "picoruby-ppism/mrblib/31_racc_parser.rb"
@@ -22,22 +39,3 @@ namespace :generate do
     sh "ruby", "-i", "-ne", "print unless $_.start_with?(\"require 'racc/\")", RACC_PARSER
   end
 end
-
-PICORUBY_DIR = ENV["PICORUBY_DIR"] || File.expand_path("~/ghq/github.com/bash0C7/picoruby")
-MRUBY_SRC = File.join(PICORUBY_DIR, "mrbgems/picoruby-mruby/lib/mruby")
-
-namespace :mruby do
-  desc "Build host mruby with picoruby-ppism into build/mruby"
-  task :build do
-    env = {
-      "MRUBY_CONFIG" => File.expand_path("build_config/host.rb", __dir__),
-      "MRUBY_BUILD_DIR" => File.expand_path("build/mruby", __dir__),
-    }
-    Bundler.with_unbundled_env do
-      sh env, "rake", "-j8", chdir: MRUBY_SRC
-    end
-  end
-end
-
-# mruby bakes mrblib into the binary, so the mruby tests need a fresh build.
-task test: "mruby:build"
