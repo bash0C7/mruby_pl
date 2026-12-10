@@ -5,7 +5,7 @@ module Ppism
   class DescentParser
     LIST_OPS = ["print", "say", "push", "unshift", "join", "printf", "die", "warn", "sprintf"]
     NAMED_UNARY = ["shift", "pop", "scalar", "defined", "length", "lc", "uc", "int", "abs",
-                   "sqrt", "chr", "ord", "keys", "values", "exists", "delete", "reverse", "sort"]
+                   "sqrt", "chr", "ord", "keys", "values", "exists", "delete", "reverse", "sort", "undef"]
     STMT_MODIFIERS = ["if", "unless", "while", "until", "for", "foreach"]
     LOW_OPS = ["or", "and", "not", "xor"]
     ASSIGN_OPS = ["=", "+=", "-=", "*=", "/=", ".=", "%=", "**=", "||=", "&&="]

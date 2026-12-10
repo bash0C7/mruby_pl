@@ -448,7 +448,7 @@ static const char *const MODIFIERS[] = { "if", "unless", "while", "until", "for"
 static const char *const LOW_OPS[] = { "or", "and", "not", "xor", NULL };
 static const char *const NAMED_UNARY[] = {
   "shift", "pop", "scalar", "defined", "length", "lc", "uc", "int", "abs", "sqrt", "chr", "ord",
-  "keys", "values", "exists", "delete", "reverse", "sort", NULL
+  "keys", "values", "exists", "delete", "reverse", "sort", "undef", NULL
 };
 static const char *const ASSIGN_OPS[] = { "=", "+=", "-=", "*=", "/=", ".=", "%=", "**=", "||=", "&&=", NULL };
 static const char *const LIST_END_OPS[] = { ";", ")", "}", "]", NULL };

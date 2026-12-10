@@ -192,7 +192,7 @@ end
 module Ppism
   class RaccParser
     NAMED_UNARY = ["shift", "pop", "scalar", "defined", "length", "lc", "uc", "int", "abs",
-                   "sqrt", "chr", "ord", "keys", "values", "exists", "delete", "reverse", "sort"]
+                   "sqrt", "chr", "ord", "keys", "values", "exists", "delete", "reverse", "sort", "undef"]
     KEYWORDS = {
       "my" => :MY, "sub" => :SUB, "return" => :RETURN, "last" => :LAST, "next" => :NEXT,
       "if" => :IF, "unless" => :UNLESS, "elsif" => :ELSIF, "else" => :ELSE,

@@ -8,7 +8,7 @@ PARITY_SOURCES = [
   "$a eq $b; $a ne $b; $a lt $b; $a gt $b; $a le $b; $a ge $b; $a cmp $b;",
   "\"-\" x 3;", "$a % 2 == 0;",
   "$a = $b = 1;", "$a += 1; $a -= 1; $a *= 2; $a /= 2; $a .= \"x\"; $a %= 3; $a **= 2; $a ||= 1; $a &&= 2;",
-  "$a = 1 or $b = 2;", "$a and $b or not $c;", "$a xor $b;", "$a && ($b || $c);", "!$a || !!$b;",
+  "undef; my $x = undef; undef $x; (1, undef, 3); defined(undef);", "$a = 1 or $b = 2;", "$a and $b or not $c;", "$a xor $b;", "$a && ($b || $c);", "!$a || !!$b;",
   "$a ? 1 : 2;", "$a ? $b ? 1 : 2 : 3;",
   "++$i; --$i; $i++; $i--;", "-$a; +$a;",
   "(1..3);", "(1, 2, 3);", "();", "(1 + 2) * 3;", "qw(a b c);",

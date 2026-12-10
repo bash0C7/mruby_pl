@@ -1,0 +1,95 @@
+require_relative "test_helper"
+
+# Small programs where Perl's semantics differ from Ruby's. Each one is run
+# through /usr/bin/perl and through ppism, and the outputs must match.
+class SemanticsTest < Minitest::Test
+  def assert_like_perl(src)
+    expected, err, status = Open3.capture3("/usr/bin/perl", "-e", src)
+    raise "perl failed: #{err}" unless status.success?
+    out, = capture_io { Ppism.run(src) }
+    assert_equal expected, out, "for: #{src}"
+  end
+
+  # C1: a sub's list in list and scalar context
+  def test_sub_returning_a_list_into_my_list
+    assert_like_perl('sub pair { return (3, 4); } my ($q, $r) = pair(); print "$q $r\n";')
+  end
+
+  def test_sub_returning_an_array_into_an_array
+    assert_like_perl('sub nums { my @x = (1, 2, 3); return @x; } my @r = nums(); print "@r ", scalar(@r), "\n";')
+  end
+
+  def test_sub_list_flattens_inside_a_list
+    assert_like_perl('sub nums { return (1, 2); } my @a = (0, nums(), 9); print "@a\n";')
+  end
+
+  def test_foreach_over_a_sub_list
+    assert_like_perl('sub nums { return (1, 2); } foreach my $v (nums()) { print "v=$v\n"; }')
+  end
+
+  def test_sub_array_in_scalar_context_is_its_size
+    assert_like_perl('sub nums { my @x = (5, 6, 7); return @x; } my $n = nums(); print "$n\n";')
+  end
+
+  def test_sub_list_literal_in_scalar_context_is_its_last_element
+    assert_like_perl('sub nums { return (5, 6, 7); } my $n = nums(); print "$n\n";')
+  end
+
+  def test_bare_return_is_an_empty_list
+    assert_like_perl('sub none { return; } my @a = none(); print scalar(@a), "\n";')
+  end
+
+  def test_print_of_a_sub_list
+    assert_like_perl('sub nums { return (1, 2); } print nums(), "\n";')
+  end
+
+  # C2: array assignment copies
+  def test_array_assignment_copies
+    assert_like_perl('my @a = (1, 2, 3); my @b = @a; push @b, 4; print "@a | @b\n";')
+    assert_like_perl('my @a = (1, 2, 3); my @c = (@a); push @c, 4; print "@a | @c\n";')
+  end
+
+  def test_args_copy_in_sub
+    assert_like_perl('sub f { my @x = @_; push @x, 9; return scalar(@_); } print f(1, 2), "\n";')
+  end
+
+  # I1
+  def test_list_assignment_with_trailing_array
+    assert_like_perl('my @a = (1, 2, 3); my ($first, @rest) = @a; print "$first | @rest\n";')
+  end
+
+  # I2
+  def test_foreach_variable_aliases_array_elements
+    assert_like_perl('my @a = (1, 2, 3); for my $x (@a) { $x = $x * 2; } print "@a\n";')
+    assert_like_perl('my @a = (1, 2, 3); for my $x (@a) { next if $x == 2; $x++; } print "@a\n";')
+  end
+
+  # I3
+  def test_integer_overflow_becomes_a_float
+    assert_like_perl('sub fact { my $n = shift; return $n <= 1 ? 1 : $n * fact($n - 1); } print fact(25), "\n";')
+    assert_like_perl('print 2**52, "\n"; print 4294967296 * 4294967296, "\n"; print 2**10, "\n";')
+    assert_like_perl('my $x = 9223372036854775807; $x = $x + 1; print "$x\n";')
+  end
+
+  # I4
+  def test_printf_uses_perl_conversions
+    assert_like_perl('printf("%s|%d|%5.2f|%x\n", 0.1 + 0.2, "42abc", 3.14159, 255);')
+  end
+
+  # I5
+  def test_undef
+    assert_like_perl('my $x = undef; print defined($x) ? "def" : "undef", "\n";')
+    assert_like_perl('my @m = (1, undef, 3); print scalar(@m), "\n";')
+    assert_like_perl('my $y = 1; undef $y; print defined($y) ? "def" : "undef", "\n";')
+  end
+
+  # I6: no strict, undeclared variables spring into existence
+  def test_undeclared_array_in_string_is_empty
+    assert_like_perl('print "a@b\n";')
+  end
+
+  def test_undeclared_array_and_scalar_autovivify
+    assert_like_perl('push @list, 1; $arr[2] = 5; print scalar(@list), " ", scalar(@arr), "\n";')
+    assert_like_perl('sub inc { $count += 1 } inc(); inc(); print "$count\n";')
+  end
+end

@@ -5,6 +5,35 @@ module Ppism
   #
   # undef is nil. Perl's "true" is 1 and "false" is "" (bool_val).
   module Runtime
+    # A list a sub returned with `return (a, b)`. In scalar context Perl takes
+    # its last element, while a returned array (`return @x`) gives its size.
+    class ListValue < Array
+    end
+
+    # Perl keeps integers while they fit in an IV or UV and goes to a
+    # double past that; Ruby would grow a Bignum instead.
+    IV_MIN = -9223372036854775808
+    UV_MAX = 18446744073709551615
+
+    def self.int_fix(v)
+      return v.to_f if v.is_a?(Integer) && (v > UV_MAX || v < IV_MIN)
+      v
+    end
+
+    def self.list_ret(*items)
+      ListValue.new(flatten_list(*items))
+    end
+
+    def self.scalar_of(v)
+      return v.last if v.is_a?(ListValue)
+      return v.size if v.is_a?(Array)
+      v
+    end
+
+    def self.list_of(v)
+      v.is_a?(Array) ? v : [v]
+    end
+
     def self.num(v)
       case v
       when Integer, Float then v
@@ -71,6 +100,7 @@ module Ppism
 
     # "@a" in a string joins with a space ($" in Perl).
     def self.interp_array(ary)
+      return "" if ary.nil?
       ary.map { |v| str(v) }.join(" ")
     end
 
@@ -87,9 +117,9 @@ module Ppism
       b ? 1 : ""
     end
 
-    def self.add(a, b) = num(a) + num(b)
-    def self.sub(a, b) = num(a) - num(b)
-    def self.mul(a, b) = num(a) * num(b)
+    def self.add(a, b) = int_fix(num(a) + num(b))
+    def self.sub(a, b) = int_fix(num(a) - num(b))
+    def self.mul(a, b) = int_fix(num(a) * num(b))
 
     def self.div(a, b)
       x = num(a)
@@ -110,13 +140,10 @@ module Ppism
       num(a).to_i % y
     end
 
-    # Ruby gives a Rational for an integer raised to a negative integer;
-    # Perl gives a float.
+    # Perl computes ** as a double (2**52 prints 4.5035996273705e+15); a
+    # whole result still prints without a fraction.
     def self.pow(a, b)
-      x = num(a)
-      y = num(b)
-      return x.to_f ** y if y.is_a?(Integer) && y < 0
-      x ** y
+      num(a).to_f ** num(b)
     end
 
     def self.neg(a) = -num(a)
@@ -153,6 +180,49 @@ module Ppism
 
     def self.say(*items)
       Kernel.print(items.map { |v| str(v) }.join + "\n")
+      1
+    end
+
+    CONVERSIONS = "csdiuoxXbBeEfgG"
+
+    # Ruby's format would print 0.1+0.2 in full and reject "42abc" for %d;
+    # Perl converts each argument as the conversion asks.
+    def self.sprintf(fmt, *items)
+      fmt = str(fmt)
+      args = flatten_list(*items)
+      out = ""
+      i = 0
+      while i < fmt.size
+        c = fmt[i]
+        if c != "%"
+          out += c
+          i += 1
+          next
+        end
+        j = i + 1
+        j += 1 while j < fmt.size && !CONVERSIONS.include?(fmt[j]) && fmt[j] != "%"
+        if j >= fmt.size || fmt[j] == "%"
+          out += "%"
+          i = j + 1
+          next
+        end
+        spec = fmt[i..j]
+        conv = fmt[j]
+        v = args.shift
+        out += case conv
+               when "s" then format(spec, str(v))
+               when "c" then format(spec, num(v).to_i)
+               when "d", "i", "u" then format(spec.sub(conv, "d"), num(v).to_i)
+               when "o", "x", "X", "b", "B" then format(spec, num(v).to_i)
+               else format(spec, num(v).to_f)
+               end
+        i = j + 1
+      end
+      out
+    end
+
+    def self.printf(fmt, *items)
+      Kernel.print(sprintf(fmt, *items))
       1
     end
 

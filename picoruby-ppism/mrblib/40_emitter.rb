@@ -19,7 +19,10 @@ module Ppism
                           "rand", "sleep", "gets", "open", "system", "send", "class", "freeze",
                           "hash", "inspect", "dup", "clone", "method", "tap", "then", "display",
                           "binding", "caller", "fork", "test", "select", "sub"]
-    INT_BINOPS = ["+", "-", "*", "%"]
+    INT_BINOPS = ["+", "-", "%"]
+    BUILTINS = ["print", "say", "printf", "sprintf", "join", "push", "unshift", "pop", "shift",
+                "scalar", "reverse", "sort", "length", "lc", "uc", "int", "abs", "defined",
+                "die", "undef"]
     NUM_CMP = { "==" => "==", "!=" => "!=", "<" => "<", ">" => ">", "<=" => "<=", ">=" => ">=" }
     NUM_CMP_FN = { "==" => "num_eq", "!=" => "num_ne", "<" => "num_lt", ">" => "num_gt",
                    "<=" => "num_le", ">=" => "num_ge" }
@@ -32,8 +35,14 @@ module Ppism
     end
 
     def emit
-      resolved = Resolver.new(@tree).resolve
-      @ints = IntInference.new(resolved).int_vars
+      resolver = Resolver.new(@tree)
+      resolved = resolver.resolve
+      @ints = IntInference.new(resolved, resolver.undeclared).int_vars
+      @list_subs = {}
+      resolved[1].each { |s| @list_subs[s[1]] = true if s[0] == :sub && returns_list?(s[2]) }
+      # Without strict, Perl makes a variable on first use. Each run starts
+      # them afresh: Ruby globals would otherwise carry over between runs.
+      @preamble = resolver.undeclared.keys.map { |k| k.end_with?("_ary") ? "#{k} = []" : "#{k} = nil" }.join("; ")
       @out = ""
       @line = 1
       @temp = 0
@@ -59,6 +68,10 @@ module Ppism
           @out += "\n"
           @line += 1
         end
+      end
+      unless @preamble.empty?
+        code = "#{@preamble}; #{code}"
+        @preamble = ""
       end
       @out += ("  " * depth) + code + "\n"
       @line += 1 + count_newlines(code)
@@ -103,7 +116,7 @@ module Ppism
         put_line(d, "end")
       when :while
         put_line(d, "while #{cond(s[1])}", l)
-        @loops.push(nil)
+        @loops.push([:plain])
         emit_block(s[2], d + 1)
         @loops.pop
         put_line(d, "end")
@@ -111,25 +124,39 @@ module Ppism
         put_line(d, stmt_expr(s[1]), l) if s[1]
         put_line(d, "while #{s[2] ? cond(s[2]) : "true"}", s[1] ? nil : l)
         step = s[3] ? stmt_expr(s[3]) : nil
-        @loops.push(step)
+        @loops.push(step ? [:step, step] : [:plain])
         emit_block(s[4], d + 1)
         @loops.pop
         put_line(d + 1, step) if step
         put_line(d, "end")
       when :foreach
         var = s[1][0] == :my ? s[1][1][0] : s[1]
-        put_line(d, "#{list(s[2])}.each do |#{var[1]}|", l)
-        @loops.push(nil)
-        emit_block(s[3], d + 1)
+        if s[2][0] == :var && s[2][2] == :array && writes_var?(s[3], var[1])
+          # Perl aliases the loop variable to each element; map! writes the
+          # value back, so the body ends with the variable and next passes it.
+          put_line(d, "#{s[2][1]}.map! do |#{var[1]}|", l)
+          @loops.push([:alias, var[1]])
+          emit_block(s[3], d + 1)
+          put_line(d + 1, var[1])
+        else
+          put_line(d, "#{list(s[2])}.each do |#{var[1]}|", l)
+          @loops.push([:plain])
+          emit_block(s[3], d + 1)
+        end
         @loops.pop
         put_line(d, "end")
       when :return
-        put_line(d, s[1] ? "return #{return_value(s[1])}" : "return nil", l)
+        put_line(d, "return #{return_value(s[1])}", l)
       when :last
         put_line(d, "break", l)
       when :next
-        step = @loops[-1]
-        put_line(d, step ? "#{step}; next" : "next", l)
+        loop = @loops[-1] || [:plain]
+        code = case loop[0]
+               when :step then "#{loop[1]}; next"
+               when :alias then "next #{loop[1]}"
+               else "next"
+               end
+        put_line(d, code, l)
       else
         put_line(d, stmt_expr(s), l)
       end
@@ -158,8 +185,40 @@ module Ppism
       end
     end
 
+    # return (a, b) gives a ListValue and return @x a copy of the Array, so a
+    # call in scalar context can tell "last element" from "count".
     def return_value(e)
-      e[0] == :list || e[0] == :var && e[2] == :array ? list(e) : expr(e)
+      return "#{R}.list_ret" if e.nil?
+      return "#{R}.list_ret(#{args(e[1])})" if e[0] == :list
+      return "#{e[1]}.dup" if e[0] == :var && e[2] == :array
+      return "#{R}.list_of(#{call(e)})" if user_list_call?(e)
+      expr(e)
+    end
+
+    def returns_list?(n)
+      return false unless n.is_a?(Array)
+      if n[0] == :return
+        v = n[1]
+        return v.nil? || v[0] == :list || (v[0] == :var && v[2] == :array)
+      end
+      n.any? { |c| returns_list?(c) }
+    end
+
+    def user_sub_call?(e)
+      e[0] == :call && !BUILTINS.include?(e[1])
+    end
+
+    def user_list_call?(e)
+      user_sub_call?(e) && @list_subs[Resolver.sub_name(e[1])]
+    end
+
+    def writes_var?(n, name)
+      return false unless n.is_a?(Array)
+      if n[0] == :assign || ((n[0] == :postfix || n[0] == :unop) && (n[1] == "++" || n[1] == "--"))
+        t = n[2]
+        return true if t.is_a?(Array) && t[0] == :var && t[1] == name
+      end
+      n.any? { |c| writes_var?(c, name) }
     end
 
     # ---- conditions (Ruby booleans) ------------------------------------
@@ -219,7 +278,7 @@ module Ppism
       when :cond then "(#{cond(e[1])} ? #{expr(e[2])} : #{expr(e[3])})"
       when :list then e[1].empty? ? "nil" : expr(e[1][-1])
       when :range then list(e)
-      when :call then call(e)
+      when :call then user_list_call?(e) ? "#{R}.scalar_of(#{call(e)})" : call(e)
       else
         raise ParseError.new("cannot translate #{e[0]}", e[-1])
       end
@@ -275,8 +334,10 @@ module Ppism
       lhs = e[2]
       rhs = e[3]
       if lhs[0] == :mylist || lhs[0] == :list
-        return "#{lhs[1].map { |v| v[1] }.join(", ")}, = #{list(rhs)}" if lhs[1].size == 1
-        return "#{lhs[1].map { |v| v[1] }.join(", ")} = #{list(rhs)}"
+        # An array in the list takes the rest, like Ruby's splat.
+        names = lhs[1].map { |v| v[0] == :var && v[2] == :array ? "*#{v[1]}" : v[1] }
+        return "#{names[0]}, = #{list(rhs)}" if names.size == 1 && !names[0].start_with?("*")
+        return "#{names.join(", ")} = #{list(rhs)}"
       end
       lhs = lhs[1][0] if lhs[0] == :my
       assign_op(op, lhs, rhs)
@@ -285,7 +346,7 @@ module Ppism
 
     def assign_op(op, lhs, rhs)
       if lhs[0] == :var && lhs[2] == :array
-        return "#{lhs[1]} = #{list(rhs)}" if op == "="
+        return "#{lhs[1]} = #{list_copy(rhs)}" if op == "="
       end
       if op == "="
         value = rhs[0] == :var && rhs[2] == :array ? "#{rhs[1]}.size" : expr(rhs)
@@ -333,7 +394,9 @@ module Ppism
       when :var
         e[2] == :array ? e[1] : "[#{e[1]}]"
       when :call
-        LIST_CALLS.include?(e[1]) ? call(e) : "[#{call(e)}]"
+        return call(e) if LIST_CALLS.include?(e[1])
+        return "#{R}.list_of(#{call(e)})" if user_list_call?(e)
+        "[#{call(e)}]"
       else
         "[#{expr(e)}]"
       end
@@ -343,7 +406,14 @@ module Ppism
 
     def listy?(e)
       (e[0] == :var && e[2] == :array) || e[0] == :list || e[0] == :range ||
-        (e[0] == :call && LIST_CALLS.include?(e[1]))
+        (e[0] == :call && LIST_CALLS.include?(e[1])) || user_list_call?(e)
+    end
+
+    # Perl copies on @b = @a; a bare Ruby assignment would share the Array.
+    def list_copy(e)
+      s = list(e)
+      inner = e[0] == :list && e[1].size == 1 ? e[1][0] : e
+      inner[0] == :var && inner[2] == :array ? "#{s}.dup" : s
     end
 
     # Arguments spread into a Ruby call: arrays and ranges are splatted.
@@ -357,7 +427,11 @@ module Ppism
       case name
       when "print" then "#{R}.print(#{args(a)})"
       when "say" then "#{R}.say(#{args(a)})"
-      when "printf" then "#{R}.print(format(#{args(a)}))"
+      when "printf" then "#{R}.printf(#{args(a)})"
+      when "sprintf" then "#{R}.sprintf(#{args(a)})"
+      when "undef"
+        return "nil" if a.empty?
+        a[0][0] == :var && a[0][2] == :array ? "#{a[0][1]} = []" : assign_to(a[0], "nil")
       when "join" then "#{R}.join(#{args(a)})"
       when "push" then "#{a[0][1]}.push(#{args(a[1..-1])})"
       when "unshift" then "#{a[0][1]}.unshift(#{args(a[1..-1])})"
@@ -453,10 +527,20 @@ module Ppism
 
     def resolve
       @globals = {}
+      @fallback = {}
+      @declared_globals = {}
       @tree[1].each { |s| collect_sub_free(s) if s[0] == :sub }
       @scopes = [{}]
       @in_sub = false
-      [:block, @tree[1].map { |s| node(s) }, @tree[2]]
+      block = [:block, @tree[1].map { |s| node(s) }, @tree[2]]
+      @undeclared = {}
+      @fallback.each_key { |k| @undeclared[k] = true unless @declared_globals[k] }
+      block
+    end
+
+    # Ruby names of variables used without any `my` (no strict).
+    def undeclared
+      @undeclared
     end
 
     private
@@ -493,6 +577,7 @@ module Ppism
       sigil = key[0]
       base = Resolver.base_name(sigil, key[1..-1])
       name = if !@in_sub && @scopes.size == 1 && @globals[key]
+               @declared_globals["$#{base}"] = true
                "$#{base}"
              elsif visible?(key)
                unique(base)
@@ -519,6 +604,7 @@ module Ppism
       return "_topic" if key == "$_"
       base = Resolver.base_name(key[0], key[1..-1])
       # Undeclared (no strict) or a file-scope variable seen from a sub.
+      @fallback["$#{base}"] = true
       "$#{base}"
     end
 
@@ -582,13 +668,15 @@ module Ppism
   # assigned scalar and drops a variable when one of its assignments is not
   # provably an integer, until nothing changes.
   class IntInference
-    def initialize(tree)
+    def initialize(tree, undeclared = {})
       @tree = tree
+      @undeclared = undeclared
     end
 
     def int_vars
       @assigns = {}
       @poisoned = {}
+      @undeclared.each_key { |k| @poisoned[k] = true }
       collect(@tree)
       ints = {}
       @assigns.each_key { |k| ints[k] = true unless @poisoned[k] }
@@ -612,7 +700,7 @@ module Ppism
       when :num then e[1].is_a?(Integer)
       when :var then e[2] == :scalar && ints[e[1]] ? true : false
       when :binop
-        ["+", "-", "*", "%"].include?(e[1]) && int_expr?(e[2], ints) && int_expr?(e[3], ints)
+        ["+", "-", "%"].include?(e[1]) && int_expr?(e[2], ints) && int_expr?(e[3], ints)
       when :unop then e[1] != "!" && int_expr?(e[2], ints)
       when :postfix then int_expr?(e[2], ints)
       when :arylen then true
