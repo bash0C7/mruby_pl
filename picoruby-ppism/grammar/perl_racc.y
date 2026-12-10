@@ -31,12 +31,12 @@ class Ppism::RaccParser < Ppism::RaccRuntime::Parser
     left BITAND
     left BITOR
     left ANDAND
-    left OROR DOR
+    left OROR DOR LXOR
     nonassoc DOTDOT
     right '?'
-    right ASSIGN
+    right ASSIGN NOT_TERM
     left ','
-    nonassoc LISTOP LOCAL
+    nonassoc LISTOP LOCAL RETURN_E
     right NOT
     left AND
     left OR XOR
@@ -52,7 +52,9 @@ class Ppism::RaccParser < Ppism::RaccRuntime::Parser
         REFFUNC BACKSLASH ISA ISAWORD ARROW RPX
         IF UNLESS ELSIF ELSE WHILE UNTIL FOR
         AND OR XOR NOT ASSIGN EQOP RELOP MULOP SHIFTOP BITOR BITAND BIND
-        ANDAND OROR DOR DOTDOT POW INC DEC
+        ANDAND OROR DOR LXOR DOTDOT POW INC DEC
+        DEFER CLASS CLASS_END CLASS_EOF FIELD FIELDDEF METHDEF ADJUST
+        ASLICE_LB HSLICE_LB NOT_TERM RETURN_E LOOPCTL_E
 rule
   program: body { result = [:block, val[0], 1] }
 
@@ -105,6 +107,19 @@ rule
               { result = [:try, val[1], [:sv, val[4][0], val[4][1]], val[6], val[8], val[0][1]] }
           | PACKAGE block { result = [:package_block, val[0][0], val[1], val[0][1]] }
           | USE_PARENT { result = [:use_parent, val[0][0], val[0][1]] }
+          | DEFER block { result = [:defer, val[1], val[0][1]] }
+          | ADJUST block { result = [:adjust, val[1], val[0][1]] }
+          | METHDEF SUBNAME subbody
+              { l = val[0][1]; result = [:method_def, val[1][0], sub_body(val[2], l), l] }
+          # CLASS carries [name, statements from :isa(...)]. The statement form
+          # runs to the next class / package or the end, where translate puts
+          # CLASS_END (CLASS_EOF at the end, which needs no `;` before it).
+          | CLASS block
+              { name, pre = val[0][0]; b = val[1]; result = [:class, name, [:block, pre + b[1], b[2]], val[0][1]] }
+          | CLASS ';' stmts CLASS_END
+              { name, pre = val[0][0]; l = val[0][1]; result = [:class, name, [:block, pre + val[2], l], l] }
+          | CLASS ';' body CLASS_EOF
+              { name, pre = val[0][0]; l = val[0][1]; result = [:class, name, [:block, pre + val[2], l], l] }
 
   cond: '(' lexpr rp { result = val[1][0] }
 
@@ -139,6 +154,8 @@ rule
             { l = val[0][1]; result = [:do_while, val[1], [:not, val[3][0], l], l] }
         | YADA { result = [:yada, val[0][1]] }
         | PACKAGE { result = [:package, val[0][0], val[0][1]] }
+        | FIELD { v = val[0][0]; result = [:field, v[0], v[1], nil, val[0][1]] }
+        | FIELD FIELDDEF e { v = val[0][0]; result = [:field, v[0], v[1], val[2][0], val[0][1]] }
 
   modsimple: base
            | modsimple IF lexpr
@@ -188,6 +205,7 @@ rule
    | e DOTDOT e { result = [[:range, val[0][0], val[2][0], val[0][1]], val[0][1]] }
    | e OROR e { result = [[:or, val[0][0], val[2][0], val[1][1]], val[0][1]] }
    | e DOR e { result = [[:or_d, val[0][0], val[2][0], val[1][1]], val[0][1]] }
+   | e LXOR e { result = binop(val) }
    | e ANDAND e { result = [[:and, val[0][0], val[2][0], val[1][1]], val[0][1]] }
    | e BITOR e { result = binop(val) }
    | e BITAND e { result = binop(val) }
@@ -209,6 +227,12 @@ rule
    | '-' e =UNARY { result = [[:unop, "-", val[1][0], val[0][1]], val[0][1]] }
    | '+' e =UNARY { result = [val[1][0], val[0][1]] }
    | BACKSLASH e { result = [[:ref, val[1][0], val[0][1]], val[0][1]] }
+   # `not` where a term is expected takes an assignment (`$x = not 1`);
+   # at the start of an expression it is lexpr's NOT, as in descent.
+   | NOT_TERM e =NOT_TERM { result = [[:not, val[1][0], val[0][1]], val[0][1]] }
+   # return inside an expression takes a list, not an `or` chain.
+   | RETURN_E =RETURN_E { result = [[:return, nil, val[0][1]], val[0][1]] }
+   | RETURN_E comma =RETURN_E { result = [[:return, val[1][0], val[0][1]], val[0][1]] }
    | REFFUNC { l = val[0][1]; result = [[:ref, [:funcref, val[0][0], l], l], l] }
    # A named unary operator takes one argument at shift precedence
    # (`length $s > 3` compares the length), a list operator the rest of the
@@ -257,6 +281,10 @@ rule
       | term ARROW '(' rp { result = [[:call_ref, val[0][0], [], val[1][1]], val[0][1]] }
       | term ARROW '(' lexpr rp
           { result = [[:call_ref, val[0][0], list_items(val[3][0]), val[1][1]], val[0][1]] }
+      | term ARROW ASLICE_LB lexpr ']'
+          { l = val[1][1]; result = [[:aslice_ref, val[0][0], as_index_list(val[3][0], l), l], val[0][1]] }
+      | term ARROW HSLICE_LB lexpr '}'
+          { l = val[1][1]; result = [[:hslice_ref, val[0][0], as_index_list(val[3][0], l), l], val[0][1]] }
       | term ARROW DSTAR { result = [[:deref, val[2][0], val[0][0], val[1][1]], val[0][1]] }
       | term ARROW METHOD =LOCAL { result = [[:method, val[0][0], val[2][0], [], val[1][1]], val[0][1]] }
       | term ARROW METHOD '(' rp
@@ -289,7 +317,11 @@ rule
          | DSTR { result = [Ppism::Interpolation.parse(val[0][0], val[0][1]), val[0][1]] }
          | SCALAR =LOCAL { result = [[:sv, val[0][0], val[0][1]], val[0][1]] }
          | ARRAY =LOCAL { result = [[:av, val[0][0], val[0][1]], val[0][1]] }
-         | HASH { result = [[:hv, val[0][0], val[0][1]], val[0][1]] }
+         | HASH =LOCAL { result = [[:hv, val[0][0], val[0][1]], val[0][1]] }
+         | HASH SLICE_LB lexpr '}'
+             { l = val[0][1]; result = [[:kvslice, val[0][0], as_index_list(val[2][0], l), l], l] }
+         | HASH '[' lexpr ']'
+             { l = val[0][1]; result = [[:kvslice_index, val[0][0], as_index_list(val[2][0], l), l], l] }
          | ARYLEN { result = [[:arylen, val[0][0], val[0][1]], val[0][1]] }
          | QW { l = val[0][1]; result = [[:list, val[0][0].map { |w| [:str, w, l] }, l], l] }
          | MATCH { result = [match_node(:match, val[0]), val[0][1]] }
@@ -299,8 +331,8 @@ rule
          | READLINE { result = [readline_node(val[0]), val[0][1]] }
          | ARRAY '[' lexpr ']'
              { l = val[0][1]; result = [[:slice, val[0][0], as_index_list(val[2][0], l), l], l] }
-         | ARRAY SLICE_LB lexpr '}'
-             { l = val[0][1]; result = [[:hslice, val[0][0], as_index_list(val[2][0], l), l], l] }
+         | ARRAY HKEY_LB hkey '}'
+             { l = val[0][1]; result = [[:hslice, val[0][0], as_index_list(val[2], l), l], l] }
          # Parens group, except that an empty one, one with a comma, a
          # range, or one before `x` (RPX) is a list, as in parse_paren.
          | '(' ')' =LOCAL { result = [[:list, [], val[0][1]], val[0][1]] }
@@ -318,7 +350,8 @@ rule
          | DOLLAR deref_target =LOCAL { result = [[:deref, "$", val[1], val[0][1]], val[0][1]] }
          | DOLLAR DEREF_NAME { result = [[:sv, val[1][0], val[0][1]], val[0][1]] }
          | sigil deref_target { result = [[:deref, val[0][0], val[1], val[0][1]], val[0][1]] }
-         | sigil DEREF_NAME { result = [[:deref, val[0][0], [:ident_name, val[1][0]], val[0][1]], val[0][1]] }
+         # @{name} %{name} $#{name} are the plain variables, as ${name} is.
+         | sigil DEREF_NAME { l = val[0][1]; result = [[SIGIL_NODES[val[0][0]], val[1][0], l], l] }
          | AMPCALL =LOCAL { result = [[:call, val[0][0], [], val[0][1]], val[0][1]] }
          | AMPCALL '(' rp { result = [[:call, val[0][0], [], val[0][1]], val[0][1]] }
          | AMPCALL '(' lexpr rp { result = [[:call, val[0][0], list_items(val[2][0]), val[0][1]], val[0][1]] }
@@ -344,6 +377,8 @@ rule
          | LOCAL_P '(' locals rp { result = [[:local, val[2], val[1][1]], val[0][1]] }
          | SUB subbody { l = val[0][1]; result = [[:anon_sub, sub_body(val[1], l), l], l] }
          | DO_BLOCK block { result = [[:do_block, val[1], val[0][1]], val[0][1]] }
+         | LOOPCTL_E { result = [[val[0][0].to_sym, val[0][1]], val[0][1]] }
+         | LOOPCTL_E LOOPLABEL { result = [[val[0][0].to_sym, val[1][0], val[0][1]], val[0][1]] }
          | EVAL block { result = [[:eval_block, val[1], val[0][1]], val[0][1]] }
 
   amp_target: deref_target
@@ -386,7 +421,7 @@ module Ppism
       "==" => :EQOP, "!=" => :EQOP, "<=>" => :EQOP,
       "<" => :RELOP, ">" => :RELOP, "<=" => :RELOP, ">=" => :RELOP,
       "*" => :MULOP, "/" => :MULOP, "<<" => :SHIFTOP, ">>" => :SHIFTOP,
-      "&&" => :ANDAND, "||" => :OROR, "//" => :DOR, "|" => :BITOR, "^" => :BITOR,
+      "&&" => :ANDAND, "||" => :OROR, "//" => :DOR, "^^" => :LXOR, "|" => :BITOR, "^" => :BITOR,
       ".." => :DOTDOT, "..." => :DOTDOT, "**" => :POW, "++" => :INC, "--" => :DEC,
       "=~" => :BIND, "!~" => :BIND, "->" => :ARROW, "=>" => ",", "\\" => :BACKSLASH,
       "$" => :DOLLAR, "@" => :AT, "$#" => :ARYLEN_OP,
@@ -403,7 +438,14 @@ module Ppism
                   :SUBST, :TRANS, :QR, :READLINE, ")", :RPX, "]", :METHOD, :PKGNAME, :AMPCALL,
                   :DEREF_NAME, :DSTAR, :NUNARY_BARE, :WORD_BARE, :ISAWORD, :FATWORD, :CLASSWORD]
     # After these the `{` opens a block, whose kind @pending says.
-    BLOCK_AFTER = [")", :ELSE, :DO_S, :DO_BLOCK, :EVAL, :SUB, :SUBNAME, :TRY, :FINALLY, :PACKAGE]
+    BLOCK_AFTER = [")", :ELSE, :DO_S, :DO_BLOCK, :EVAL, :SUB, :SUBNAME, :TRY, :FINALLY, :PACKAGE,
+                   :DEFER, :ADJUST, :CLASS]
+    # Where descent calls parse_expr: a `not` there is lexpr's (it takes
+    # the whole `and` chain); anywhere else it is a term taking an assignment.
+    EXPR_START = ["(", "[", ";", :HKEY_LB, :HASH_LB, :SLICE_LB, :DEREF_LB, :FH_LB, :ASLICE_LB,
+                  :HSLICE_LB, :AND, :OR, :XOR, :NOT, :IF, :UNLESS, :WHILE, :UNTIL, :FOR, :ELSIF,
+                  :RETURN, :DOWHILE, :DOUNTIL]
+    SIGIL_NODES = { "$" => :sv, "@" => :av, "%" => :hv, "$#" => :arylen }
     # Brace kinds that close a value (`$h{a}{b}`, `${$r}{k}`, `do {} x 2`).
     VALUE_BRACES = [:hkey, :hash, :slice, :deref, :expr]
     TERM_START = [:num, :str, :dstr, :scalar, :array, :hash, :qw]
@@ -451,8 +493,10 @@ module Ppism
       @stmt = true
       @value = false
       @closed = nil
+      @class_depth = nil
       loop do
         t = tok(0)
+        class_end(t) if @class_depth
         if t[0] == :eof
           @out << [false, [nil, t[2]]]
           break
@@ -468,6 +512,17 @@ module Ppism
         end
       end
       @out
+    end
+
+    # `class NAME;` takes the statements up to the next class / package
+    # statement or the end of input, as descent's parse_class does.
+    def class_end(t)
+      at_eof = t[0] == :eof
+      return unless (@stmt || at_eof) && @braces.size == @class_depth
+      return unless at_eof || (t[0] == :ident && (t[1] == "class" || t[1] == "package"))
+      emit(at_eof ? :CLASS_EOF : :CLASS_END, nil, t[2])
+      @stmt = true
+      @class_depth = nil
     end
 
     def tok(n)
@@ -549,10 +604,31 @@ module Ppism
         @i += 2
         return true
       end
+      if DescentParser::DECLARATORS.include?(v) && nxt[0] == :ident && nxt[1] == "sub" && tok(2)[0] == :ident
+        # my sub f {} is just a sub.
+        @i += 1
+        v = "sub"
+        l = nxt[2]
+        nxt = tok(1)
+      end
       case v
       when "if", "unless", "while", "until", "for", "foreach"
         emit(KEYWORDS[v], v, l)
         @pending = :stmt
+      when "defer", "ADJUST"
+        return false unless op_at?(1, "{")
+        emit(v == "defer" ? :DEFER : :ADJUST, v, l)
+        @pending = :stmt
+      when "method"
+        return false unless nxt[0] == :ident
+        emit(:METHDEF, v, l)
+        emit(:SUBNAME, nxt[1], nxt[2])
+        @pending = :stmt
+        @i += 1
+      when "class" then return nxt[0] == :ident ? class_token(nxt, l) : false
+      when "field"
+        return false unless nxt[0] == :scalar || nxt[0] == :array || nxt[0] == :hash
+        return field_token(nxt, l)
       when "sub"
         return false unless nxt[0] == :ident
         emit(:SUBDEF, v, l)
@@ -602,6 +678,48 @@ module Ppism
       end
     end
 
+    # class NAME [VERSION] [:attr[(...)]]...: :isa(P) becomes use_parent.
+    def class_token(nxt, l)
+      @i += 2
+      @i += 1 while tok(0)[0] == :num || tok(0)[0] == :str
+      pre = []
+      while op_at?(0, ":")
+        attr = tok(1)[1]
+        @i += 2
+        next unless op_at?(0, "(")
+        unless op_at?(2, ")")
+          emit(:BAD, tok(1)[1], tok(1)[2])
+          return true
+        end
+        pre << [:use_parent, [tok(1)[1]], l] if attr == "isa"
+        @i += 3
+      end
+      emit(:CLASS, [nxt[1], pre], l)
+      @pending = :stmt
+      @class_depth = @braces.size unless op_at?(0, "{")
+      true
+    end
+
+    # field $x :attr :attr(...) [= EXPR]
+    def field_token(nxt, l)
+      var = [nxt[0] == :scalar ? :sv : (nxt[0] == :array ? :av : :hv), nxt[1], nxt[2]]
+      @i += 2
+      attrs = []
+      while op_at?(0, ":")
+        attrs << tok(1)[1]
+        @i += 2
+        next unless op_at?(0, "(")
+        @i += 1 until op_at?(0, ")") || tok(0)[0] == :eof
+        @i += 1
+      end
+      emit(:FIELD, [var, attrs], l)
+      if op_at?(0, "=") || op_at?(0, "//=") || op_at?(0, "||=")
+        emit(:FIELDDEF, tok(0)[1], tok(0)[2])
+        @i += 1
+      end
+      true
+    end
+
     def package_token(l)
       nxt = tok(1)
       unless nxt[0] == :ident
@@ -629,6 +747,9 @@ module Ppism
         end
         return
       end
+      if v == "not"
+        return emit(@stmt || EXPR_START.include?(prev_term) ? :NOT : :NOT_TERM, v, l)
+      end
       if KEYWORDS[v]
         emit(KEYWORDS[v], v, l)
         @pending = :stmt if v == "else" || v == "elsif"
@@ -651,6 +772,16 @@ module Ppism
         end
       when "print", "say", "printf" then return print_token(v, l)
       when "__PACKAGE__" then return emit(:PKGNAME, v, l)
+      when "__SUB__" then return emit(:WORD_BARE, v, l)
+      # $x or return 0, $x and last: control words inside an expression.
+      when "return" then return emit(:RETURN_E, v, l)
+      when "last", "next", "redo"
+        emit(:LOOPCTL_E, v, l)
+        if tok(0)[0] == :ident && !list_end?(tok(0))
+          emit(:LOOPLABEL, tok(0)[1], tok(0)[2])
+          @i += 1
+        end
+        return
       end
       if BLOCK_LIST_OPS.include?(v) || (BLOCK_ONLY_OPS.include?(v) && op_at?(0, "{"))
         return block_op_token(v, l)
@@ -662,7 +793,7 @@ module Ppism
         bare = list_end?(nxt) || op_at?(0, ",") || op_at?(0, "=") || op_at?(0, "?") || binop_after_word?(0)
         return emit(bare ? :NUNARY_BARE : :NUNARY, v, l)
       end
-      bare = list_end?(nxt) || op_at?(0, "=") || binop_after_word?(0)
+      bare = list_end?(nxt) || op_at?(0, "=") || op_at?(0, ",") || binop_after_word?(0)
       emit(bare ? :WORD_BARE : :WORD, v, l)
     end
 
@@ -677,7 +808,7 @@ module Ppism
       end
       t = tok(0)
       if t[0] == :ident && (DescentParser::FILEHANDLES.include?(t[1]) || upper_word?(t[1])) &&
-         !op_at?(1, "(") && !op_at?(1, ",")
+         !op_at?(1, "(") && !op_at?(1, ",") && !op_at?(1, "->") && !op_at?(1, ";")
         emit(:FH_WORD, t[1], t[2])
         @i += 1
       elsif op_at?(0, "{")
@@ -704,7 +835,8 @@ module Ppism
         open_brace("{", t[2], :blockop)
         @stmt = true
         @i += 1
-      elsif v == "sort" && t[0] == :ident && !op_at?(1, "(") && !DescentParser::BUILTIN_WORDS.include?(t[1])
+      elsif v == "sort" && t[0] == :ident && !DescentParser::BUILTIN_WORDS.include?(t[1]) &&
+            !op_at?(1, "->") && !op_at?(1, ",")
         emit(:SORTNAME, t[1], t[2])
         @i += 1
       end
@@ -769,7 +901,14 @@ module Ppism
         end
       when "->"
         emit(:ARROW, v, l)
-        if tok(0)[0] == :ident
+        if op_at?(0, "@") && (op_at?(1, "[") || op_at?(1, "{"))
+          if op_at?(1, "[")
+            emit(:ASLICE_LB, "@[", tok(1)[2])
+          else
+            open_brace(:HSLICE_LB, tok(1)[2], :slice)
+          end
+          @i += 2
+        elsif tok(0)[0] == :ident
           emit(:METHOD, tok(0)[1], tok(0)[2])
           @i += 1
         end
@@ -809,11 +948,11 @@ module Ppism
         @pending = nil
         open_brace("{", l, kind)
         @stmt = true
-      elsif prev == :ARROW || prev == :SCALAR || prev == :DSCALAR || prev == "]" ||
+      elsif prev == :ARROW || prev == :SCALAR || prev == :DSCALAR || prev == :ARRAY || prev == "]" ||
             (prev == "}" && VALUE_BRACES.include?(@closed))
         open_brace(:HKEY_LB, l, :hkey)
         bare_key(l)
-      elsif prev == :ARRAY
+      elsif prev == :HASH
         open_brace(:SLICE_LB, l, :slice)
       else
         open_brace(:HASH_LB, l, :hash)
