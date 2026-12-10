@@ -1,8 +1,13 @@
+perldata/scalar-number-literals
+perldata/hex-oct-bin-literals
 perldata/underscore-in-numbers
 perldata/single-quoted-string
 perldata/double-quoted-escapes
 perldata/interpolate-scalar
 perldata/interpolate-array
+perldata/q-qq-qw
+perldata/heredoc
+perldata/heredoc-indented
 perldata/array-literal-and-index
 perldata/array-last-index
 perldata/array-size-scalar
@@ -37,6 +42,7 @@ perlsyn/last-next
 perlsyn/last-in-while
 perlsyn/statement-modifiers
 perlsyn/nested-subs-recursion
+perlsyn/comments-and-pod
 perlsyn/string-ops-in-condition
 perlsub/sub-args-shift
 perlsub/sub-args-list
@@ -53,6 +59,7 @@ perlfunc_string/join
 perlfunc_string/repeat-x
 perlfunc_string/lc-in-comparison
 perlfunc_string/sprintf-string-pad
+perlfunc_string/numeric-format-output
 perlfunc_list/push-pop-shift-unshift
 perlfunc_list/reverse-list
 perlfunc_list/sort-default
@@ -60,6 +67,7 @@ perlfunc_list/array-in-boolean
 perlfunc_list/delete-local-copy
 perlfunc_list/join-nested-lists
 perlfunc_num/big-multiplication
+perlfunc_num/float-formatting
 perlfunc_num/string-to-number-forms
 perlfunc_num/int-division-truncation
 perlfunc_num/numeric-inc-float
@@ -69,4 +77,5 @@ oo_and_misc/warn-stderr
 oo_and_misc/sprintf-list-in-string
 oo_and_misc/string-x-negative
 oo_and_misc/chained-string-ops
+oo_and_misc/heredoc-in-sub-call
 oo_and_misc/local-time-format

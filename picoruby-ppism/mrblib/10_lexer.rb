@@ -1,18 +1,27 @@
 module Ppism
 
   # Tokens are [type, value, line] arrays: PicoRuby has no Struct by default.
+  #
+  # Perl's lexer has to know whether a term or an operator comes next: `/`
+  # divides after a value and starts a pattern elsewhere, `%h` is a hash but
+  # `$a % 2` a modulus. value_before? answers that from the previous token.
   class Lexer
-    OPS3 = ["<=>", "**=", "||=", "&&=", "..."]
+    OPS3 = ["<=>", "**=", "||=", "&&=", "...", "//=", "<<=", ">>="]
     OPS2 = ["==", "!=", "<=", ">=", ".=", "+=", "-=", "*=", "/=", "&&", "||",
-            "..", "++", "--", "=>", "**", "->", "=~", "!~", "::", "%="]
+            "..", "++", "--", "=>", "**", "->", "=~", "!~", "::", "%=", "//",
+            "&=", "|=", "^=", "<<", ">>"]
     OPS1 = ["=", "+", "-", "*", "/", "%", ".", "<", ">", "!", "?", ":",
-            ";", ",", "(", ")", "{", "}", "[", "]", "\\"]
+            ";", ",", "(", ")", "{", "}", "[", "]", "\\", "&", "|", "^", "~", "$", "@"]
+    # Punctuation variables read as one name after `$`.
+    SPECIAL_VARS = "&`'+!@/\\,;.0\"<>"
+    PAIRS = { "(" => ")", "[" => "]", "{" => "}", "<" => ">" }
 
     def initialize(src)
       @src = src
       @pos = 0
       @line = 1
       @tokens = []
+      @heredocs = []
     end
 
     def tokens
@@ -21,6 +30,7 @@ module Ppism
         break if eof?
         lex_one
       end
+      raise ParseError.new("heredoc #{@heredocs[0][1]} has no terminator", @line) unless @heredocs.empty?
       push(:eof, nil)
       @tokens
     end
@@ -45,13 +55,31 @@ module Ppism
         if c == "\n"
           @line += 1
           @pos += 1
+          read_heredoc_bodies unless @heredocs.empty?
+          skip_pod if peek == "=" && word_start?(peek(1))
         elsif c == " " || c == "\t" || c == "\r"
           @pos += 1
         elsif c == "#"
           @pos += 1 while !eof? && peek != "\n"
+        elsif c == "=" && @pos == 0 && word_start?(peek(1))
+          skip_pod
         else
           break
         end
+      end
+    end
+
+    # POD: from a line starting with =word to the line starting with =cut.
+    def skip_pod
+      loop do
+        line_end = @src.index("\n", @pos) || @src.size
+        text = @src[@pos...line_end]
+        @pos = line_end
+        if text.start_with?("=cut") || eof?
+          return
+        end
+        @pos += 1
+        @line += 1
       end
     end
 
@@ -67,12 +95,13 @@ module Ppism
       word_char?(c) && !digit?(c)
     end
 
-    # After a value, `%` and `/` are operators; otherwise they start a hash or a pattern.
+    # After a value, `%` and `/` are operators; otherwise they start a hash or
+    # a pattern. A word is not a value: `split /,/` and `keys %h` take terms.
     def value_before?
       last = @tokens[-1]
       return false unless last
       case last[0]
-      when :num, :str, :dstr, :scalar, :array, :hash, :arylen, :qw, :ident
+      when :num, :str, :dstr, :scalar, :array, :hash, :arylen, :qw, :match, :subst, :trans, :qr, :readline
         true
       when :op
         last[1] == ")" || last[1] == "]" || last[1] == "}"
@@ -83,26 +112,63 @@ module Ppism
 
     def lex_one
       c = peek
-      if digit?(c)
+      if (c == "@" || c == "%" || c == "$") && peek(1) == "*" && last_op?("->")
+        @pos += 2
+        push(:op, c + "*")
+      elsif digit?(c)
         lex_number
       elsif c == "\""
-        push(:dstr, read_quoted("\""))
+        push(:dstr, read_delimited("\""))
       elsif c == "'"
-        push(:str, unescape_single(read_quoted("'")))
-      elsif c == "$" && peek(1) == "#" && word_start?(peek(2))
-        @pos += 2
-        push(:arylen, read_word)
-      elsif c == "$" && (word_start?(peek(1)) || peek(1) == "_")
+        push(:str, unescape_single(read_delimited("'")))
+      elsif c == "$"
+        lex_dollar
+      elsif c == "@" && (word_start?(peek(1)) || peek(1) == "_" || (peek(1) == ":" && peek(2) == ":"))
         @pos += 1
-        push(:scalar, read_word)
-      elsif c == "@" && (word_start?(peek(1)) || peek(1) == "_")
-        @pos += 1
-        push(:array, read_word)
+        push(:array, read_name)
       elsif c == "%" && word_start?(peek(1)) && !value_before?
         @pos += 1
-        push(:hash, read_word)
+        push(:hash, read_name)
       elsif word_start?(c)
         lex_word
+      elsif c == "/" && !value_before?
+        push(:match, [read_delimited("/"), read_flags])
+      elsif c == "<" && peek(1) == "<" && !value_before? && heredoc_start?
+        lex_heredoc
+      elsif c == "<" && !value_before? && readline_here?
+        lex_readline
+      else
+        lex_op
+      end
+    end
+
+    def last_op?(v)
+      t = @tokens[-1]
+      t && t[0] == :op && t[1] == v
+    end
+
+    def lex_dollar
+      n = peek(1)
+      if n == "#" && (peek(2) == "$" || peek(2) == "{")
+        @pos += 2
+        push(:op, "$#")
+      elsif n == "#" && word_start?(peek(2))
+        @pos += 2
+        push(:arylen, read_name)
+      elsif word_start?(n) || n == "_" || (n == ":" && peek(2) == ":")
+        @pos += 1
+        push(:scalar, read_name)
+      elsif digit?(n)
+        @pos += 1
+        start = @pos
+        @pos += 1 while digit?(peek)
+        push(:scalar, @src[start...@pos])
+      elsif n == "$" || n == "{"
+        @pos += 1
+        push(:op, "$")
+      elsif n && SPECIAL_VARS.include?(n)
+        @pos += 2
+        push(:scalar, n)
       else
         lex_op
       end
@@ -114,23 +180,69 @@ module Ppism
       @src[start...@pos]
     end
 
+    # A name may be package-qualified: Foo::Bar::baz.
+    def read_name
+      name = read_word
+      while peek == ":" && peek(1) == ":" && word_start?(peek(2))
+        @pos += 2
+        name += "::" + read_word
+      end
+      name
+    end
+
+    QUOTE_LIKE = ["q", "qq", "qw", "m", "qr", "s", "tr", "y"]
+
     def lex_word
-      word = read_word
-      if word == "qw" && !eof? && "([{/".include?(peek)
-        body = read_quoted(closer_of(peek))
-        push(:qw, split_words(body))
+      start = @pos
+      word = read_name
+      if QUOTE_LIKE.include?(word) && quote_delimiter?
+        lex_quote_like(word)
+      elsif word == "x" && peek == "=" && peek(1) != "=" && peek(1) != "~" && value_before?
+        @pos += 1
+        push(:op, "x=")
       else
         push(:ident, word)
       end
     end
 
-    def closer_of(c)
-      case c
-      when "(" then ")"
-      when "[" then "]"
-      when "{" then "}"
-      else c
+    # q( ), s{ }{ } ...: the delimiter follows the word, maybe after spaces,
+    # but `=>` and `,` after the word mean it is a plain word (a hash key).
+    def quote_delimiter?
+      i = @pos
+      i += 1 while @src[i] == " "
+      c = @src[i]
+      return false if c.nil? || word_char?(c) || c == " " || c == "\n" || c == ";" || c == ","
+      return false if c == "=" && (@src[i + 1] == ">" || @src[i + 1] == "=" || @src[i + 1] == "~")
+      return false if c == ")" || c == "}" || c == "]"
+      @pos = i
+      true
+    end
+
+    def lex_quote_like(word)
+      open = peek
+      case word
+      when "q" then push(:str, unescape_single(read_delimited(open)))
+      when "qq" then push(:dstr, read_delimited(open))
+      when "qw" then push(:qw, split_words(read_delimited(open)))
+      when "m" then push(:match, [read_delimited(open), read_flags])
+      when "qr" then push(:qr, [read_delimited(open), read_flags])
+      when "s", "tr", "y"
+        from = read_delimited(open)
+        if PAIRS[open]
+          skip_space
+          open = peek
+        else
+          @pos -= 1
+        end
+        to = read_delimited(open)
+        push(word == "s" ? :subst : :trans, [from, to, read_flags])
       end
+    end
+
+    def read_flags
+      start = @pos
+      @pos += 1 while word_char?(peek) && !digit?(peek)
+      @src[start...@pos]
     end
 
     def split_words(body)
@@ -150,25 +262,60 @@ module Ppism
 
     def lex_number
       start = @pos
+      if peek == "0" && (peek(1) == "x" || peek(1) == "X" || peek(1) == "b" || peek(1) == "B")
+        base = (peek(1) == "x" || peek(1) == "X") ? 16 : 2
+        @pos += 2
+        s = @pos
+        @pos += 1 while word_char?(peek)
+        return push(:num, @src[s...@pos].delete("_").to_i(base))
+      end
       @pos += 1 while digit?(peek) || peek == "_"
+      float = false
       if peek == "." && digit?(peek(1))
+        float = true
         @pos += 1
+        @pos += 1 while digit?(peek) || peek == "_"
+      end
+      if (peek == "e" || peek == "E") && (digit?(peek(1)) || ((peek(1) == "-" || peek(1) == "+") && digit?(peek(2))))
+        float = true
+        @pos += 2
         @pos += 1 while digit?(peek)
-        push(:num, @src[start...@pos].delete("_").to_f)
+      end
+      text = @src[start...@pos].delete("_")
+      if float
+        push(:num, text.to_f)
+      elsif text.size > 1 && text[0] == "0"
+        push(:num, text.to_i(8))
       else
-        push(:num, @src[start...@pos].delete("_").to_i)
+        push(:num, text.to_i)
       end
     end
 
-    # Returns the raw body; escapes are resolved by the caller, because
-    # double-quoted bodies still need interpolation.
-    def read_quoted(close)
+    # Returns the raw body between the delimiter at @pos and its closer;
+    # escapes are resolved by the caller, because double-quoted bodies still
+    # need interpolation. Bracket pairs nest: q(a(b)c).
+    def read_delimited(open)
+      close = PAIRS[open] || open
+      depth = 0
       @pos += 1
       start = @pos
-      until peek == close
+      loop do
         raise ParseError.new("unterminated string", @line) if eof?
-        @line += 1 if peek == "\n"
-        @pos += (peek == "\\" ? 2 : 1)
+        c = peek
+        if c == "\\"
+          @line += 1 if peek(1) == "\n"
+          @pos += 2
+          next
+        end
+        if c == close && depth == 0
+          break
+        elsif c == close
+          depth -= 1
+        elsif c == open && close != open
+          depth += 1
+        end
+        @line += 1 if c == "\n"
+        @pos += 1
       end
       body = @src[start...@pos]
       @pos += 1
@@ -188,6 +335,76 @@ module Ppism
         end
       end
       out
+    end
+
+    # ---- heredocs ----------------------------------------------------------
+
+    def heredoc_start?
+      c = peek(2)
+      c = peek(3) if c == "~"
+      c == "\"" || c == "'" || word_start?(c)
+    end
+
+    # The token is pushed now with an empty body; the body is read when the
+    # lexer reaches the end of this line (read_heredoc_bodies).
+    def lex_heredoc
+      @pos += 2
+      indent = false
+      if peek == "~"
+        indent = true
+        @pos += 1
+      end
+      quote = nil
+      if peek == "\"" || peek == "'"
+        quote = peek
+        tag = read_delimited(quote)
+      else
+        tag = read_word
+      end
+      push(quote == "'" ? :str : :dstr, "")
+      @heredocs << [@tokens.size - 1, tag, indent]
+    end
+
+    def read_heredoc_bodies
+      @heredocs.each do |index, tag, indent|
+        lines = []
+        loop do
+          raise ParseError.new("heredoc #{tag} has no terminator", @line) if eof?
+          line_end = @src.index("\n", @pos) || @src.size
+          text = @src[@pos...line_end]
+          @pos = line_end < @src.size ? line_end + 1 : line_end
+          @line += 1
+          if (indent ? text.lstrip : text) == tag
+            lines = dedent(lines, text[0, text.size - text.lstrip.size]) if indent
+            break
+          end
+          lines << text
+        end
+        @tokens[index][1] = lines.map { |l| l + "\n" }.join
+      end
+      @heredocs = []
+    end
+
+    def dedent(lines, prefix)
+      lines.map { |l| l.start_with?(prefix) ? l[prefix.size..-1] : l.lstrip }
+    end
+
+    # ---- <STDIN> / <$fh> -----------------------------------------------------
+
+    def readline_here?
+      i = @pos + 1
+      i += 1 if @src[i] == "$"
+      return false unless word_start?(@src[i])
+      i += 1 while word_char?(@src[i])
+      @src[i] == ">"
+    end
+
+    def lex_readline
+      @pos += 1
+      start = @pos
+      @pos += 1 until peek == ">"
+      push(:readline, @src[start...@pos])
+      @pos += 1
     end
 
     def lex_op

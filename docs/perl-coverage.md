@@ -6,27 +6,27 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 72 / 220 (32.7%) pass on all three parsers.**
+**Total: 81 / 220 (36.8%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
-| perldata | 12 | 35 | 34 |
+| perldata | 17 | 35 | 49 |
 | perlop | 15 | 26 | 58 |
-| perlsyn | 13 | 22 | 59 |
+| perlsyn | 14 | 22 | 64 |
 | perlsub | 9 | 18 | 50 |
 | perlref | 0 | 14 | 0 |
-| perlfunc_string | 6 | 24 | 25 |
+| perlfunc_string | 7 | 24 | 29 |
 | perlfunc_list | 6 | 25 | 24 |
-| perlfunc_num | 5 | 13 | 38 |
+| perlfunc_num | 6 | 13 | 46 |
 | perlre | 0 | 19 | 0 |
-| oo_and_misc | 6 | 24 | 25 |
+| oo_and_misc | 7 | 24 | 29 |
 
 ## perldata
 
 | feature | since | what | descent | racc | lrama |
 |---|---|---|:-:|:-:|:-:|
-| scalar-number-literals | 5.0 | Integer, float, exponent literals | ❌ | ❌ | ❌ |
-| hex-oct-bin-literals | 5.0 | 0x / 0 / 0b literals | ❌ | ❌ | ❌ |
+| scalar-number-literals | 5.0 | Integer, float, exponent literals | ✅ | ✅ | ✅ |
+| hex-oct-bin-literals | 5.0 | 0x / 0 / 0b literals | ✅ | ✅ | ✅ |
 | underscore-in-numbers | 5.0 | 1_000_000 | ✅ | ✅ | ✅ |
 | single-quoted-string | 5.0 | 'no $interp\n' | ✅ | ✅ | ✅ |
 | double-quoted-escapes | 5.0 | \t \n \\ \" \$ in "" | ✅ | ✅ | ✅ |
@@ -34,9 +34,9 @@ the perldoc of Perl 5.42.
 | interpolate-array | 5.0 | "@a" joins with space | ✅ | ✅ | ✅ |
 | interpolate-element | 5.0 | "$a[1]" and "$h{k}" | ❌ | ❌ | ❌ |
 | interpolate-method-expr | 5.0 | "@{[ expr ]}" | ❌ | ❌ | ❌ |
-| q-qq-qw | 5.0 | q() qq{} qw// | ❌ | ❌ | ❌ |
-| heredoc | 5.0 | <<"EOT" | ❌ | ❌ | ❌ |
-| heredoc-indented | 5.26 | <<~EOT strips indentation | ❌ | ❌ | ❌ |
+| q-qq-qw | 5.0 | q() qq{} qw// | ✅ | ✅ | ✅ |
+| heredoc | 5.0 | <<"EOT" | ✅ | ✅ | ✅ |
+| heredoc-indented | 5.26 | <<~EOT strips indentation | ✅ | ✅ | ✅ |
 | array-literal-and-index | 5.0 | ($a[0], $a[-1]) | ✅ | ✅ | ✅ |
 | array-last-index | 5.0 | $#a | ✅ | ✅ | ✅ |
 | array-size-scalar | 5.0 | scalar(@a), @a in numeric context | ✅ | ✅ | ✅ |
@@ -114,7 +114,7 @@ the perldoc of Perl 5.42.
 | bare-block-scope | 5.0 | { my $x } scoping | ❌ | ❌ | ❌ |
 | bare-block-last | 5.0 | last out of a bare block | ❌ | ❌ | ❌ |
 | nested-subs-recursion | 5.0 | recursive factorial | ✅ | ✅ | ✅ |
-| comments-and-pod | 5.0 | # comments and =pod blocks are skipped | ❌ | ❌ | ❌ |
+| comments-and-pod | 5.0 | # comments and =pod blocks are skipped | ✅ | ✅ | ✅ |
 | string-ops-in-condition | 5.0 | "0" and "" are false, "0.0" is true | ✅ | ✅ | ✅ |
 | try-catch | 5.34 | use feature 'try' | ❌ | ❌ | ❌ |
 | for-list-multiple-vars | 5.36 | foreach my ($k, $v) (%h) | ❌ | ❌ | ❌ |
@@ -188,7 +188,7 @@ the perldoc of Perl 5.42.
 | sprintf-string-pad | 5.0 | %5s and %-5s | ✅ | ✅ | ✅ |
 | string-repetition-join | 5.0 | join with x list | ❌ | ❌ | ❌ |
 | lc-uc-escapes | 5.0 | \U \L \u \E in strings | ❌ | ❌ | ❌ |
-| numeric-format-output | 5.0 | print 0.1 + 0.2, 1/3, 1e21 | ❌ | ❌ | ❌ |
+| numeric-format-output | 5.0 | print 0.1 + 0.2, 1/3, 1e21 | ✅ | ✅ | ✅ |
 
 ## perlfunc_list
 
@@ -231,7 +231,7 @@ the perldoc of Perl 5.42.
 | rand-srand | 5.0 | srand(1); int(rand(10)) is in range | ❌ | ❌ | ❌ |
 | integer-overflow-to-float | 5.0 | 2**63 style overflow | ❌ | ❌ | ❌ |
 | big-multiplication | 5.0 | 20! and 25! | ✅ | ✅ | ✅ |
-| float-formatting | 5.0 | %.15g style output | ❌ | ❌ | ❌ |
+| float-formatting | 5.0 | %.15g style output | ✅ | ✅ | ✅ |
 | string-to-number-forms | 5.0 | "1e3" + 0, "0x10" + 0, ".5" + 0 | ✅ | ✅ | ✅ |
 | int-division-truncation | 5.0 | int(-7 / 2) | ✅ | ✅ | ✅ |
 | use-integer | 5.0 | use integer makes / integer division | ❌ | ❌ | ❌ |
@@ -287,6 +287,6 @@ the perldoc of Perl 5.42.
 | file-io-print-stdout | 5.0 | print STDOUT and print STDERR | ❌ | ❌ | ❌ |
 | filehandle-open-write-read | 5.0 | open/print/close a file | ❌ | ❌ | ❌ |
 | stdin-readline | 5.0 | <STDIN> at eof is undef | ❌ | ❌ | ❌ |
-| heredoc-in-sub-call | 5.0 | print lc(<<EOT) | ❌ | ❌ | ❌ |
+| heredoc-in-sub-call | 5.0 | print lc(<<EOT) | ✅ | ✅ | ✅ |
 | local-time-format | 5.0 | sprintf("%02d", ...) | ✅ | ✅ | ✅ |
 | builtin-true-false | 5.36 | use builtin qw(true false) | ❌ | ❌ | ❌ |
