@@ -833,8 +833,8 @@ module Ppism
       when "$", "@", "%", "$#"
         advance
         inner = deref_target(l)
-        if t[1] == "$" && inner[0] == :ident_name
-          return [:sv, inner[1], l]
+        if inner[0] == :ident_name
+          return [{ "$" => :sv, "@" => :av, "%" => :hv, "$#" => :arylen }[t[1]], inner[1], l]
         end
         node = [:deref, t[1], inner, l]
         if t[1] == "$" && accept_op("[")
@@ -912,6 +912,8 @@ module Ppism
       when "print", "say", "printf" then return parse_print(name, l)
       when "__PACKAGE__" then return [:package_name, l]
       when "__SUB__" then return [:call, name, [], l]
+      # `not` binds loosely even after `=`: $x = not 1.
+      when "not" then return [:not, parse_assign, l]
       end
       if op?("->") && !BUILTIN_WORDS.include?(name)
         return [:str, name, l]
@@ -962,6 +964,7 @@ module Ppism
              end
       expect_op(")") if paren
       if fn.nil? && name != "sort"
+        error("#{name} needs a block or an expression") if rest.empty?
         first = rest.shift
         fn = [:block_fn, [:block, [first], first[-1]], first[-1]]
       end

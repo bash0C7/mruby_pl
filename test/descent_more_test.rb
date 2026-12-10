@@ -244,3 +244,23 @@ class DescentModernTest < Minitest::Test
     assert_equal [[:class, "P", blk([:field, sv("y"), [], nil, 1]), 1]], stmts("class P; field $y;")
   end
 end
+
+class DescentReviewTest < Minitest::Test
+  def stmt(src)
+    result = Ppism.parse(src)
+    assert result.success?, result.errors.map(&:message).join(", ")
+    result.value[1][0]
+  end
+
+  def test_not_after_assignment_is_the_not_operator
+    assert_equal [:assign, "=", [:sv, "x", 1], [:not, [:num, 1, 1], 1], 1], stmt("$x = not 1")
+  end
+
+  def test_map_without_arguments_is_a_parse_error
+    refute Ppism.parse("map;").success?
+  end
+
+  def test_braced_names_after_sigils_are_plain_variables
+    assert_equal [:list, [[:av, "a", 1], [:hv, "h", 1], [:arylen, "a", 1]], 1], stmt('@{a}, %{h}, $#{a}')
+  end
+end
