@@ -2,6 +2,7 @@ GEM
   remote: https://rubygems.org/
   specs:
     drb (2.3.0)
+    lrama (0.8.0)
     minitest (6.1.0)
       drb (~> 2.0)
       prism (>= 1.5, < 3)
@@ -27,10 +28,12 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
+  lrama
   minitest
 
 CHECKSUMS
   drb (2.3.0) sha256=f9565086a6f73af41499c3ccc051dc5211a8e085816eaae61802105cb42e6118
+  lrama (0.8.0) sha256=e44e14983c202a1b67b4b54f4bd979ef4abf8f129efd5df4f4c4a5d3c6f8d2a6
   minitest (6.1.0) sha256=ff373595aa8888631e8a5463986a76b3845346ae6d7fa46e139c1633d418076e
   prism (2.2.0) sha256=34e8bfae4d247e14d24e21b3db8486745d3e6683582d5103ceff6372f674d1c1
   prism (2.2.0-aarch64-linux-gnu) sha256=8b39a2c36d3bf2b377eddf9668bedbb814a40a7b753cc7f1eb2d59aa4dd23bfb

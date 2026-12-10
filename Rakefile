@@ -24,3 +24,13 @@ namespace :mruby do
        "rake", "-j8", chdir: MRUBY_SRC
   end
 end
+
+namespace :generate do
+  # perl_lrama.c is committed, so building the gem (also for iOS) needs no
+  # lrama; run this only after editing the grammar.
+  desc "Regenerate picoruby-ppism/src/perl_lrama.c from perl_lrama.y with Lrama"
+  task :lrama do
+    sh "bundle", "exec", "lrama", "-o", "picoruby-ppism/src/perl_lrama.c",
+       "picoruby-ppism/src/perl_lrama.y"
+  end
+end
