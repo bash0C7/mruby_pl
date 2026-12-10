@@ -8,6 +8,21 @@ end
 
 task default: :test
 
+RACC_GRAMMAR = "picoruby-ppism/grammar/perl_racc.y"
+RACC_PARSER = "picoruby-ppism/mrblib/31_racc_parser.rb"
+
+namespace :generate do
+  # -l keeps the actions as plain `def`s: line conversion wraps them in
+  # module_eval on a string, and PicoRuby has no string eval.
+  # The generated `require 'racc/parser.rb'` is dropped: mrblib has no
+  # require, and the parser inherits Ppism::RaccRuntime::Parser instead.
+  desc "Regenerate #{RACC_PARSER} from #{RACC_GRAMMAR}"
+  task :racc do
+    sh "bundle", "exec", "racc", "-l", "-o", RACC_PARSER, RACC_GRAMMAR
+    sh "ruby", "-i", "-ne", "print unless $_.start_with?(\"require 'racc/\")", RACC_PARSER
+  end
+end
+
 PICORUBY_DIR = ENV["PICORUBY_DIR"] || File.expand_path("~/ghq/github.com/bash0C7/picoruby")
 MRUBY_SRC = File.join(PICORUBY_DIR, "mrbgems/picoruby-mruby/lib/mruby")
 
