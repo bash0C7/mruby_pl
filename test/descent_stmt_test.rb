@@ -99,6 +99,10 @@ class DescentStmtTest < Minitest::Test
     assert_equal [:str, "$x @a \\ \" \t", 1], stmt('"\$x \@a \\\\ \" \t";')
   end
 
+  def test_interpolation_array_length
+    assert_equal [:interp, [[:str, "n=", 1], [:arylen, "a", 1]], 1], stmt('"n=$#a";')
+  end
+
   def test_lone_at_sign_is_literal
     assert_equal [:str, "a@ b", 1], stmt('"a@ b";')
   end

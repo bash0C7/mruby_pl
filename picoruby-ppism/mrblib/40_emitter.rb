@@ -166,9 +166,9 @@ module Ppism
 
     def cond(e)
       case e[0]
-      when :not then "!(#{cond(e[1])})"
-      when :and then "(#{cond(e[1])} && #{cond(e[2])})"
-      when :or then "(#{cond(e[1])} || #{cond(e[2])})"
+      when :not then return "!(#{cond(e[1])})"
+      when :and then return "(#{cond(e[1])} && #{cond(e[2])})"
+      when :or then return "(#{cond(e[1])} || #{cond(e[2])})"
       when :binop
         c = comparison(e)
         return c if c

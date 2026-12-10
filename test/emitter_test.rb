@@ -18,6 +18,11 @@ class EmitterTest < Minitest::Test
     assert_includes ruby('my $s = "3"; my $t = $s + 4;'), "Ppism::Runtime.add(s, 4)"
   end
 
+  def test_negated_condition
+    assert_equal "ok", run_perl(%q(print "ok" if !(1 == 2);))
+    assert_equal "ok", run_perl(%q(print "ok" unless 0 && 1;))
+  end
+
   def test_numeric_comparison_of_integers_is_plain_ruby
     code = ruby("my $i = 0; while ($i < 3) { $i++; }")
     assert_includes code, "while i < 3"
