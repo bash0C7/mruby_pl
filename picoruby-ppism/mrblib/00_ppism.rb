@@ -38,6 +38,21 @@ module Ppism
     Lexer.new(src).tokens
   end
 
+  def self.to_ruby(src, parser: :descent)
+    result = parse(src, parser: parser)
+    raise result.errors[0] unless result.success?
+    Emitter.new(result.value).emit
+  end
+
+  # Runs in the binding of a fresh object, so each program gets its own
+  # top level: its subs become that object's singleton methods instead of
+  # methods on Ppism or on Object.
+  def self.run(src, parser: :descent)
+    code = to_ruby(src, parser: parser)
+    top = Object.new.instance_eval { binding }
+    eval(code, top)
+  end
+
   def self.parse(src, parser: :descent)
     raise ArgumentError, "unknown parser: #{parser.inspect}" unless STRATEGIES.include?(parser)
     unless available_parsers.include?(parser)

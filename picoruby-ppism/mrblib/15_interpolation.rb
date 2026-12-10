@@ -14,6 +14,11 @@ module Ppism
           e = raw[i + 1]
           buf += (ESCAPES[e] || e)
           i += 2
+        elsif c == "$" && raw[i + 1] == "#" && name_start?(raw[i + 2])
+          parts << [:str, buf, line] unless buf.empty?
+          buf = ""
+          name, i = read_name(raw, i + 2)
+          parts << [:arylen, name, line]
         elsif c == "$" && (name_start?(raw[i + 1]) || raw[i + 1] == "{")
           parts << [:str, buf, line] unless buf.empty?
           buf = ""

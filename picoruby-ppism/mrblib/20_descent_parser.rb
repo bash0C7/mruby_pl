@@ -502,17 +502,16 @@ module Ppism
       expr[0] == :list ? expr[1] : [expr]
     end
 
+    # my ($x) and my $x differ in Perl: the first assigns a list, the second a
+    # scalar (my $n = @a counts). The tree keeps them apart.
     def parse_my(l)
+      return [:my, [parse_my_var], l] unless accept_op("(")
       vars = []
-      if accept_op("(")
-        until accept_op(")")
-          vars << parse_my_var
-          accept_op(",")
-        end
-      else
+      until accept_op(")")
         vars << parse_my_var
+        accept_op(",")
       end
-      [:my, vars, l]
+      [:mylist, vars, l]
     end
 
     def parse_my_var
