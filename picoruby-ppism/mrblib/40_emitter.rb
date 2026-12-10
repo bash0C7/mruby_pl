@@ -434,6 +434,8 @@ module Ppism
         return inits.empty? ? "nil" : inits.join("; ")
       when :assign
         return list_assign(e[2][1], e[3]) if list_lhs?(e[2])
+        # As a statement the count is not needed: keep the plain assignment.
+        return assign(e)
       end
       expr(e)
     end
@@ -580,7 +582,15 @@ module Ppism
         v = e[1][0]
         e[0] == :my || e[0] == :mylist ? "#{v[1]} = #{empty_value_of(v)}" : v[1]
       when :local then expr(e[1][0])
-      when :assign then assign(e)
+      when :assign
+        # @a = LIST in scalar context is the number of elements on the right.
+        lhs = [:my, :our, :local, :state].include?(e[2][0]) && e[2][1].size == 1 ? e[2][1][0] : e[2]
+        if e[1] == "=" && lhs[0] == :var && lhs[2] != :scalar && !list_lhs?(e[2])
+          t = temp
+          return "(#{t} = #{list_copy(e[3])}; #{assign_op("=", lhs, [:temp_value, t])}; #{t}.size)"
+        end
+        assign(e)
+      when :temp_value then e[1]
       when :binop then binop(e)
       when :unop then unop(e)
       when :postfix then postfix(e)
@@ -969,6 +979,7 @@ module Ppism
     # A Ruby Array holding the Perl list the node stands for.
     def list(e)
       case e[0]
+      when :temp_value then e[1]
       when :list
         items = e[1]
         return "[]" if items.empty?
@@ -1036,6 +1047,7 @@ module Ppism
     def listy?(e)
       case e[0]
       when :var then e[2] == :array || e[2] == :hash
+      when :temp_value then true
       when :list, :range, :slice, :hslice, :lslice, :method, :call_ref, :aslice_ref, :hslice_ref, :kvslice, :kvslice_index then true
       when :deref then e[1] == "@" || e[1] == "%"
       when :call then (LIST_CALLS.include?(e[1]) && !@user_subs[e[1]] && list_call_ok?(e)) || user_list_call?(e) ||

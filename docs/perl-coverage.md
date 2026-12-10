@@ -6,11 +6,11 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 297 / 301 (98.7%) pass on all three parsers.**
+**Total: 298 / 302 (98.7%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
-| perldata | 35 | 35 | 100 |
+| perldata | 36 | 36 | 100 |
 | perlop | 26 | 26 | 100 |
 | perlsyn | 22 | 23 | 96 |
 | perlsub | 17 | 18 | 94 |
@@ -65,6 +65,7 @@ the perldoc of Perl 5.42.
 | state-variable | 5.10 | state $n | ✅ | ✅ | ✅ |
 | special-var-underscore | 5.0 | $_ default in for and print | ✅ | ✅ | ✅ |
 | special-var-0-and-comma | 5.0 | $, and $" separators | ✅ | ✅ | ✅ |
+| array-assign-in-scalar-context | 5.0 | scalar(my @w = LIST) counts | ✅ | ✅ | ✅ |
 
 ## perlop
 

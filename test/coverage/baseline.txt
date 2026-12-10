@@ -33,6 +33,7 @@ perldata/our-variable
 perldata/state-variable
 perldata/special-var-underscore
 perldata/special-var-0-and-comma
+perldata/array-assign-in-scalar-context
 perlop/arithmetic
 perlop/negative-modulus
 perlop/integer-division-result
