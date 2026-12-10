@@ -6,21 +6,21 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 286 / 301 (95.0%) pass on all three parsers.**
+**Total: 297 / 301 (98.7%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
 | perldata | 35 | 35 | 100 |
 | perlop | 26 | 26 | 100 |
-| perlsyn | 21 | 23 | 91 |
-| perlsub | 16 | 18 | 89 |
+| perlsyn | 22 | 23 | 96 |
+| perlsub | 17 | 18 | 94 |
 | perlref | 14 | 14 | 100 |
 | perlfunc_string | 24 | 24 | 100 |
-| perlfunc_list | 24 | 25 | 96 |
+| perlfunc_list | 25 | 25 | 100 |
 | perlfunc_num | 11 | 13 | 85 |
 | perlre | 19 | 19 | 100 |
-| oo_and_misc | 22 | 24 | 92 |
-| modern | 9 | 15 | 60 |
+| oo_and_misc | 24 | 24 | 100 |
+| modern | 15 | 15 | 100 |
 | more_core | 20 | 20 | 100 |
 | programs | 10 | 10 | 100 |
 | regex_more | 20 | 20 | 100 |
@@ -123,7 +123,7 @@ the perldoc of Perl 5.42.
 | string-ops-in-condition | 5.0 | "0" and "" are false, "0.0" is true | ✅ | ✅ | ✅ |
 | try-catch | 5.34 | use feature 'try' | ✅ | ✅ | ✅ |
 | for-list-multiple-vars | 5.36 | foreach my ($k, $v) (%h) | ✅ | ✅ | ✅ |
-| or-return-and-last | 5.0 | EXPR or return / EXPR and last | ✅ | ❌ | ❌ |
+| or-return-and-last | 5.0 | EXPR or return / EXPR and last | ✅ | ✅ | ✅ |
 
 ## perlsub
 
@@ -146,7 +146,7 @@ the perldoc of Perl 5.42.
 | signatures | 5.36 | sub f ($x, $y = 2) { ... } | ✅ | ✅ | ✅ |
 | wantarray-return | 5.0 | sub returns list or count by context | ✅ | ✅ | ✅ |
 | prototype-less-list-flatten | 5.0 | arrays flatten into @_ | ✅ | ✅ | ✅ |
-| lexical-subs | 5.26 | my sub foo { } | ✅ | ❌ | ❌ |
+| lexical-subs | 5.26 | my sub foo { } | ✅ | ✅ | ✅ |
 
 ## perlref
 
@@ -206,7 +206,7 @@ the perldoc of Perl 5.42.
 | sort-default | 5.0 | sort is string order | ✅ | ✅ | ✅ |
 | sort-numeric-block | 5.0 | sort { $a <=> $b } | ✅ | ✅ | ✅ |
 | sort-reverse-block | 5.0 | sort { $b cmp $a } | ✅ | ✅ | ✅ |
-| sort-by-sub-name | 5.0 | sort byname @list | ✅ | ❌ | ❌ |
+| sort-by-sub-name | 5.0 | sort byname @list | ✅ | ✅ | ✅ |
 | map-block | 5.0 | map { $_ * 2 } | ✅ | ✅ | ✅ |
 | map-expr | 5.0 | map EXPR, LIST | ✅ | ✅ | ✅ |
 | map-to-hash | 5.0 | my %h = map { $_ => 1 } @list | ✅ | ✅ | ✅ |
@@ -277,7 +277,7 @@ the perldoc of Perl 5.42.
 | inheritance-isa | 5.0 | our @ISA / use parent -norequire | ✅ | ✅ | ✅ |
 | class-method-and-ref | 5.0 | ref($obj) gives the class | ✅ | ✅ | ✅ |
 | can-isa-universal | 5.0 | $obj->can / ->isa | ✅ | ✅ | ✅ |
-| class-feature | 5.38 | use feature 'class'; class Point { field $x :param; method x { $x } } | ✅ | ❌ | ❌ |
+| class-feature | 5.38 | use feature 'class'; class Point { field $x :param; method x { $x } } | ✅ | ✅ | ✅ |
 | say | 5.10 | use feature 'say' | ✅ | ✅ | ✅ |
 | use-strict-warnings | 5.0 | use strict; use warnings; are accepted | ✅ | ✅ | ✅ |
 | die-eval | 5.0 | eval { die } and $@ | ✅ | ✅ | ✅ |
@@ -295,25 +295,25 @@ the perldoc of Perl 5.42.
 | stdin-readline | 5.0 | <STDIN> at eof is undef | ✅ | ✅ | ✅ |
 | heredoc-in-sub-call | 5.0 | print lc(<<EOT) | ✅ | ✅ | ✅ |
 | local-time-format | 5.0 | sprintf("%02d", ...) | ✅ | ✅ | ✅ |
-| builtin-true-false | 5.36 | use builtin qw(true false) | ✅ | ❌ | ❌ |
+| builtin-true-false | 5.36 | use builtin qw(true false) | ✅ | ✅ | ✅ |
 
 ## modern
 
 | feature | since | what | descent | racc | lrama |
 |---|---|---|:-:|:-:|:-:|
 | try-catch-finally | 5.36 | try / catch / finally | ✅ | ✅ | ✅ |
-| defer | 5.36 | defer blocks run at scope exit | ✅ | ❌ | ❌ |
+| defer | 5.36 | defer blocks run at scope exit | ✅ | ✅ | ✅ |
 | builtin-trim | 5.36 | builtin::trim | ✅ | ✅ | ✅ |
 | builtin-ceil-floor | 5.36 | builtin::ceil / floor | ✅ | ✅ | ✅ |
 | builtin-blessed-reftype | 5.36 | builtin::blessed / reftype | ✅ | ✅ | ✅ |
 | builtin-indexed | 5.36 | builtin::indexed | ✅ | ✅ | ✅ |
-| logical-xor-operator | 5.40 | ^^ logical xor | ✅ | ❌ | ❌ |
-| class-field-reader | 5.40 | field :param :reader | ✅ | ❌ | ❌ |
+| logical-xor-operator | 5.40 | ^^ logical xor | ✅ | ✅ | ✅ |
+| class-field-reader | 5.40 | field :param :reader | ✅ | ✅ | ✅ |
 | any-all-keywords | 5.42 | any / all as keywords | ✅ | ✅ | ✅ |
-| postfix-deref-slice | 5.24 | $r->@[0, 2] and $h->%{...} | ✅ | ❌ | ❌ |
-| key-value-slice | 5.20 | %h{'a', 'b'} | ✅ | ❌ | ❌ |
+| postfix-deref-slice | 5.24 | $r->@[0, 2] and $h->%{...} | ✅ | ✅ | ✅ |
+| key-value-slice | 5.20 | %h{'a', 'b'} | ✅ | ✅ | ✅ |
 | fc | 5.16 | fc() casefolding | ✅ | ✅ | ✅ |
-| current-sub | 5.16 | __SUB__ for anonymous recursion | ✅ | ❌ | ❌ |
+| current-sub | 5.16 | __SUB__ for anonymous recursion | ✅ | ✅ | ✅ |
 | state-array | 5.28 | state @a | ✅ | ✅ | ✅ |
 | say-list | 5.10 | say with a list | ✅ | ✅ | ✅ |
 

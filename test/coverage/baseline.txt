@@ -80,6 +80,7 @@ perlsyn/comments-and-pod
 perlsyn/string-ops-in-condition
 perlsyn/try-catch
 perlsyn/for-list-multiple-vars
+perlsyn/or-return-and-last
 perlsub/sub-args-shift
 perlsub/sub-args-list
 perlsub/sub-args-index
@@ -96,6 +97,7 @@ perlsub/named-sub-ref
 perlsub/signatures
 perlsub/wantarray-return
 perlsub/prototype-less-list-flatten
+perlsub/lexical-subs
 perlref/scalar-ref
 perlref/array-ref-anon
 perlref/hash-ref-anon
@@ -140,6 +142,7 @@ perlfunc_list/reverse-list
 perlfunc_list/sort-default
 perlfunc_list/sort-numeric-block
 perlfunc_list/sort-reverse-block
+perlfunc_list/sort-by-sub-name
 perlfunc_list/map-block
 perlfunc_list/map-expr
 perlfunc_list/map-to-hash
@@ -193,6 +196,7 @@ oo_and_misc/bless-and-method
 oo_and_misc/inheritance-isa
 oo_and_misc/class-method-and-ref
 oo_and_misc/can-isa-universal
+oo_and_misc/class-feature
 oo_and_misc/say
 oo_and_misc/use-strict-warnings
 oo_and_misc/die-eval
@@ -210,13 +214,20 @@ oo_and_misc/filehandle-open-write-read
 oo_and_misc/stdin-readline
 oo_and_misc/heredoc-in-sub-call
 oo_and_misc/local-time-format
+oo_and_misc/builtin-true-false
 modern/try-catch-finally
+modern/defer
 modern/builtin-trim
 modern/builtin-ceil-floor
 modern/builtin-blessed-reftype
 modern/builtin-indexed
+modern/logical-xor-operator
+modern/class-field-reader
 modern/any-all-keywords
+modern/postfix-deref-slice
+modern/key-value-slice
 modern/fc
+modern/current-sub
 modern/state-array
 modern/say-list
 more_core/sprintf-star-width
