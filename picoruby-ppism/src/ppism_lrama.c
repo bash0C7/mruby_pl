@@ -40,28 +40,51 @@ raise_parse_error(mrb_state *mrb, mrb_value message, mrb_value line)
   mrb_exc_raise(mrb, mrb_obj_new(mrb, cls, 2, args));
 }
 
-/* Interpolation may raise ParseError. It runs here, before yyparse, rather
- * than from yylex: an exception inside yyparse would longjmp over the parser
- * and leak its stack, and every token gets read anyway (the descent parser
- * also rejects a program whose string is bad, maybe at another line). */
+/* Strings and regex-like tokens become finished nodes here, before
+ * yyparse: interpolation may raise ParseError, and an exception inside
+ * yyparse would longjmp over the parser and leak its stack. Every token gets
+ * read anyway (the descent parser also rejects a program whose string is
+ * bad, maybe at another line).
+ *
+ * :dstr goes to Interpolation.parse. The regex tokens need
+ * Interpolation.parse(raw, line, regex: true), and mrb_funcall cannot pass
+ * keyword arguments, so they go through DescentParser#parse on a program of
+ * that one token: the same shared code builds the same leaf. */
 static mrb_value
-interpolate_all(mrb_state *mrb, mrb_value tokens, mrb_value keep)
+leaf_nodes(mrb_state *mrb, ppism_lrama_state *p)
 {
-  struct RClass *interp = mrb_module_get_under(mrb, ppism_module(mrb), "Interpolation");
-  mrb_sym dstr = mrb_intern_lit(mrb, "dstr");
+  struct RClass *ppism = ppism_module(mrb);
+  struct RClass *interp = mrb_module_get_under(mrb, ppism, "Interpolation");
+  struct RClass *descent = mrb_class_get_under(mrb, ppism, "DescentParser");
+  mrb_value tokens = p->tokens;
   mrb_value nodes = mrb_ary_new_capa(mrb, RARRAY_LEN(tokens));
   mrb_int i;
   int ai;
 
-  mrb_ary_push(mrb, keep, nodes);
+  mrb_ary_push(mrb, p->keep, nodes);
   ai = mrb_gc_arena_save(mrb);
   for (i = 0; i < RARRAY_LEN(tokens); i++) {
     mrb_value tok = mrb_ary_ref(mrb, tokens, i);
     mrb_value type = mrb_ary_ref(mrb, tok, 0);
     mrb_value node = mrb_nil_value();
-    if (mrb_symbol_p(type) && mrb_symbol(type) == dstr) {
-      node = mrb_funcall(mrb, mrb_obj_value(interp), "parse", 2,
-                         mrb_ary_ref(mrb, tok, 1), mrb_ary_ref(mrb, tok, 2));
+    if (mrb_symbol_p(type)) {
+      mrb_sym t = mrb_symbol(type);
+      if (t == p->s_dstr) {
+        node = mrb_funcall(mrb, mrb_obj_value(interp), "parse", 2,
+                           mrb_ary_ref(mrb, tok, 1), mrb_ary_ref(mrb, tok, 2));
+      }
+      else if (t == p->s_match || t == p->s_qr || t == p->s_subst || t == p->s_trans || t == p->s_readline) {
+        mrb_value eof[3], two[2], prog, parser, tree;
+        eof[0] = mrb_symbol_value(p->s_eof);
+        eof[1] = mrb_nil_value();
+        eof[2] = mrb_ary_ref(mrb, tok, 2);
+        two[0] = tok;
+        two[1] = mrb_ary_new_from_values(mrb, 3, eof);
+        prog = mrb_ary_new_from_values(mrb, 2, two);
+        parser = mrb_obj_new(mrb, descent, 1, &prog);
+        tree = mrb_funcall(mrb, parser, "parse", 0);
+        node = mrb_ary_ref(mrb, mrb_ary_ref(mrb, tree, 1), 0);
+      }
     }
     mrb_ary_push(mrb, nodes, node);
     mrb_gc_arena_restore(mrb, ai);
@@ -100,12 +123,17 @@ lrama_parse(mrb_state *mrb, mrb_value self)
   st.pos = 0;
   st.keep = mrb_ary_new(mrb);
   mrb_iv_set(mrb, self, keep_sym, st.keep);
-  st.dstr_nodes = interpolate_all(mrb, st.tokens, st.keep);
   st.result = mrb_nil_value();
+  st.prev = st.prev2 = 0;
+  st.prev_val = st.prev2_val = mrb_nil_value();
   st.stmt_start = TRUE;
-  st.after_rbrace = FALSE;
-  st.after_sub = FALSE;
   st.value_end = FALSE;
+  st.closed = 0;
+  st.skip_version = FALSE;
+  st.depth = 0;
+  st.sig_state = 0;
+  st.sig_depth = 0;
+  st.sig_after_var = FALSE;
   st.error = FALSE;
   st.error_tok = 0;
   st.last_tok = 0;
@@ -120,6 +148,12 @@ lrama_parse(mrb_state *mrb, mrb_value self)
   st.s_ident = mrb_intern_lit(mrb, "ident");
   st.s_op = mrb_intern_lit(mrb, "op");
   st.s_eof = mrb_intern_lit(mrb, "eof");
+  st.s_match = mrb_intern_lit(mrb, "match");
+  st.s_qr = mrb_intern_lit(mrb, "qr");
+  st.s_subst = mrb_intern_lit(mrb, "subst");
+  st.s_trans = mrb_intern_lit(mrb, "trans");
+  st.s_readline = mrb_intern_lit(mrb, "readline");
+  st.leaf_nodes = leaf_nodes(mrb, &st);
   st.ai = mrb_gc_arena_save(mrb);
 
   status = ppism_lrama_yyparse(&st);

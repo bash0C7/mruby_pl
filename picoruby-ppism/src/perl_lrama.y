@@ -1,12 +1,15 @@
 /*
  * The Perl subset grammar for Lrama (the :lrama strategy).
- * Regenerate perl_lrama.c with `rake generate:lrama`.
+ * Regenerate perl_lrama.c with `picorake generate:lrama`.
  *
  * It builds the same tree as DescentParser (mrblib/20_descent_parser.rb).
  * Where the hand-written parser decides by looking at the next token or at
  * where a word stands, yylex does the same and hands the grammar a different
- * terminal, the way Perl's own toke.c feeds perly.y. That keeps the grammar
- * free of conflicts without bending the tree.
+ * terminal, the way Perl's own toke.c feeds perly.y. yylex sees the whole
+ * token array and keeps a stack of the open brackets with what each one
+ * opened (a block, an anonymous hash, a subscript, ...), so `{` and the words
+ * reach the grammar already told apart. That keeps the grammar free of
+ * conflicts without bending the tree.
  *
  * Line numbers come from locations: @n.first_line is the line of the first
  * token of the n-th symbol, which is what the descent parser records.
@@ -45,8 +48,18 @@ static mrb_value one(ppism_lrama_state *p, mrb_value a);
 static mrb_bool is(ppism_lrama_state *p, mrb_value node, const char *t);
 static mrb_value list_items(ppism_lrama_state *p, mrb_value node);
 static mrb_value as_list(ppism_lrama_state *p, mrb_value node, int line);
+static mrb_value index_list(ppism_lrama_state *p, mrb_value node, int line);
 static mrb_value qw_list(ppism_lrama_state *p, mrb_value words, int line);
+static mrb_value paren(ppism_lrama_state *p, mrb_value inner, mrb_bool repeated, int line);
 static mrb_value modifier(ppism_lrama_state *p, const char *kw, mrb_value stmt, mrb_value cond, int line);
+static mrb_value binop(ppism_lrama_state *p, mrb_value op, mrb_value a, mrb_value b, int line);
+static mrb_value deref(ppism_lrama_state *p, mrb_value sigil, mrb_value inner, int line);
+static mrb_value fh_node(ppism_lrama_state *p, mrb_value fh, int line);
+static mrb_value print_call(ppism_lrama_state *p, mrb_value name, mrb_value fh, mrb_value args, int line);
+static mrb_value block_op(ppism_lrama_state *p, mrb_value name, mrb_value fn, mrb_value args, int line);
+static mrb_value sub_body(ppism_lrama_state *p, mrb_value sig, mrb_value block, int line);
+static mrb_value decl(ppism_lrama_state *p, const char *kind, mrb_value vars, int line);
+static mrb_value var_node(ppism_lrama_state *p, mrb_value tok, int line);
 }
 
 %define api.pure
@@ -54,27 +67,45 @@ static mrb_value modifier(ppism_lrama_state *p, const char *kw, mrb_value stmt, 
 %parse-param {ppism_lrama_state *p}
 %lex-param {ppism_lrama_state *p}
 
-/* Terms. DSTR arrives already turned into a node (see ppism_lrama.c). */
-%token <node> NUM STR DSTR SCALAR ARRAY HASH ARYLEN QW
-/* Words, sorted by yylex from what follows them:
+/* Terms. TERMNODE arrives already turned into a node (strings, patterns,
+ * <STDIN>; see ppism_lrama.c). */
+%token <node> NUM STR TERMNODE SCALAR ARRAY HASH ARYLEN QW
+/* Words, sorted by yylex from where they stand and what follows them:
  * FUNC is followed by '(', WORD0 by the end of a list (no arguments),
- * UNIOP is a named unary operator with its one argument, LISTOP takes a list.
- * NAME is the word after `sub`. */
-%token <node> FUNC WORD0 UNIOP LISTOP NAME
-%token <node> ASSIGN OROR ANDAND EQOP RELOP CONCAT MULOP POW INC DEC DOTDOT
-/* Statement words: only at the start of a statement (ELSIF/ELSE after '}'). */
-%token <node> IF UNLESS WHILE UNTIL FOR SUB RETURN LAST NEXT ELSIF ELSE
-/* The same words after a statement are modifiers. */
-%token <node> MOD_IF MOD_UNLESS MOD_WHILE MOD_UNTIL MOD_FOR
-%token <node> MY OR XOR AND NOT
-%token <node> '+' '-' '!'
-/* An operator the subset does not have yet (->, =~, ::, ...). No rule uses
- * it, so it is always a syntax error, as in the descent parser. */
+ * UNIOP is a named unary operator with its one argument, LISTOP takes a
+ * list. The rest name what the descent parser makes of a word in one spot:
+ * FATWORD before =>, CLASSWORD before ->, METHNAME after ->, AMPNAME after
+ * &, BAREKEY in {word}, DEREF_NAME in ${word}, ISACLASS after isa, SORTNAME
+ * in `sort NAME LIST`, FHWORD a print filehandle, LOOPLABEL after next/last,
+ * LABEL before ':', NAME after sub, PKG_NAME after package. */
+%token <node> FUNC WORD0 UNIOP LISTOP NAME FATWORD CLASSWORD PKGNAME METHNAME AMPNAME
+%token <node> BAREKEY DEREF_NAME ISACLASS SORTNAME FHWORD FHSCALAR LOOPLABEL LABEL PKG_NAME
+/* print/say/printf and map/grep/sort/first...: PRINT0 has no arguments,
+ * the _P forms are followed by their own '('. */
+%token <node> PRINT PRINT0 PRINT_P BLOCKOP BLOCKOP_P
+%token <node> ASSIGN OROR ANDAND BITOR BITAND EQOP RELOP ISA SHIFTOP CONCAT MULOP POW INC DEC DOTDOT BIND
+/* Statement words. IF..FOR also serve as modifiers: the grammar tells the
+ * two apart by what came before. The others only open a statement. */
+%token <node> IF UNLESS WHILE UNTIL FOR ELSIF ELSE SUBDEF ANONSUB RETURN LAST NEXT REDO
+%token <node> DO DO_STMT DOWHILE DOUNTIL EVAL TRY CATCH FINALLY PACKAGE YADA USE_PARENT
+%token <node> MY OUR STATE LOCAL OR XOR AND NOT
+/* Sigils in front of a reference ($$r, @{...}), & before a sub, \ and the
+ * & after it, -> and ->@* */
+%token <node> SIGIL_S SIGIL_A SIGIL_H SIGIL_N AMP REF REFAMP ARROW DEREF_STAR
+/* The kinds of '{' and '(' that yylex tells apart. '{' itself opens a block. */
+%token <node> ANON_LBRACE SUB_LBRACE SLICE_LBRACE DEREF_LBRACE FH_LBRACE DECL_LPAREN SIG_LPAREN
+/* ')' of a parenthesized expression followed by x: (X) x N is a list. */
+%token <node> RPAREN_X
+/* A sub signature: a variable, and the = before its default. */
+%token <node> SIGVAR SIGDEF
+%token <node> '+' '-' '!' '~'
+/* An operator the subset does not have (::, ...). No rule uses it, so it
+ * is always a syntax error, as in the descent parser. */
 %token BADTOK
 
-%type <node> body stmts block simple base compound cond elsifs else_opt
-%type <node> foreach_list opt_expr lowexpr comma items expr term primary
-%type <node> myvar myvars
+%type <node> body stmts lsimple simple nomod base compound block cond elsifs else_opt
+%type <node> foreach_list opt_expr lowexpr comma items expr term post subs primary hsub
+%type <node> myvar myvars localvars deref_target fh bfn sig_opt sigparams
 
 /* Loosest first, as in perlop. */
 %nonassoc LOWEST
@@ -90,14 +121,25 @@ static mrb_value modifier(ppism_lrama_state *p, const char *kw, mrb_value stmt, 
 %nonassoc DOTDOT
 %left OROR
 %left ANDAND
+%left BITOR
+%left BITAND
 %left EQOP
-%left RELOP
+%left RELOP ISA
+/* A named unary operator takes its argument at the level of << >>. */
 %nonassoc UNIOP
+%left SHIFTOP
 %left '+' '-' CONCAT
 %left MULOP
-%right '!' UMINUS
+%left BIND
+%right '!' '~' REF UMINUS
 %right POW
 %nonassoc INC DEC
+/* `local ($a $b)` needs no comma between its terms (parse_decl), so where a
+ * term could end, a '[' or '(' could also start the next one. Like the
+ * descent parser, the term takes it: $a [1] is $a[1]. The rules that end a
+ * term before a possible '[' or '(' carry %prec NOSUFFIX. */
+%nonassoc NOSUFFIX
+%nonassoc '(' '['
 
 %%
 
@@ -108,27 +150,46 @@ program
 /* A simple statement needs its ';' unless it is the last one in the block. */
 body
   : stmts
-  | stmts simple { $$ = push(p, $1, $2); }
+  | stmts lsimple { $$ = push(p, $1, $2); }
   ;
 
 stmts
   : %empty { $$ = ary(p); }
   | stmts ';'
-  | stmts compound { $$ = push(p, $1, $2); }
-  | stmts simple ';' { $$ = push(p, $1, $2); }
+  | stmts compound { $$ = mrb_nil_p($2) ? $1 : push(p, $1, $2); }
+  | stmts lsimple ';' { $$ = push(p, $1, $2); }
+  | stmts USE_PARENT { $$ = push(p, $1, $2); }
   ;
 
 block
   : '{' body '}' { $$ = nd(p, @1.first_line, "block", 1, $2); }
   ;
 
+/* A label wraps the whole statement after it, modifiers included. */
+lsimple
+  : simple
+  | nomod
+  | LABEL ':' lsimple { $$ = nd(p, @1.first_line, "label", 2, $1, $3); }
+  ;
+
+/* Statements that take no modifier. */
+nomod
+  : PACKAGE PKG_NAME { $$ = nd(p, @1.first_line, "package", 1, $2); }
+  | YADA { $$ = nd(p, @1.first_line, "yada", 0); }
+  | DO_STMT block DOWHILE lowexpr { $$ = nd(p, @1.first_line, "do_while", 2, $2, $4); }
+  | DO_STMT block DOUNTIL lowexpr
+      {
+        $$ = nd(p, @1.first_line, "do_while", 2, $2, nd(p, @1.first_line, "not", 1, $4));
+      }
+  ;
+
 simple
   : base
-  | simple MOD_IF lowexpr { $$ = modifier(p, "if", $1, $3, @2.first_line); }
-  | simple MOD_UNLESS lowexpr { $$ = modifier(p, "unless", $1, $3, @2.first_line); }
-  | simple MOD_WHILE lowexpr { $$ = modifier(p, "while", $1, $3, @2.first_line); }
-  | simple MOD_UNTIL lowexpr { $$ = modifier(p, "until", $1, $3, @2.first_line); }
-  | simple MOD_FOR lowexpr { $$ = modifier(p, "for", $1, $3, @2.first_line); }
+  | simple IF lowexpr { $$ = modifier(p, "if", $1, $3, @2.first_line); }
+  | simple UNLESS lowexpr { $$ = modifier(p, "unless", $1, $3, @2.first_line); }
+  | simple WHILE lowexpr { $$ = modifier(p, "while", $1, $3, @2.first_line); }
+  | simple UNTIL lowexpr { $$ = modifier(p, "until", $1, $3, @2.first_line); }
+  | simple FOR lowexpr { $$ = modifier(p, "for", $1, $3, @2.first_line); }
   ;
 
 base
@@ -136,7 +197,13 @@ base
   | RETURN { $$ = nd(p, @1.first_line, "return", 1, mrb_nil_value()); }
   | RETURN lowexpr { $$ = nd(p, @1.first_line, "return", 1, $2); }
   | LAST { $$ = nd(p, @1.first_line, "last", 0); }
+  | LAST LOOPLABEL { $$ = nd(p, @1.first_line, "last", 1, $2); }
   | NEXT { $$ = nd(p, @1.first_line, "next", 0); }
+  | NEXT LOOPLABEL { $$ = nd(p, @1.first_line, "next", 1, $2); }
+  | REDO { $$ = nd(p, @1.first_line, "redo", 0); }
+  | REDO LOOPLABEL { $$ = nd(p, @1.first_line, "redo", 1, $2); }
+  /* do BLOCK opening a statement takes nothing but modifiers after it. */
+  | DO_STMT block { $$ = nd(p, @1.first_line, "do_block", 1, $2); }
   ;
 
 compound
@@ -154,14 +221,28 @@ compound
         $$ = nd(p, @1.first_line, "if", 2, clauses, $5);
       }
   | WHILE cond block { $$ = nd(p, @1.first_line, "while", 2, $2, $3); }
+  | WHILE '(' ')' block
+      {
+        $$ = nd(p, @1.first_line, "while", 2, nd(p, @1.first_line, "num", 1, mrb_int_value(p->mrb, 1)), $4);
+      }
   | UNTIL cond block
       {
         $$ = nd(p, @1.first_line, "while", 2, nd(p, @1.first_line, "not", 1, $2), $3);
       }
-  | FOR MY myvar foreach_list block
+  | UNTIL '(' ')' block
+      {
+        mrb_value one_v = nd(p, @1.first_line, "num", 1, mrb_int_value(p->mrb, 1));
+        $$ = nd(p, @1.first_line, "while", 2, nd(p, @1.first_line, "not", 1, one_v), $4);
+      }
+  | FOR decl_kw myvar foreach_list block
       {
         mrb_value var = nd(p, @1.first_line, "my", 1, one(p, $3));
         $$ = nd(p, @1.first_line, "foreach", 3, var, $4, $5);
+      }
+  | FOR decl_kw DECL_LPAREN myvars ')' foreach_list block
+      {
+        mrb_value var = nd(p, @3.first_line, "mylist", 1, $4);
+        $$ = nd(p, @1.first_line, "foreach", 3, var, $6, $7);
       }
   | FOR SCALAR foreach_list block
       {
@@ -176,7 +257,30 @@ compound
       {
         $$ = nd(p, @1.first_line, "cfor", 4, $3, $5, $7, $9);
       }
-  | SUB NAME block { $$ = nd(p, @1.first_line, "sub", 2, $2, $3); }
+  | block { $$ = nd(p, @1.first_line, "bare_block", 1, $1); }
+  /* `sub NAME;` declares only: the descent parser keeps no statement. */
+  | SUBDEF NAME ';' { $$ = mrb_nil_value(); }
+  | SUBDEF NAME sig_opt block
+      {
+        $$ = nd(p, @1.first_line, "sub", 2, $2, sub_body(p, $3, $4, @1.first_line));
+      }
+  | PACKAGE PKG_NAME block { $$ = nd(p, @1.first_line, "package_block", 2, $2, $3); }
+  | TRY block CATCH '(' SCALAR ')' block
+      {
+        $$ = nd(p, @1.first_line, "try", 3, $2, nd(p, @5.first_line, "sv", 1, $5), $7);
+      }
+  | TRY block CATCH '(' SCALAR ')' block FINALLY block
+      {
+        $$ = nd(p, @1.first_line, "try", 4, $2, nd(p, @5.first_line, "sv", 1, $5), $7, $9);
+      }
+  | LABEL ':' compound { $$ = nd(p, @1.first_line, "label", 2, $1, $3); }
+  ;
+
+/* foreach my/our/state $x: all three make [:my, ...], as parse_for does. */
+decl_kw
+  : MY
+  | OUR
+  | STATE
   ;
 
 cond
@@ -201,6 +305,19 @@ foreach_list
 opt_expr
   : %empty { $$ = mrb_nil_value(); }
   | lowexpr
+  ;
+
+/* A signature is a list of [variable token, default or nil]; sub_body turns
+ * it into statements. */
+sig_opt
+  : %empty { $$ = mrb_nil_value(); }
+  | SIG_LPAREN sigparams ')' { $$ = $2; }
+  ;
+
+sigparams
+  : %empty { $$ = ary(p); }
+  | sigparams SIGVAR { $$ = push(p, $1, pair(p, $2, mrb_nil_value())); }
+  | sigparams SIGVAR SIGDEF expr { $$ = push(p, $1, pair(p, $2, $4)); }
   ;
 
 /* or / xor / and record the line of their right operand: the descent parser
@@ -231,56 +348,234 @@ expr
   : term
   | term POW expr { $$ = nd(p, @1.first_line, "binop", 3, $2, $1, $3); }
   | '!' expr %prec UMINUS { $$ = nd(p, @1.first_line, "not", 1, $2); }
+  | '~' expr %prec UMINUS { $$ = nd(p, @1.first_line, "unop", 2, $1, $2); }
   | '-' expr %prec UMINUS { $$ = nd(p, @1.first_line, "unop", 2, $1, $2); }
   | '+' expr %prec UMINUS { $$ = $2; }
-  | expr MULOP expr { $$ = nd(p, @2.first_line, "binop", 3, $2, $1, $3); }
-  | expr '+' expr { $$ = nd(p, @2.first_line, "binop", 3, $2, $1, $3); }
-  | expr '-' expr { $$ = nd(p, @2.first_line, "binop", 3, $2, $1, $3); }
-  | expr CONCAT expr { $$ = nd(p, @2.first_line, "binop", 3, $2, $1, $3); }
-  | expr RELOP expr { $$ = nd(p, @2.first_line, "binop", 3, $2, $1, $3); }
-  | expr EQOP expr { $$ = nd(p, @2.first_line, "binop", 3, $2, $1, $3); }
+  | REF expr %prec UMINUS { $$ = nd(p, @1.first_line, "ref", 1, $2); }
+  | REF REFAMP AMPNAME
+      {
+        $$ = nd(p, @1.first_line, "ref", 1, nd(p, @1.first_line, "funcref", 1, $3));
+      }
+  | expr BIND expr { $$ = nd(p, @2.first_line, "bind", 3, $2, $1, $3); }
+  | expr MULOP expr { $$ = binop(p, $2, $1, $3, @2.first_line); }
+  | expr '+' expr { $$ = binop(p, $2, $1, $3, @2.first_line); }
+  | expr '-' expr { $$ = binop(p, $2, $1, $3, @2.first_line); }
+  | expr CONCAT expr { $$ = binop(p, $2, $1, $3, @2.first_line); }
+  | expr SHIFTOP expr { $$ = binop(p, $2, $1, $3, @2.first_line); }
+  | expr RELOP expr { $$ = binop(p, $2, $1, $3, @2.first_line); }
+  | expr ISA expr { $$ = binop(p, $2, $1, $3, @2.first_line); }
+  | expr ISA ISACLASS { $$ = binop(p, $2, $1, nd(p, @2.first_line, "str", 1, $3), @2.first_line); }
+  | expr EQOP expr { $$ = binop(p, $2, $1, $3, @2.first_line); }
+  | expr BITAND expr { $$ = binop(p, $2, $1, $3, @2.first_line); }
+  | expr BITOR expr { $$ = binop(p, $2, $1, $3, @2.first_line); }
   | expr ANDAND expr { $$ = nd(p, @2.first_line, "and", 2, $1, $3); }
-  | expr OROR expr { $$ = nd(p, @2.first_line, "or", 2, $1, $3); }
+  | expr OROR expr
+      {
+        $$ = nd(p, @2.first_line, RSTRING_LEN($2) == 2 && RSTRING_PTR($2)[0] == '/' ? "or_d" : "or", 2, $1, $3);
+      }
   | expr DOTDOT expr { $$ = nd(p, @1.first_line, "range", 2, $1, $3); }
   | expr '?' expr ':' expr { $$ = nd(p, @1.first_line, "cond", 3, $1, $3, $5); }
   | expr ASSIGN expr { $$ = nd(p, @1.first_line, "assign", 3, $2, $1, $3); }
   /* Calls whose arguments run to the right end like an operand. They stand
    * here, not in primary, so that no ** or ++ can attach to the call itself:
-   * the arguments take those, as in the descent parser. */
+   * the arguments take those, as in the descent parser. When nothing may
+   * follow (%prec LOWEST), a '+' or '-' after them starts an argument. */
   | LISTOP comma { $$ = nd(p, @1.first_line, "call", 2, $1, list_items(p, $2)); }
   | UNIOP expr %prec UNIOP { $$ = nd(p, @1.first_line, "call", 2, $1, one(p, $2)); }
+  | PRINT comma { $$ = print_call(p, $1, mrb_nil_value(), list_items(p, $2), @1.first_line); }
+  | PRINT fh %prec LOWEST { $$ = print_call(p, $1, $2, ary(p), @1.first_line); }
+  | PRINT fh comma { $$ = print_call(p, $1, $2, list_items(p, $3), @1.first_line); }
+  | BLOCKOP %prec LOWEST { $$ = block_op(p, $1, mrb_nil_value(), ary(p), @1.first_line); }
+  | BLOCKOP comma { $$ = block_op(p, $1, mrb_nil_value(), list_items(p, $2), @1.first_line); }
+  | BLOCKOP bfn %prec LOWEST { $$ = block_op(p, $1, $2, ary(p), @1.first_line); }
+  | BLOCKOP bfn comma { $$ = block_op(p, $1, $2, list_items(p, $3), @1.first_line); }
+  | BLOCKOP bfn ',' %prec LOWEST { $$ = block_op(p, $1, $2, ary(p), @1.first_line); }
+  | BLOCKOP bfn ',' comma { $$ = block_op(p, $1, $2, list_items(p, $4), @1.first_line); }
+  | BLOCKOP SORTNAME %prec LOWEST
+      {
+        $$ = block_op(p, $1, nd(p, @1.first_line, "funcref", 1, $2), ary(p), @1.first_line);
+      }
+  | BLOCKOP SORTNAME comma
+      {
+        $$ = block_op(p, $1, nd(p, @1.first_line, "funcref", 1, $2), list_items(p, $3), @1.first_line);
+      }
   ;
 
-/* Only one postfix ++/-- and only on a primary, as in parse_incdec. */
+/* Only one postfix ++/-- and only on a subscripted term, as in parse_incdec.
+ * local takes one such term, or a list of them. */
 term
-  : primary
-  | primary INC { $$ = nd(p, @1.first_line, "postfix", 2, $2, $1); }
-  | primary DEC { $$ = nd(p, @1.first_line, "postfix", 2, $2, $1); }
+  : post
+  | post INC { $$ = nd(p, @1.first_line, "postfix", 2, $2, $1); }
+  | post DEC { $$ = nd(p, @1.first_line, "postfix", 2, $2, $1); }
   | INC term { $$ = nd(p, @1.first_line, "unop", 2, $1, $2); }
   | DEC term { $$ = nd(p, @1.first_line, "unop", 2, $1, $2); }
+  | LOCAL post { $$ = nd(p, @2.first_line, "local", 1, one(p, $2)); }
+  | LOCAL DECL_LPAREN localvars ')' { $$ = nd(p, @2.first_line, "local", 1, $3); }
+  ;
+
+/* A term with its arrows: ->(...), ->@*, ->method. */
+post
+  : primary
+  | subs %prec NOSUFFIX
+  | post ARROW '(' ')' { $$ = nd(p, @2.first_line, "call_ref", 2, $1, ary(p)); }
+  | post ARROW '(' lowexpr ')' { $$ = nd(p, @2.first_line, "call_ref", 2, $1, list_items(p, $4)); }
+  | post ARROW DEREF_STAR
+      {
+        $$ = nd(p, @2.first_line, "deref", 2, keep(p, mrb_str_substr(p->mrb, $3, 0, 1)), $1);
+      }
+  | post ARROW METHNAME %prec NOSUFFIX { $$ = nd(p, @2.first_line, "method", 3, $1, $3, ary(p)); }
+  | post ARROW METHNAME '(' ')' { $$ = nd(p, @2.first_line, "method", 3, $1, $3, ary(p)); }
+  | post ARROW METHNAME '(' lowexpr ')'
+      {
+        $$ = nd(p, @2.first_line, "method", 3, $1, $3, list_items(p, $5));
+      }
+  ;
+
+/* The subscripts (:elem :helem :index :hindex). Only after one of these
+ * may the arrow be left out: $r->[0][1], $m[1][0]. */
+subs
+  : SCALAR '[' lowexpr ']' { $$ = nd(p, @1.first_line, "elem", 2, $1, $3); }
+  | SCALAR hsub { $$ = nd(p, @1.first_line, "helem", 2, $1, $2); }
+  | SIGIL_S deref_target '[' lowexpr ']' { $$ = nd(p, @1.first_line, "index", 2, $2, $4); }
+  | SIGIL_S deref_target hsub { $$ = nd(p, @1.first_line, "hindex", 2, $2, $3); }
+  | post ARROW '[' lowexpr ']' { $$ = nd(p, @2.first_line, "index", 2, $1, $4); }
+  | post ARROW hsub { $$ = nd(p, @2.first_line, "hindex", 2, $1, $3); }
+  | subs '[' lowexpr ']' { $$ = nd(p, @2.first_line, "index", 2, $1, $3); }
+  | subs hsub { $$ = nd(p, @2.first_line, "hindex", 2, $1, $2); }
+  ;
+
+/* {word} and {-word} are strings; anything else is an expression. */
+hsub
+  : SUB_LBRACE BAREKEY '}' { $$ = nd(p, @1.first_line, "str", 1, $2); }
+  | SUB_LBRACE '-' BAREKEY '}'
+      {
+        mrb_value s = keep(p, mrb_str_new_lit(p->mrb, "-"));
+        mrb_str_concat(p->mrb, s, $3);
+        $$ = nd(p, @1.first_line, "str", 1, s);
+      }
+  | SUB_LBRACE lowexpr '}' { $$ = $2; }
   ;
 
 primary
   : NUM { $$ = nd(p, @1.first_line, "num", 1, $1); }
   | STR { $$ = nd(p, @1.first_line, "str", 1, $1); }
-  | DSTR
-  | SCALAR { $$ = nd(p, @1.first_line, "sv", 1, $1); }
-  | SCALAR '[' lowexpr ']' { $$ = nd(p, @1.first_line, "elem", 2, $1, $3); }
-  | ARRAY { $$ = nd(p, @1.first_line, "av", 1, $1); }
+  | TERMNODE
+  | SCALAR %prec NOSUFFIX { $$ = nd(p, @1.first_line, "sv", 1, $1); }
+  | ARRAY %prec NOSUFFIX { $$ = nd(p, @1.first_line, "av", 1, $1); }
+  | HASH { $$ = nd(p, @1.first_line, "hv", 1, $1); }
   | ARYLEN { $$ = nd(p, @1.first_line, "arylen", 1, $1); }
   | QW { $$ = qw_list(p, $1, @1.first_line); }
-  | '(' ')' { $$ = nd(p, @1.first_line, "list", 1, ary(p)); }
-  | '(' lowexpr ')'
+  | ARRAY '[' lowexpr ']'
       {
-        /* Parens make a list only when Perl would see one: see parse_paren. */
-        if (is(p, $2, "range")) $$ = nd(p, @1.first_line, "list", 1, one(p, $2));
-        else $$ = $2;
+        $$ = nd(p, @1.first_line, "slice", 2, $1, index_list(p, $3, @1.first_line));
       }
+  | ARRAY SLICE_LBRACE lowexpr '}'
+      {
+        $$ = nd(p, @1.first_line, "hslice", 2, $1, index_list(p, $3, @1.first_line));
+      }
+  | '(' ')' %prec NOSUFFIX { $$ = nd(p, @1.first_line, "list", 1, ary(p)); }
+  | '(' RPAREN_X { $$ = nd(p, @1.first_line, "list", 1, ary(p)); }
+  | '(' lowexpr ')' %prec NOSUFFIX { $$ = paren(p, $2, FALSE, @1.first_line); }
+  | '(' lowexpr RPAREN_X { $$ = paren(p, $2, TRUE, @1.first_line); }
+  | '(' ')' '[' lowexpr ']'
+      {
+        mrb_value l = nd(p, @1.first_line, "list", 1, ary(p));
+        $$ = nd(p, @1.first_line, "lslice", 2, l, index_list(p, $4, @1.first_line));
+      }
+  | '(' lowexpr ')' '[' lowexpr ']'
+      {
+        $$ = nd(p, @1.first_line, "lslice", 2, index_list(p, $2, @1.first_line),
+                index_list(p, $5, @1.first_line));
+      }
+  | '[' ']' { $$ = nd(p, @1.first_line, "anon_array", 1, ary(p)); }
+  | '[' lowexpr ']' { $$ = nd(p, @1.first_line, "anon_array", 1, list_items(p, $2)); }
+  | ANON_LBRACE '}' { $$ = nd(p, @1.first_line, "anon_hash", 1, ary(p)); }
+  | ANON_LBRACE lowexpr '}' { $$ = nd(p, @1.first_line, "anon_hash", 1, list_items(p, $2)); }
   | FUNC '(' ')' { $$ = nd(p, @1.first_line, "call", 2, $1, ary(p)); }
   | FUNC '(' lowexpr ')' { $$ = nd(p, @1.first_line, "call", 2, $1, list_items(p, $3)); }
   | WORD0 { $$ = nd(p, @1.first_line, "call", 2, $1, ary(p)); }
-  | MY myvar { $$ = nd(p, @1.first_line, "my", 1, one(p, $2)); }
-  | MY '(' myvars ')' { $$ = nd(p, @1.first_line, "mylist", 1, $3); }
+  | PRINT0 { $$ = print_call(p, $1, mrb_nil_value(), ary(p), @1.first_line); }
+  | FATWORD { $$ = nd(p, @1.first_line, "str", 1, $1); }
+  | CLASSWORD { $$ = nd(p, @1.first_line, "str", 1, $1); }
+  | PKGNAME { $$ = nd(p, @1.first_line, "package_name", 0); }
+  /* parse_decl records the line of what follows the keyword. */
+  | MY myvar { $$ = decl(p, "my", one(p, $2), @2.first_line); }
+  | MY DECL_LPAREN myvars ')' { $$ = decl(p, "mylist", $3, @2.first_line); }
+  | OUR myvar { $$ = decl(p, "our", one(p, $2), @2.first_line); }
+  | OUR DECL_LPAREN myvars ')' { $$ = decl(p, "our", $3, @2.first_line); }
+  | STATE myvar { $$ = decl(p, "state", one(p, $2), @2.first_line); }
+  | STATE DECL_LPAREN myvars ')' { $$ = decl(p, "state", $3, @2.first_line); }
+  | SIGIL_S deref_target %prec NOSUFFIX { $$ = deref(p, $1, $2, @1.first_line); }
+  | SIGIL_A deref_target { $$ = deref(p, $1, $2, @1.first_line); }
+  | SIGIL_H deref_target { $$ = deref(p, $1, $2, @1.first_line); }
+  | SIGIL_N deref_target { $$ = deref(p, $1, $2, @1.first_line); }
+  | AMP AMPNAME %prec NOSUFFIX { $$ = nd(p, @1.first_line, "call", 2, $2, ary(p)); }
+  | AMP AMPNAME '(' ')' { $$ = nd(p, @1.first_line, "call", 2, $2, ary(p)); }
+  | AMP AMPNAME '(' lowexpr ')' { $$ = nd(p, @1.first_line, "call", 2, $2, list_items(p, $4)); }
+  | AMP deref_target %prec NOSUFFIX { $$ = nd(p, @1.first_line, "call_ref", 2, $2, ary(p)); }
+  | AMP deref_target '(' ')' { $$ = nd(p, @1.first_line, "call_ref", 2, $2, ary(p)); }
+  | AMP deref_target '(' lowexpr ')'
+      {
+        $$ = nd(p, @1.first_line, "call_ref", 2, $2, list_items(p, $4));
+      }
+  | ANONSUB sig_opt block
+      {
+        $$ = nd(p, @1.first_line, "anon_sub", 1, sub_body(p, $2, $3, @1.first_line));
+      }
+  | DO block { $$ = nd(p, @1.first_line, "do_block", 1, $2); }
+  | EVAL block { $$ = nd(p, @1.first_line, "eval_block", 1, $2); }
+  | PRINT_P '(' ')' { $$ = print_call(p, $1, mrb_nil_value(), ary(p), @1.first_line); }
+  | PRINT_P '(' lowexpr ')'
+      {
+        $$ = print_call(p, $1, mrb_nil_value(), list_items(p, $3), @1.first_line);
+      }
+  | PRINT_P '(' fh ')' { $$ = print_call(p, $1, $3, ary(p), @1.first_line); }
+  | PRINT_P '(' fh lowexpr ')' { $$ = print_call(p, $1, $3, list_items(p, $4), @1.first_line); }
+  | BLOCKOP_P '(' ')' { $$ = block_op(p, $1, mrb_nil_value(), ary(p), @1.first_line); }
+  | BLOCKOP_P '(' lowexpr ')'
+      {
+        $$ = block_op(p, $1, mrb_nil_value(), list_items(p, $3), @1.first_line);
+      }
+  | BLOCKOP_P '(' bfn ')' { $$ = block_op(p, $1, $3, ary(p), @1.first_line); }
+  | BLOCKOP_P '(' bfn lowexpr ')' { $$ = block_op(p, $1, $3, list_items(p, $4), @1.first_line); }
+  | BLOCKOP_P '(' bfn ',' ')' { $$ = block_op(p, $1, $3, ary(p), @1.first_line); }
+  | BLOCKOP_P '(' bfn ',' lowexpr ')'
+      {
+        $$ = block_op(p, $1, $3, list_items(p, $5), @1.first_line);
+      }
+  | BLOCKOP_P '(' SORTNAME ')'
+      {
+        $$ = block_op(p, $1, nd(p, @1.first_line, "funcref", 1, $3), ary(p), @1.first_line);
+      }
+  | BLOCKOP_P '(' SORTNAME lowexpr ')'
+      {
+        $$ = block_op(p, $1, nd(p, @1.first_line, "funcref", 1, $3), list_items(p, $4), @1.first_line);
+      }
+  ;
+
+/* After a sigil or &: $name, ${ expr } or ${name} (kept as [:ident_name]). */
+deref_target
+  : SCALAR { $$ = nd(p, @1.first_line, "sv", 1, $1); }
+  | DEREF_LBRACE DEREF_NAME '}'
+      {
+        mrb_value v[2];
+        v[0] = sym(p, "ident_name");
+        v[1] = $2;
+        $$ = keep(p, mrb_ary_new_from_values(p->mrb, 2, v));
+      }
+  | DEREF_LBRACE lowexpr '}' { $$ = $2; }
+  ;
+
+/* print's filehandle: the name, the scalar, or the expression in braces.
+ * print_call wraps it in [:fh, ..., line]. */
+fh
+  : FHWORD
+  | FHSCALAR { $$ = nd(p, @1.first_line, "sv", 1, $1); }
+  | FH_LBRACE lowexpr '}' { $$ = $2; }
+  ;
+
+bfn
+  : block { $$ = nd(p, @1.first_line, "block_fn", 1, $1); }
   ;
 
 myvar
@@ -289,11 +584,17 @@ myvar
   | HASH { $$ = nd(p, @1.first_line, "hv", 1, $1); }
   ;
 
-/* The commas between the variables are optional, as in parse_my. */
+/* The commas between the variables are optional, as in parse_decl. */
 myvars
   : %empty { $$ = ary(p); }
   | myvars myvar { $$ = push(p, $1, $2); }
   | myvars myvar ',' { $$ = push(p, $1, $2); }
+  ;
+
+localvars
+  : %empty { $$ = ary(p); }
+  | localvars post { $$ = push(p, $1, $2); }
+  | localvars post ',' { $$ = push(p, $1, $2); }
   ;
 
 %%
@@ -394,6 +695,13 @@ as_list(ppism_lrama_state *p, mrb_value n, int line)
   return is(p, n, "range") ? nd(p, line, "list", 1, one(p, n)) : n;
 }
 
+/* A slice's subscript is always a list. */
+static mrb_value
+index_list(ppism_lrama_state *p, mrb_value n, int line)
+{
+  return is(p, n, "list") ? n : nd(p, line, "list", 1, one(p, n));
+}
+
 static mrb_value
 qw_list(ppism_lrama_state *p, mrb_value words, int line)
 {
@@ -403,6 +711,16 @@ qw_list(ppism_lrama_state *p, mrb_value words, int line)
     push(p, items, nd(p, line, "str", 1, mrb_ary_ref(p->mrb, words, i)));
   }
   return nd(p, line, "list", 1, items);
+}
+
+/* Parens make a list only when Perl would see one (see parse_paren): they
+ * hold a comma, a range, or are repeated with x. Otherwise they group. */
+static mrb_value
+paren(ppism_lrama_state *p, mrb_value inner, mrb_bool repeated, int line)
+{
+  if (is(p, inner, "list")) return inner;
+  if (repeated || is(p, inner, "range")) return nd(p, line, "list", 1, one(p, inner));
+  return inner;
 }
 
 /* `STMT if COND` and friends: the statement becomes a one-statement block. */
@@ -426,7 +744,148 @@ modifier(ppism_lrama_state *p, const char *kw, mrb_value stmt, mrb_value cond, i
   return nd(p, line, "foreach", 3, nd(p, line, "sv", 1, str(p, "_")), as_list(p, cond, line), body);
 }
 
+static mrb_value
+binop(ppism_lrama_state *p, mrb_value op, mrb_value a, mrb_value b, int line)
+{
+  return nd(p, line, "binop", 3, op, a, b);
+}
+
+/* $ @ % $# before a target. ${name} is just the scalar $name. */
+static mrb_value
+deref(ppism_lrama_state *p, mrb_value sigil, mrb_value inner, int line)
+{
+  if (RSTRING_LEN(sigil) == 1 && RSTRING_PTR(sigil)[0] == '$' && is(p, inner, "ident_name")) {
+    return nd(p, line, "sv", 1, mrb_ary_ref(p->mrb, inner, 1));
+  }
+  return nd(p, line, "deref", 2, sigil, inner);
+}
+
+static mrb_value
+fh_node(ppism_lrama_state *p, mrb_value fh, int line)
+{
+  return nd(p, line, "fh", 1, fh);
+}
+
+/* print/say/printf: the filehandle, if any, is the first argument. */
+static mrb_value
+print_call(ppism_lrama_state *p, mrb_value name, mrb_value fh, mrb_value args, int line)
+{
+  mrb_value all = args;
+  if (!mrb_nil_p(fh)) {
+    all = one(p, fh_node(p, fh, line));
+    mrb_ary_concat(p->mrb, all, args);
+  }
+  return nd(p, line, "call", 2, name, all);
+}
+
+/* map/grep/sort/first...: the function is always the first argument. With
+ * no block, map/grep turn their first argument into one (parse_block_list_op). */
+static mrb_value
+block_op(ppism_lrama_state *p, mrb_value name, mrb_value fn, mrb_value args, int line)
+{
+  mrb_value all;
+  if (mrb_nil_p(fn) && !(RSTRING_LEN(name) == 4 && memcmp(RSTRING_PTR(name), "sort", 4) == 0)) {
+    mrb_value first, first_line, blk;
+    if (RARRAY_LEN(args) == 0) {
+      /* The descent parser cannot go on here either. */
+      p->error = TRUE;
+      p->error_tok = p->last_tok;
+      return nd(p, line, "call", 2, name, args);
+    }
+    first = mrb_ary_ref(p->mrb, args, 0);
+    first_line = mrb_ary_ref(p->mrb, first, RARRAY_LEN(first) - 1);
+    blk = nd(p, (int)mrb_integer(first_line), "block", 1, one(p, first));
+    fn = nd(p, (int)mrb_integer(first_line), "block_fn", 1, blk);
+    {
+      mrb_value rest = ary(p);
+      mrb_int i;
+      for (i = 1; i < RARRAY_LEN(args); i++) push(p, rest, mrb_ary_ref(p->mrb, args, i));
+      args = rest;
+    }
+  }
+  if (mrb_nil_p(fn)) return nd(p, line, "call", 2, name, args);
+  all = one(p, fn);
+  mrb_ary_concat(p->mrb, all, args);
+  return nd(p, line, "call", 2, name, all);
+}
+
+static mrb_value
+var_node(ppism_lrama_state *p, mrb_value tok, int line)
+{
+  mrb_value type = mrb_ary_ref(p->mrb, tok, 0);
+  mrb_value name = mrb_ary_ref(p->mrb, tok, 1);
+  if (mrb_symbol(type) == p->s_array) return nd(p, line, "av", 1, name);
+  if (mrb_symbol(type) == p->s_hash) return nd(p, line, "hv", 1, name);
+  return nd(p, line, "sv", 1, name);
+}
+
+/* sub (...) { }: a signature becomes the statements that unpack @_, so the
+ * tree needs no node of its own (parse_sub_body). */
+static mrb_value
+sub_body(ppism_lrama_state *p, mrb_value sig, mrb_value block, int line)
+{
+  mrb_value params, pre, stmts;
+  mrb_int i;
+  if (mrb_nil_p(sig) || RARRAY_LEN(sig) == 0) return block;
+  params = ary(p);
+  pre = ary(p);
+  push(p, pre, mrb_nil_value());
+  for (i = 0; i < RARRAY_LEN(sig); i++) {
+    mrb_value entry = mrb_ary_ref(p->mrb, sig, i);
+    mrb_value v = var_node(p, mrb_ary_ref(p->mrb, entry, 0), line);
+    mrb_value dflt = mrb_ary_ref(p->mrb, entry, 1);
+    push(p, params, v);
+    if (!mrb_nil_p(dflt)) {
+      mrb_value cond = nd(p, line, "binop", 3, str(p, "<"), nd(p, line, "av", 1, str(p, "_")),
+                          nd(p, line, "num", 1, mrb_int_value(p->mrb, i + 1)));
+      mrb_value set = nd(p, line, "assign", 3, str(p, "="), v, dflt);
+      mrb_value body = nd(p, line, "block", 1, one(p, set));
+      push(p, pre, nd(p, line, "if", 2, one(p, pair(p, cond, body)), mrb_nil_value()));
+    }
+  }
+  mrb_ary_set(p->mrb, pre, 0,
+              nd(p, line, "assign", 3, str(p, "="), nd(p, line, "mylist", 1, params),
+                 nd(p, line, "av", 1, str(p, "_"))));
+  stmts = mrb_ary_ref(p->mrb, block, 1);
+  mrb_ary_concat(p->mrb, pre, stmts);
+  return nd(p, (int)mrb_integer(mrb_ary_ref(p->mrb, block, 2)), "block", 1, pre);
+}
+
+static mrb_value
+decl(ppism_lrama_state *p, const char *kind, mrb_value vars, int line)
+{
+  return nd(p, line, kind, 1, vars);
+}
+
 /* ---- tokens ---------------------------------------------------------- */
+
+/* What each open bracket opened, decided when yylex reads it. */
+enum {
+  BK_NONE,
+  /* ( */
+  BK_GROUP,    /* a parenthesized expression */
+  BK_PAREN,    /* any other ( : call, condition, foreach list */
+  BK_DECL,     /* my ( ... ), local ( ... ) */
+  BK_SIGANON,  /* signature of sub (...) { } */
+  BK_SIGNAMED, /* signature of sub NAME (...) { } */
+  BK_BOPP,     /* map( ... ), sort( ... ) */
+  BK_PRINTP,   /* print( ... ) */
+  /* [ */
+  BK_SUBSCR,   /* $a[ ], ->[ ], [ after a subscript */
+  BK_SQ,       /* anonymous array, slice */
+  /* { */
+  BK_STMT,     /* a block that ends its statement: if, sub NAME, bare { } */
+  BK_DOSTMT,   /* do { } opening a statement */
+  BK_EXPR,     /* do { }, eval { }, sub { } inside an expression */
+  BK_BFN,      /* map { } LIST */
+  BK_ANON,     /* anonymous hash */
+  BK_SUB,      /* hash subscript */
+  BK_SLICE,    /* @h{ } */
+  BK_DEREF,    /* ${ }, @{ }, &{ } */
+  BK_FH        /* print { } */
+};
+
+enum { SIG_NONE, SIG_PARAMS, SIG_DEFAULT };
 
 static mrb_bool
 str_is(mrb_value v, const char *s)
@@ -444,14 +903,40 @@ str_in(mrb_value v, const char *const *list)
   return FALSE;
 }
 
+/* The word lists of DescentParser. */
 static const char *const MODIFIERS[] = { "if", "unless", "while", "until", "for", "foreach", NULL };
 static const char *const LOW_OPS[] = { "or", "and", "not", "xor", NULL };
-static const char *const NAMED_UNARY[] = {
-  "shift", "pop", "scalar", "defined", "length", "lc", "uc", "int", "abs", "sqrt", "chr", "ord",
-  "keys", "values", "exists", "delete", "reverse", "sort", "undef", NULL
+static const char *const LIST_OPS[] = {
+  "print", "say", "push", "unshift", "join", "printf", "die", "warn", "sprintf",
+  "reverse", "sort", "map", "grep", "splice", "split", "return", "bless", "open",
+  "unlink", "wantarray", "pack", "unpack", NULL
 };
-static const char *const ASSIGN_OPS[] = { "=", "+=", "-=", "*=", "/=", ".=", "%=", "**=", "||=", "&&=", NULL };
-static const char *const LIST_END_OPS[] = { ";", ")", "}", "]", NULL };
+static const char *const NAMED_UNARY[] = {
+  "shift", "pop", "scalar", "defined", "length", "lc", "uc", "lcfirst", "ucfirst",
+  "int", "abs", "sqrt", "chr", "ord", "keys", "values", "each", "exists", "delete",
+  "undef", "hex", "oct", "exp", "log", "sin", "cos", "rand", "srand", "chomp", "chop",
+  "ref", "close", "exit", "chdir", "rmdir", "readline", "quotemeta", "fc", "lock", NULL
+};
+static const char *const OTHER_BUILTINS[] = {
+  "my", "our", "local", "state", "sub", "do", "eval", "__PACKAGE__", NULL
+};
+static const char *const BLOCK_OPS[] = { "first", "any", "all", "none", "reduce", NULL };
+static const char *const ASSIGN_OPS[] = {
+  "=", "+=", "-=", "*=", "/=", ".=", "%=", "**=", "||=", "&&=", "//=",
+  "x=", "|=", "&=", "^=", "<<=", ">>=", NULL
+};
+static const char *const LIST_END_OPS[] = { ";", ")", "}", "]", ":", NULL };
+/* binop_after_word?: an operator right after a word ends the call. */
+static const char *const WORD_ENDING_OPS[] = {
+  "==", "!=", "<", ">", "<=", ">=", "<=>", "+", "*", "/", ".", "||", "&&", "//", "?",
+  "=~", "**", "|", "^", ">>", "<<", NULL
+};
+
+static mrb_bool
+builtin_word(mrb_value w)
+{
+  return str_in(w, LIST_OPS) || str_in(w, NAMED_UNARY) || str_in(w, OTHER_BUILTINS);
+}
 
 static mrb_value
 tok_at(ppism_lrama_state *p, mrb_int i)
@@ -479,6 +964,19 @@ tok_op(ppism_lrama_state *p, mrb_value tok, const char *op)
   return tok_type(p, tok, p->s_op) && str_is(tok_val(p, tok), op);
 }
 
+static mrb_bool
+tok_word(ppism_lrama_state *p, mrb_value tok, const char *w)
+{
+  return tok_type(p, tok, p->s_ident) && str_is(tok_val(p, tok), w);
+}
+
+/* The token k places after the one being classified. */
+static mrb_value
+ahead(ppism_lrama_state *p, mrb_int k)
+{
+  return tok_at(p, p->pos + k);
+}
+
 /* DescentParser#list_end?: the token cannot start a list operator's argument. */
 static mrb_bool
 list_end(ppism_lrama_state *p, mrb_value tok)
@@ -491,70 +989,376 @@ list_end(ppism_lrama_state *p, mrb_value tok)
   return FALSE;
 }
 
-/* What a word means depends on where it stands, as in the descent parser:
- * statement words only open a statement, the word operators (x, eq, ...)
- * only follow a value, and a plain word is a call whose argument style is
- * told by the next token. */
-static int
-classify_word(ppism_lrama_state *p, mrb_value w, mrb_value next)
+static mrb_bool
+binop_after_word(ppism_lrama_state *p)
 {
-  if (p->after_sub) return NAME;
+  mrb_value t = ahead(p, 0);
+  if (!tok_type(p, t, p->s_op)) return FALSE;
+  if (str_in(tok_val(p, t), WORD_ENDING_OPS)) return TRUE;
+  if (str_is(tok_val(p, t), "-")) {
+    mrb_value n = ahead(p, 1);
+    return !tok_type(p, n, p->s_num) && !tok_type(p, n, p->s_scalar);
+  }
+  return FALSE;
+}
+
+/* What parse_print takes as a filehandle word: STDERR and other all-caps. */
+static mrb_bool
+upper_word(mrb_value w)
+{
+  mrb_int i;
+  if (RSTRING_LEN(w) == 0) return FALSE;
+  for (i = 0; i < RSTRING_LEN(w); i++) {
+    char c = RSTRING_PTR(w)[i];
+    if (!((c >= 'A' && c <= 'Z') || c == '_')) return FALSE;
+  }
+  return TRUE;
+}
+
+static mrb_bool
+term_start(ppism_lrama_state *p, mrb_value tok)
+{
+  return tok_type(p, tok, p->s_num) || tok_type(p, tok, p->s_str) || tok_type(p, tok, p->s_dstr) ||
+         tok_type(p, tok, p->s_scalar) || tok_type(p, tok, p->s_array) ||
+         tok_type(p, tok, p->s_hash) || tok_type(p, tok, p->s_qw);
+}
+
+static int
+top(ppism_lrama_state *p)
+{
+  return p->depth > 0 ? p->brackets[p->depth - 1] : BK_NONE;
+}
+
+static void
+open_bracket(ppism_lrama_state *p, int kind)
+{
+  if (p->depth >= PPISM_LRAMA_MAX_DEPTH) {
+    p->error = TRUE;
+    p->error_tok = p->last_tok;
+    return;
+  }
+  p->brackets[p->depth++] = (unsigned char)kind;
+}
+
+static int
+close_bracket(ppism_lrama_state *p)
+{
+  return p->depth > 0 ? p->brackets[--p->depth] : BK_NONE;
+}
+
+static mrb_bool
+block_kind(int k)
+{
+  return k == BK_STMT || k == BK_DOSTMT || k == BK_EXPR || k == BK_BFN;
+}
+
+/* print's filehandle may stand right after print or print( */
+static mrb_bool
+after_print(ppism_lrama_state *p)
+{
+  return p->prev == PRINT || (p->prev == '(' && top(p) == BK_PRINTP);
+}
+
+static mrb_bool
+after_blockop(ppism_lrama_state *p)
+{
+  return p->prev == BLOCKOP || (p->prev == '(' && top(p) == BK_BOPP);
+}
+
+static mrb_bool
+after_sort(ppism_lrama_state *p)
+{
+  if (p->prev == BLOCKOP) return str_is(p->prev_val, "sort");
+  return p->prev == '(' && top(p) == BK_BOPP && str_is(p->prev2_val, "sort");
+}
+
+/* What a word means depends on where it stands, in the order the descent
+ * parser asks: what the token before makes of it, then the statement words,
+ * then the word operators (x, eq, ...) after a value, then parse_word. */
+static int
+classify_word(ppism_lrama_state *p, mrb_value w)
+{
+  mrb_value next = ahead(p, 0);
+
+  if (p->prev == SUBDEF) return NAME;
+  if (p->prev == PACKAGE) {
+    p->skip_version = TRUE;
+    return PKG_NAME;
+  }
+  if (p->prev == ARROW) return METHNAME;
+  if (p->prev == AMP || p->prev == REFAMP) return AMPNAME;
+  if (p->prev == ISA) return ISACLASS;
+  if (tok_op(p, next, "}")) {
+    if (p->prev == SUB_LBRACE || (p->prev == '-' && p->prev2 == SUB_LBRACE)) return BAREKEY;
+    if (p->prev == DEREF_LBRACE) return DEREF_NAME;
+  }
+  if ((p->prev == LAST || p->prev == NEXT || p->prev == REDO) &&
+      !str_in(w, MODIFIERS) && !str_in(w, LOW_OPS)) {
+    return LOOPLABEL;
+  }
+  if (after_print(p) && (str_is(w, "STDOUT") || str_is(w, "STDERR") || str_is(w, "STDIN") || upper_word(w)) &&
+      !tok_op(p, next, "(") && !tok_op(p, next, ",")) {
+    return FHWORD;
+  }
+  if (after_sort(p) && !tok_op(p, next, "(") && !builtin_word(w)) return SORTNAME;
+
   if (p->stmt_start) {
+    if (tok_op(p, next, ":") && !builtin_word(w)) return LABEL;
     if (str_is(w, "if")) return IF;
     if (str_is(w, "unless")) return UNLESS;
     if (str_is(w, "while")) return WHILE;
     if (str_is(w, "until")) return UNTIL;
     if (str_is(w, "for") || str_is(w, "foreach")) return FOR;
-    if (str_is(w, "sub")) return SUB;
+    if (str_is(w, "sub") && tok_type(p, next, p->s_ident)) return SUBDEF;
+    if (str_is(w, "package")) return PACKAGE;
+    if (str_is(w, "try") && tok_op(p, next, "{")) return TRY;
+    if (str_is(w, "do") && tok_op(p, next, "{")) return DO_STMT;
     if (str_is(w, "return")) return RETURN;
     if (str_is(w, "last")) return LAST;
     if (str_is(w, "next")) return NEXT;
-    if (p->after_rbrace && str_is(w, "elsif")) return ELSIF;
-    if (p->after_rbrace && str_is(w, "else")) return ELSE;
+    if (str_is(w, "redo")) return REDO;
   }
-  else {
-    if (str_is(w, "if")) return MOD_IF;
-    if (str_is(w, "unless")) return MOD_UNLESS;
-    if (str_is(w, "while")) return MOD_WHILE;
-    if (str_is(w, "until")) return MOD_UNTIL;
-    if (str_is(w, "for") || str_is(w, "foreach")) return MOD_FOR;
+  if (p->prev == '}') {
+    if (p->closed == BK_DOSTMT && str_is(w, "while")) return DOWHILE;
+    if (p->closed == BK_DOSTMT && str_is(w, "until")) return DOUNTIL;
+    if (str_is(w, "elsif")) return ELSIF;
+    if (str_is(w, "else")) return ELSE;
+    if (str_is(w, "catch")) return CATCH;
+    if (str_is(w, "finally")) return FINALLY;
   }
+  if (p->value_end) {
+    if (str_is(w, "eq") || str_is(w, "ne") || str_is(w, "cmp")) return EQOP;
+    if (str_is(w, "lt") || str_is(w, "gt") || str_is(w, "le") || str_is(w, "ge")) return RELOP;
+    if (str_is(w, "isa")) return ISA;
+    if (str_is(w, "x")) return MULOP;
+  }
+  if (tok_op(p, next, "=>")) return FATWORD;
+  if (str_is(w, "if")) return IF;
+  if (str_is(w, "unless")) return UNLESS;
+  if (str_is(w, "while")) return WHILE;
+  if (str_is(w, "until")) return UNTIL;
+  if (str_is(w, "for") || str_is(w, "foreach")) return FOR;
   if (str_is(w, "or")) return OR;
   if (str_is(w, "xor")) return XOR;
   if (str_is(w, "and")) return AND;
   if (str_is(w, "not")) return NOT;
   if (str_is(w, "my")) return MY;
-  if (p->value_end) {
-    if (str_is(w, "eq") || str_is(w, "ne") || str_is(w, "cmp")) return EQOP;
-    if (str_is(w, "lt") || str_is(w, "gt") || str_is(w, "le") || str_is(w, "ge")) return RELOP;
-    if (str_is(w, "x")) return MULOP;
+  if (str_is(w, "our")) return OUR;
+  if (str_is(w, "state")) return STATE;
+  if (str_is(w, "local")) return LOCAL;
+  if (str_is(w, "sub")) return ANONSUB;
+  if (str_is(w, "do") && tok_op(p, next, "{")) return DO;
+  if (str_is(w, "eval") && tok_op(p, next, "{")) return EVAL;
+  if (str_is(w, "map") || str_is(w, "grep") || str_is(w, "sort") ||
+      (str_in(w, BLOCK_OPS) && tok_op(p, next, "{"))) {
+    return tok_op(p, next, "(") ? BLOCKOP_P : BLOCKOP;
   }
+  if (str_is(w, "print") || str_is(w, "say") || str_is(w, "printf")) {
+    if (tok_op(p, next, "(")) return PRINT_P;
+    return list_end(p, next) ? PRINT0 : PRINT;
+  }
+  if (str_is(w, "__PACKAGE__")) return PKGNAME;
+  if (tok_op(p, next, "->") && !builtin_word(w)) return CLASSWORD;
   if (tok_op(p, next, "(")) return FUNC;
   if (str_in(w, NAMED_UNARY)) {
-    return (list_end(p, next) || tok_op(p, next, ",")) ? WORD0 : UNIOP;
+    if (list_end(p, next) || tok_op(p, next, ",") || tok_op(p, next, "=") || tok_op(p, next, "?") ||
+        binop_after_word(p)) {
+      return WORD0;
+    }
+    return UNIOP;
   }
-  return list_end(p, next) ? WORD0 : LISTOP;
+  return (list_end(p, next) || tok_op(p, next, "=") || binop_after_word(p)) ? WORD0 : LISTOP;
+}
+
+/* '{' is a block, an anonymous hash or a subscript by what stands before
+ * it, as the descent parser knows it from where it is. Pushes the kind. */
+static int
+classify_lbrace(ppism_lrama_state *p)
+{
+  int k;
+  if (p->prev == ARROW || p->prev == SCALAR ||
+      ((p->prev == ']' || p->prev == '}') &&
+       (p->closed == BK_SUBSCR || p->closed == BK_SUB || p->closed == BK_DEREF))) {
+    open_bracket(p, BK_SUB);
+    return SUB_LBRACE;
+  }
+  if (p->prev == ARRAY) {
+    open_bracket(p, BK_SLICE);
+    return SLICE_LBRACE;
+  }
+  if (p->prev == SIGIL_S || p->prev == SIGIL_A || p->prev == SIGIL_H || p->prev == SIGIL_N || p->prev == AMP) {
+    open_bracket(p, BK_DEREF);
+    return DEREF_LBRACE;
+  }
+  if (after_print(p)) {
+    open_bracket(p, BK_FH);
+    return FH_LBRACE;
+  }
+  if (after_blockop(p)) k = BK_BFN;
+  else if (p->prev == DO || p->prev == EVAL || p->prev == ANONSUB) k = BK_EXPR;
+  else if (p->prev == DO_STMT) k = BK_DOSTMT;
+  else if (p->prev == ELSE || p->prev == TRY || p->prev == FINALLY || p->prev == NAME || p->prev == PKG_NAME) {
+    k = BK_STMT;
+  }
+  else if (p->prev == ')') k = p->closed == BK_SIGANON ? BK_EXPR : BK_STMT;
+  else if (p->stmt_start) k = BK_STMT;
+  else {
+    open_bracket(p, BK_ANON);
+    return ANON_LBRACE;
+  }
+  open_bracket(p, k);
+  return '{';
 }
 
 static int
-classify_op(mrb_value v)
+classify_lparen(ppism_lrama_state *p)
+{
+  switch (p->prev) {
+  case MY: case OUR: case STATE: case LOCAL:
+    open_bracket(p, BK_DECL);
+    return DECL_LPAREN;
+  case NAME: case ANONSUB:
+    open_bracket(p, p->prev == ANONSUB ? BK_SIGANON : BK_SIGNAMED);
+    p->sig_state = SIG_PARAMS;
+    p->sig_depth = p->depth;
+    p->sig_after_var = FALSE;
+    return SIG_LPAREN;
+  case PRINT_P:
+    open_bracket(p, BK_PRINTP);
+    return '(';
+  case BLOCKOP_P:
+    open_bracket(p, BK_BOPP);
+    return '(';
+  case FUNC: case METHNAME: case ARROW: case AMPNAME:
+  case IF: case UNLESS: case WHILE: case UNTIL: case ELSIF: case FOR: case CATCH:
+    open_bracket(p, BK_PAREN);
+    return '(';
+  default:
+    open_bracket(p, p->value_end ? BK_PAREN : BK_GROUP);
+    return '(';
+  }
+}
+
+static int
+classify_op(ppism_lrama_state *p, mrb_value v)
 {
   if (str_in(v, ASSIGN_OPS)) return ASSIGN;
-  if (str_is(v, ",") || str_is(v, "=>")) return ',';
-  if (str_is(v, "||")) return OROR;
+  if (str_is(v, ",") || str_is(v, "=>")) {
+    /* After print's filehandle or sort's NAME the descent parser reads a
+     * list, and a list cannot start with a comma. */
+    if (p->prev == FHWORD || p->prev == SORTNAME || (p->prev == '}' && p->closed == BK_FH)) return BADTOK;
+    return ',';
+  }
+  if (str_is(v, "||") || str_is(v, "//")) return OROR;
   if (str_is(v, "&&")) return ANDAND;
+  if (str_is(v, "|") || str_is(v, "^")) return BITOR;
+  if (str_is(v, "&")) {
+    if (p->prev == REF) return REFAMP;
+    return p->value_end ? BITAND : AMP;
+  }
+  if (str_is(v, "%")) return p->value_end ? MULOP : SIGIL_H;
+  if (str_is(v, "$")) return SIGIL_S;
+  if (str_is(v, "@")) return SIGIL_A;
+  if (str_is(v, "$#")) return SIGIL_N;
   if (str_is(v, "==") || str_is(v, "!=") || str_is(v, "<=>")) return EQOP;
   if (str_is(v, "<") || str_is(v, ">") || str_is(v, "<=") || str_is(v, ">=")) return RELOP;
+  if (str_is(v, "<<") || str_is(v, ">>")) return SHIFTOP;
   if (str_is(v, ".")) return CONCAT;
-  if (str_is(v, "*") || str_is(v, "/") || str_is(v, "%")) return MULOP;
+  if (str_is(v, "*") || str_is(v, "/")) return MULOP;
   if (str_is(v, "**")) return POW;
   if (str_is(v, "++")) return INC;
   if (str_is(v, "--")) return DEC;
+  if (str_is(v, "=~") || str_is(v, "!~")) return BIND;
   if (str_is(v, "..")) return DOTDOT;
-  if (RSTRING_LEN(v) == 1 && strchr(";(){}[]?:+-!", RSTRING_PTR(v)[0])) {
+  if (str_is(v, "...")) return p->stmt_start ? YADA : DOTDOT;
+  if (str_is(v, "->")) return ARROW;
+  if (str_is(v, "@*") || str_is(v, "%*") || str_is(v, "$*")) return DEREF_STAR;
+  if (str_is(v, "\\")) return REF;
+  if (str_is(v, "{")) return classify_lbrace(p);
+  if (str_is(v, "(")) return classify_lparen(p);
+  if (str_is(v, "[")) {
+    mrb_bool subscript = p->prev == SCALAR || p->prev == ARROW ||
+      ((p->prev == ']' || p->prev == '}') &&
+       (p->closed == BK_SUBSCR || p->closed == BK_SUB || p->closed == BK_DEREF));
+    open_bracket(p, subscript ? BK_SUBSCR : BK_SQ);
+    return '[';
+  }
+  if (str_is(v, ")")) {
+    p->closed = close_bracket(p);
+    if (p->closed == BK_SIGANON || p->closed == BK_SIGNAMED) p->sig_state = SIG_NONE;
+    if (p->closed == BK_GROUP && tok_word(p, ahead(p, 0), "x")) return RPAREN_X;
+    return ')';
+  }
+  if (str_is(v, "]") || str_is(v, "}")) {
+    p->closed = close_bracket(p);
+    return (unsigned char)RSTRING_PTR(v)[0];
+  }
+  if (RSTRING_LEN(v) == 1 && strchr(";?:+-!~", RSTRING_PTR(v)[0])) {
     return (unsigned char)RSTRING_PTR(v)[0];
   }
   return BADTOK;
+}
+
+/* use/no only change pragmas, so the descent parser drops the statement;
+ * use parent/base becomes [:use_parent, names, line]. Returns USE_PARENT
+ * with the node, or 0 once the statement's tokens are skipped. */
+static int
+read_use(ppism_lrama_state *p, YYSTYPE *lval, int line)
+{
+  mrb_value names = mrb_nil_value();
+  mrb_value t = ahead(p, 0);
+  if (tok_word(p, t, "parent") || tok_word(p, t, "base")) {
+    names = ary(p);
+    p->pos++;
+  }
+  while (p->pos < p->len) {
+    mrb_int i;
+    t = tok_at(p, p->pos);
+    if (tok_type(p, t, p->s_eof)) break;
+    p->pos++;
+    if (tok_op(p, t, ";")) break;
+    if (mrb_nil_p(names)) continue;
+    if (tok_type(p, t, p->s_str) && !(RSTRING_LEN(tok_val(p, t)) > 0 && RSTRING_PTR(tok_val(p, t))[0] == '-')) {
+      push(p, names, tok_val(p, t));
+    }
+    else if (tok_type(p, t, p->s_qw)) {
+      mrb_value words = tok_val(p, t);
+      for (i = 0; i < RARRAY_LEN(words); i++) {
+        mrb_value w = mrb_ary_ref(p->mrb, words, i);
+        if (!(RSTRING_LEN(w) > 0 && RSTRING_PTR(w)[0] == '-')) push(p, names, w);
+      }
+    }
+  }
+  if (mrb_nil_p(names)) return 0;
+  lval->node = nd(p, line, "use_parent", 1, names);
+  return USE_PARENT;
+}
+
+/* Inside a signature's parentheses the descent parser takes the variables
+ * and the defaults after = or //=, and steps over everything else (a
+ * prototype such as ($$) or the commas). Returns the kind, or 0 to drop. */
+static int
+signature_token(ppism_lrama_state *p, mrb_value tok)
+{
+  if (p->sig_state == SIG_DEFAULT) {
+    if (tok_op(p, tok, ",")) {
+      p->sig_state = SIG_PARAMS;
+      p->sig_after_var = FALSE;
+      return 0;
+    }
+    return -1;
+  }
+  if (tok_op(p, tok, ")")) return -1;
+  if (tok_type(p, tok, p->s_scalar) || tok_type(p, tok, p->s_array) || tok_type(p, tok, p->s_hash)) {
+    p->sig_after_var = TRUE;
+    return SIGVAR;
+  }
+  if (p->sig_after_var && (tok_op(p, tok, "=") || tok_op(p, tok, "//="))) {
+    p->sig_state = SIG_DEFAULT;
+    return SIGDEF;
+  }
+  p->sig_after_var = FALSE;
+  return 0;
 }
 
 static int
@@ -576,39 +1380,60 @@ yylex(YYSTYPE *lval, YYLTYPE *lloc, ppism_lrama_state *p)
     if (tok_type(p, tok, p->s_eof)) return YYEOF;
     p->pos++;
 
-    /* use/no only change pragmas, so the descent parser drops the whole
-     * statement; drop its tokens here, before the grammar sees them. */
+    /* package NAME VERSION: the version is dropped. */
+    if (p->skip_version && (tok_type(p, tok, p->s_num) || tok_type(p, tok, p->s_str))) continue;
+    p->skip_version = FALSE;
+
     if (p->stmt_start && tok_type(p, tok, p->s_ident) && (str_is(val, "use") || str_is(val, "no"))) {
-      while (p->pos < p->len) {
-        mrb_value t = tok_at(p, p->pos);
-        if (tok_type(p, t, p->s_eof)) break;
-        p->pos++;
-        if (tok_op(p, t, ";")) break;
-      }
-      continue;
+      kind = read_use(p, lval, line);
+      if (kind == 0) continue;
+      p->prev2 = p->prev;
+      p->prev2_val = p->prev_val;
+      p->prev = kind;
+      p->prev_val = mrb_nil_value();
+      p->value_end = FALSE;
+      return kind;
+    }
+
+    kind = -1;
+    if (p->sig_state != SIG_NONE && p->depth == p->sig_depth) {
+      kind = signature_token(p, tok);
+      if (kind == 0) continue;
+      if (kind == SIGVAR) lval->node = tok;
     }
     break;
   }
 
-  if (tok_type(p, tok, p->s_num)) kind = NUM;
-  else if (tok_type(p, tok, p->s_str)) kind = STR;
-  else if (tok_type(p, tok, p->s_dstr)) {
-    kind = DSTR;
-    lval->node = mrb_ary_ref(p->mrb, p->dstr_nodes, idx);
+  if (kind != -1) {
+    /* SIGVAR or SIGDEF */
   }
-  else if (tok_type(p, tok, p->s_scalar)) kind = SCALAR;
+  else if (tok_type(p, tok, p->s_num)) kind = NUM;
+  else if (tok_type(p, tok, p->s_str)) kind = STR;
+  else if (tok_type(p, tok, p->s_dstr) || tok_type(p, tok, p->s_match) || tok_type(p, tok, p->s_qr) ||
+           tok_type(p, tok, p->s_subst) || tok_type(p, tok, p->s_trans) || tok_type(p, tok, p->s_readline)) {
+    kind = TERMNODE;
+    lval->node = mrb_ary_ref(p->mrb, p->leaf_nodes, idx);
+  }
+  else if (tok_type(p, tok, p->s_scalar)) {
+    kind = (after_print(p) && term_start(p, ahead(p, 0))) ? FHSCALAR : SCALAR;
+  }
   else if (tok_type(p, tok, p->s_array)) kind = ARRAY;
   else if (tok_type(p, tok, p->s_hash)) kind = HASH;
   else if (tok_type(p, tok, p->s_arylen)) kind = ARYLEN;
   else if (tok_type(p, tok, p->s_qw)) kind = QW;
-  else if (tok_type(p, tok, p->s_ident)) kind = classify_word(p, val, tok_at(p, p->pos));
-  else if (tok_type(p, tok, p->s_op)) kind = classify_op(val);
+  else if (tok_type(p, tok, p->s_ident)) kind = classify_word(p, val);
+  else if (tok_type(p, tok, p->s_op)) kind = classify_op(p, val);
   else kind = BADTOK;
 
   switch (kind) {
-  case NUM: case STR: case DSTR: case SCALAR: case ARRAY: case HASH: case ARYLEN: case QW:
-  case ')': case ']':
+  case NUM: case STR: case TERMNODE: case SCALAR: case ARRAY: case HASH: case ARYLEN: case QW:
+  case ')': case RPAREN_X: case ']':
+  case METHNAME: case AMPNAME: case PKGNAME: case DEREF_STAR: case ISACLASS:
     p->value_end = TRUE;
+    break;
+  case '}':
+    p->value_end = p->closed == BK_SUB || p->closed == BK_SLICE || p->closed == BK_DEREF ||
+                   p->closed == BK_ANON || p->closed == BK_EXPR;
     break;
   case INC: case DEC:
     /* a postfix ++ keeps the value before it a value; a prefix one is
@@ -617,9 +1442,17 @@ yylex(YYSTYPE *lval, YYLTYPE *lloc, ppism_lrama_state *p)
   default:
     p->value_end = FALSE;
   }
-  p->stmt_start = (kind == ';' || kind == '{' || kind == '}');
-  p->after_rbrace = (kind == '}');
-  p->after_sub = (kind == SUB);
+  switch (kind) {
+  case ';': p->stmt_start = p->depth == 0 || block_kind(top(p)); break;
+  case '{': p->stmt_start = TRUE; break;
+  case '}': p->stmt_start = p->closed == BK_STMT; break;
+  case ':': p->stmt_start = p->prev == LABEL; break;
+  default: p->stmt_start = FALSE;
+  }
+  p->prev2 = p->prev;
+  p->prev2_val = p->prev_val;
+  p->prev = kind;
+  p->prev_val = val;
   return kind;
 }
 
@@ -630,6 +1463,7 @@ yyerror(YYLTYPE *lloc, ppism_lrama_state *p, const char *msg)
 {
   (void)lloc;
   (void)msg;
+  if (p->error) return;
   p->error = TRUE;
   p->error_tok = p->last_tok;
 }
