@@ -1,18 +1,28 @@
 module Ppism
   # Hand-written recursive descent parser, in the style of prism.
   # One method per precedence level, from the loosest (parse_lowor) to the
-  # tightest (parse_primary), so the method list reads like perlop's table.
+  # tightest (parse_postfix), so the method list reads like perlop's table.
   class DescentParser
-    LIST_OPS = ["print", "say", "push", "unshift", "join", "printf", "die", "warn", "sprintf"]
-    NAMED_UNARY = ["shift", "pop", "scalar", "defined", "length", "lc", "uc", "int", "abs",
-                   "sqrt", "chr", "ord", "keys", "values", "exists", "delete", "reverse", "sort", "undef"]
+    LIST_OPS = ["print", "say", "push", "unshift", "join", "printf", "die", "warn", "sprintf",
+                "reverse", "sort", "map", "grep", "splice", "split", "return", "bless", "open",
+                "unlink", "wantarray", "sprintf", "pack", "unpack"]
+    NAMED_UNARY = ["shift", "pop", "scalar", "defined", "length", "lc", "uc", "lcfirst", "ucfirst",
+                   "int", "abs", "sqrt", "chr", "ord", "keys", "values", "each", "exists", "delete",
+                   "undef", "hex", "oct", "exp", "log", "sin", "cos", "rand", "srand", "chomp", "chop",
+                   "ref", "close", "exit", "chdir", "rmdir", "readline", "quotemeta", "fc", "lock"]
     STMT_MODIFIERS = ["if", "unless", "while", "until", "for", "foreach"]
     LOW_OPS = ["or", "and", "not", "xor"]
-    ASSIGN_OPS = ["=", "+=", "-=", "*=", "/=", ".=", "%=", "**=", "||=", "&&="]
+    ASSIGN_OPS = ["=", "+=", "-=", "*=", "/=", ".=", "%=", "**=", "||=", "&&=", "//=",
+                  "x=", "|=", "&=", "^=", "<<=", ">>="]
     EQUALITY_OPS = ["==", "!=", "<=>"]
     EQUALITY_WORDS = ["eq", "ne", "cmp"]
     RELATIONAL_OPS = ["<", ">", "<=", ">="]
-    RELATIONAL_WORDS = ["lt", "gt", "le", "ge"]
+    RELATIONAL_WORDS = ["lt", "gt", "le", "ge", "isa"]
+    FILEHANDLES = ["STDOUT", "STDERR", "STDIN"]
+    SUBSCRIPTS = [:elem, :helem, :index, :hindex]
+    DECLARATORS = ["my", "our", "local", "state"]
+    # Words that never name a class before `->` (shift->{x} is a call).
+    BUILTIN_WORDS = LIST_OPS + NAMED_UNARY + DECLARATORS + ["sub", "do", "eval", "__PACKAGE__"]
 
     def initialize(tokens)
       @toks = tokens
@@ -88,14 +98,30 @@ module Ppism
 
     def parse_statement
       t = peek
+      l = t[2]
       if t[0] == :ident
+        if op?(":", 1) && !BUILTIN_WORDS.include?(t[1])
+          advance
+          advance
+          return [:label, t[1], parse_statement, l]
+        end
         case t[1]
         when "if", "unless" then return parse_if
         when "while", "until" then return parse_while
         when "for", "foreach" then return parse_for
-        when "sub" then return parse_sub
+        when "sub" then return parse_sub if peek(1)[0] == :ident
         when "use", "no" then return skip_use
+        when "package" then return parse_package
+        when "try" then return parse_try if op?("{", 1)
+        when "do"
+          return parse_do_statement if op?("{", 1)
         end
+      elsif op?("{")
+        return [:bare_block, parse_block, l]
+      elsif op?("...")
+        advance
+        end_statement
+        return [:yada, l]
       end
       stmt = parse_modifiers(parse_simple_statement)
       end_statement
@@ -107,8 +133,12 @@ module Ppism
       if word?("return")
         advance
         return [:return, list_end? ? nil : parse_expr, l]
-      elsif word?("last") || word?("next")
-        return [advance[1].to_sym, l]
+      elsif word?("last") || word?("next") || word?("redo")
+        kw = advance[1].to_sym
+        if peek[0] == :ident && !STMT_MODIFIERS.include?(peek[1]) && !LOW_OPS.include?(peek[1])
+          return [kw, advance[1], l]
+        end
+        return [kw, l]
       end
       parse_expr
     end
@@ -128,6 +158,29 @@ module Ppism
                end
       end
       stmt
+    end
+
+    # do BLOCK while COND runs the block first: it is its own node.
+    def parse_do_statement
+      l = line
+      advance
+      block = parse_block
+      if word?("while") || word?("until")
+        negate = advance[1] == "until"
+        cond = parse_expr
+        cond = [:not, cond, l] if negate
+        end_statement
+        return [:do_while, block, cond, l]
+      end
+      stmt = parse_modifiers(continue_expr([:do_block, block, l]))
+      end_statement
+      stmt
+    end
+
+    # An expression statement that began with a term already parsed.
+    def continue_expr(term)
+      return term if op?(";") || op?("}") || peek[0] == :eof || (peek[0] == :ident && STMT_MODIFIERS.include?(peek[1]))
+      error("unexpected #{describe(peek)}")
     end
 
     def parse_block
@@ -166,7 +219,7 @@ module Ppism
     def parse_while
       l = line
       negate = advance[1] == "until"
-      cond = parse_cond
+      cond = op?("(") && op?(")", 1) ? (advance; advance; [:num, 1, l]) : parse_cond
       cond = [:not, cond, l] if negate
       [:while, cond, parse_block, l]
     end
@@ -174,9 +227,9 @@ module Ppism
     def parse_for
       l = line
       advance
-      if word?("my")
+      if word?("my") || word?("our") || word?("state")
         advance
-        var = [:my, [parse_my_var], l]
+        var = op?("(") ? parse_decl(:mylist) : [:my, [parse_my_var], l]
         return [:foreach, var, parse_foreach_list, parse_block, l]
       elsif peek[0] == :scalar
         t = advance
@@ -214,11 +267,95 @@ module Ppism
       advance
       t = advance
       error("expected a sub name but found #{describe(t)}") unless t[0] == :ident
-      [:sub, t[1], parse_block, l]
+      if accept_op(";")
+        return nil
+      end
+      [:sub, t[1], parse_sub_body(l), l]
+    end
+
+    # sub (...) { }: a signature becomes the statements that unpack @_, so
+    # the tree needs no node of its own; a prototype like ($$) is dropped.
+    def parse_sub_body(l)
+      pre = []
+      if op?("(")
+        advance
+        params = []
+        defaults = []
+        until accept_op(")")
+          t = advance
+          case t[0]
+          when :scalar, :array, :hash
+            v = t[0] == :scalar ? [:sv, t[1], l] : (t[0] == :array ? [:av, t[1], l] : [:hv, t[1], l])
+            params << v
+            if accept_op("=") || accept_op("//=")
+              defaults << [params.size, v, parse_assign]
+            end
+          end
+          accept_op(",")
+        end
+        unless params.empty?
+          pre << [:assign, "=", [:mylist, params, l], [:av, "_", l], l]
+          defaults.each do |count, v, value|
+            cond = [:binop, "<", [:av, "_", l], [:num, count, l], l]
+            pre << [:if, [[cond, [:block, [[:assign, "=", v, value, l]], l]]], nil, l]
+          end
+        end
+      end
+      block = parse_block
+      [:block, pre + block[1], block[2]]
+    end
+
+    def parse_package
+      l = line
+      advance
+      t = advance
+      error("expected a package name but found #{describe(t)}") unless t[0] == :ident
+      if op?("{")
+        return [:package_block, t[1], parse_block, l]
+      end
+      advance while peek[0] == :num || peek[0] == :str
+      end_statement
+      [:package, t[1], l]
+    end
+
+    def parse_try
+      l = line
+      advance
+      body = parse_block
+      error("expected 'catch' but found #{describe(peek)}") unless word?("catch")
+      advance
+      expect_op("(")
+      t = advance
+      error("expected a variable after catch") unless t[0] == :scalar
+      expect_op(")")
+      handler = parse_block
+      if word?("finally")
+        advance
+        fin = parse_block
+        return [:try, body, [:sv, t[1], t[2]], handler, fin, l]
+      end
+      [:try, body, [:sv, t[1], t[2]], handler, l]
     end
 
     # use strict / use warnings / use feature ... change nothing in the subset.
+    # use parent / use base set @ISA: [:use_parent, [names], l].
     def skip_use
+      l = line
+      advance
+      if word?("parent") || word?("base")
+        advance
+        names = []
+        until op?(";") || peek[0] == :eof
+          t = advance
+          if t[0] == :str && !t[1].start_with?("-")
+            names << t[1]
+          elsif t[0] == :qw
+            t[1].each { |w| names << w unless w.start_with?("-") }
+          end
+        end
+        accept_op(";")
+        return [:use_parent, names, l]
+      end
       advance until op?(";") || peek[0] == :eof
       accept_op(";")
       nil
@@ -281,7 +418,7 @@ module Ppism
     def list_end?
       t = peek
       return true if t[0] == :eof
-      return true if t[0] == :op && (t[1] == ";" || t[1] == ")" || t[1] == "}" || t[1] == "]")
+      return true if t[0] == :op && (t[1] == ";" || t[1] == ")" || t[1] == "}" || t[1] == "]" || t[1] == ":")
       t[0] == :ident && (STMT_MODIFIERS.include?(t[1]) || LOW_OPS.include?(t[1]))
     end
 
@@ -308,26 +445,46 @@ module Ppism
     def parse_range
       l = line
       left = parse_oror
-      return left unless accept_op("..")
+      return left unless accept_op("..") || accept_op("...")
       [:range, left, parse_oror, l]
     end
 
     def parse_oror
       left = parse_andand
-      while op?("||")
+      while op?("||") || op?("//")
         l = line
-        advance
-        left = [:or, left, parse_andand, l]
+        o = advance[1]
+        left = [o == "||" ? :or : :or_d, left, parse_andand, l]
       end
       left
     end
 
     def parse_andand
-      left = parse_equality
+      left = parse_bitor
       while op?("&&")
         l = line
         advance
-        left = [:and, left, parse_equality, l]
+        left = [:and, left, parse_bitor, l]
+      end
+      left
+    end
+
+    def parse_bitor
+      left = parse_bitand
+      while (o = binop_here(["|", "^"], []))
+        l = line
+        advance
+        left = [:binop, o, left, parse_bitand, l]
+      end
+      left
+    end
+
+    def parse_bitand
+      left = parse_equality
+      while (o = binop_here(["&"], []))
+        l = line
+        advance
+        left = [:binop, o, left, parse_equality, l]
       end
       left
     end
@@ -343,8 +500,19 @@ module Ppism
     end
 
     def parse_relational
-      left = parse_additive
+      left = parse_shift
       while (o = binop_here(RELATIONAL_OPS, RELATIONAL_WORDS))
+        l = line
+        advance
+        right = o == "isa" && peek[0] == :ident ? [:str, advance[1], l] : parse_shift
+        left = [:binop, o, left, right, l]
+      end
+      left
+    end
+
+    def parse_shift
+      left = parse_additive
+      while (o = binop_here(["<<", ">>"], []))
         l = line
         advance
         left = [:binop, o, left, parse_additive, l]
@@ -372,10 +540,14 @@ module Ppism
       left
     end
 
-    # =~ and !~ come with regexes in stage 2; the level is kept so the
-    # method list still mirrors perlop.
     def parse_binding
-      parse_unary
+      left = parse_unary
+      while op?("=~") || op?("!~")
+        l = line
+        o = advance[1]
+        left = [:bind, o, left, parse_unary, l]
+      end
+      left
     end
 
     def parse_unary
@@ -386,6 +558,14 @@ module Ppism
         return [:unop, "-", parse_unary, l]
       elsif accept_op("+")
         return parse_unary
+      elsif accept_op("~")
+        return [:unop, "~", parse_unary, l]
+      elsif accept_op("\\")
+        if accept_op("&")
+          t = advance
+          return [:ref, [:funcref, t[1], l], l]
+        end
+        return [:ref, parse_unary, l]
       end
       parse_pow
     end
@@ -403,7 +583,7 @@ module Ppism
         o = advance[1]
         return [:unop, o, parse_incdec, l]
       end
-      term = parse_primary
+      term = parse_postfix
       if op?("++") || op?("--")
         return [:postfix, advance[1], term, l]
       end
@@ -417,7 +597,69 @@ module Ppism
       nil
     end
 
-    # ---- terms ---------------------------------------------------------
+    # ---- terms and their subscripts -------------------------------------
+
+    # Arrows chain subscripts, calls and methods onto a term; between two
+    # subscripts the arrow may be left out ($r->[0][1], $m[1][0]).
+    def parse_postfix
+      term = parse_primary
+      loop do
+        l = line
+        if op?("->")
+          advance
+          if accept_op("[")
+            term = [:index, term, close_subscript("]"), l]
+          elsif op?("{")
+            term = [:hindex, term, parse_hash_key, l]
+          elsif accept_op("(")
+            term = [:call_ref, term, call_args_until_paren, l]
+          elsif op?("@*") || op?("%*") || op?("$*")
+            term = [:deref, advance[1][0], term, l]
+          elsif peek[0] == :ident
+            name = advance[1]
+            args = accept_op("(") ? call_args_until_paren : []
+            term = [:method, term, name, args, l]
+          else
+            error("unexpected #{describe(peek)} after '->'")
+          end
+        elsif SUBSCRIPTS.include?(term[0]) && accept_op("[")
+          term = [:index, term, close_subscript("]"), l]
+        elsif SUBSCRIPTS.include?(term[0]) && op?("{")
+          term = [:hindex, term, parse_hash_key, l]
+        else
+          return term
+        end
+      end
+    end
+
+    def close_subscript(close)
+      e = parse_expr
+      expect_op(close)
+      e
+    end
+
+    # {word} and {-word} are strings; anything else is an expression.
+    def parse_hash_key
+      l = line
+      expect_op("{")
+      if peek[0] == :ident && op?("}", 1)
+        key = [:str, advance[1], l]
+      elsif op?("-") && peek(1)[0] == :ident && op?("}", 2)
+        advance
+        key = [:str, "-" + advance[1], l]
+      else
+        key = parse_expr
+      end
+      expect_op("}")
+      key
+    end
+
+    def call_args_until_paren
+      return [] if accept_op(")")
+      args = list_items(parse_expr)
+      expect_op(")")
+      args
+    end
 
     def parse_primary
       t = peek
@@ -436,54 +678,158 @@ module Ppism
         advance
         if op?("[")
           advance
-          index = parse_expr
-          expect_op("]")
-          [:elem, t[1], index, l]
+          [:elem, t[1], close_subscript("]"), l]
+        elsif op?("{")
+          [:helem, t[1], parse_hash_key, l]
         else
           [:sv, t[1], l]
         end
       when :array
         advance
-        [:av, t[1], l]
+        if accept_op("[")
+          [:slice, t[1], as_index_list(close_subscript("]"), l), l]
+        elsif op?("{")
+          advance
+          [:hslice, t[1], as_index_list(close_subscript("}"), l), l]
+        else
+          [:av, t[1], l]
+        end
+      when :hash
+        advance
+        [:hv, t[1], l]
       when :arylen
         advance
         [:arylen, t[1], l]
       when :qw
         advance
         [:list, t[1].map { |w| [:str, w, l] }, l]
+      when :match
+        advance
+        [:match, Interpolation.parse(t[1][0], l, regex: true), t[1][1], l]
+      when :qr
+        advance
+        [:qr, Interpolation.parse(t[1][0], l, regex: true), t[1][1], l]
+      when :subst
+        advance
+        pat, repl, flags = t[1]
+        repl_node = flags.include?("e") ? [:code, Interpolation.parse_code(repl, l), l] : Interpolation.parse(repl, l)
+        [:subst, Interpolation.parse(pat, l, regex: true), repl_node, flags, l]
+      when :trans
+        advance
+        [:trans, t[1][0], t[1][1], t[1][2], l]
+      when :readline
+        advance
+        name = t[1]
+        name.start_with?("$") ? [:readline, [:sv, name[1..-1], l], l] : [:readline, name, l]
       when :ident
         parse_word
       when :op
-        if t[1] == "("
-          parse_paren
-        else
-          error("unexpected #{describe(t)}")
-        end
+        parse_op_term(t, l)
       else
         error("unexpected #{describe(t)}")
       end
     end
 
+    def as_index_list(e, l)
+      e[0] == :list ? e : [:list, [e], l]
+    end
+
+    def parse_op_term(t, l)
+      case t[1]
+      when "(" then parse_paren
+      when "[" then
+        advance
+        return [:anon_array, [], l] if accept_op("]")
+        [:anon_array, list_items(close_subscript("]")), l]
+      when "{"
+        advance
+        return [:anon_hash, [], l] if accept_op("}")
+        [:anon_hash, list_items(close_subscript("}")), l]
+      when "$", "@", "%", "$#"
+        advance
+        inner = deref_target(l)
+        if t[1] == "$" && inner[0] == :ident_name
+          return [:sv, inner[1], l]
+        end
+        node = [:deref, t[1], inner, l]
+        if t[1] == "$" && accept_op("[")
+          return [:index, inner, close_subscript("]"), l]
+        elsif t[1] == "$" && op?("{")
+          return [:hindex, inner, parse_hash_key, l]
+        end
+        node
+      when "&"
+        advance
+        if peek[0] == :ident
+          name = advance[1]
+          return [:call, name, accept_op("(") ? call_args_until_paren : [], l]
+        end
+        target = deref_target(l)
+        [:call_ref, target, accept_op("(") ? call_args_until_paren : [], l]
+      else
+        error("unexpected #{describe(t)}")
+      end
+    end
+
+    # After a deref sigil: $name, ${ expr } or ${name}.
+    def deref_target(l)
+      if peek[0] == :scalar
+        t = advance
+        return [:sv, t[1], t[2]]
+      end
+      expect_op("{")
+      if peek[0] == :ident && op?("}", 1)
+        name = advance[1]
+        advance
+        return [:ident_name, name]
+      end
+      e = parse_expr
+      expect_op("}")
+      e
+    end
+
     # A parenthesized expression is a list only when it is one in Perl's eyes:
-    # it is empty, has a comma, or is a range. Otherwise the parens just group.
+    # it is empty, has a comma, is a range, or is repeated with x. Otherwise
+    # the parens just group. (LIST)[...] is a list slice.
     def parse_paren
       l = line
       expect_op("(")
       if accept_op(")")
-        return [:list, [], l]
+        inner = [:list, [], l]
+      else
+        inner = parse_expr
+        expect_op(")")
       end
-      inner = parse_expr
-      expect_op(")")
+      if accept_op("[")
+        return [:lslice, as_index_list(inner, l), as_index_list(close_subscript("]"), l), l]
+      end
       return inner if inner[0] == :list
-      return [:list, [inner], l] if inner[0] == :range
+      return [:list, [inner], l] if inner[0] == :range || word?("x")
       inner
     end
 
     def parse_word
-      t = advance
+      t = peek
       name = t[1]
       l = t[2]
-      return parse_my(l) if name == "my"
+      if op?("=>", 1)
+        advance
+        return [:str, name, l]
+      end
+      advance
+      return parse_decl(name.to_sym) if DECLARATORS.include?(name)
+      case name
+      when "sub" then return [:anon_sub, parse_sub_body(l), l]
+      when "do" then return [:do_block, parse_block, l] if op?("{")
+      when "eval" then return [:eval_block, parse_block, l] if op?("{")
+      when "map", "grep", "sort" then return parse_block_list_op(name, l)
+      when "first", "any", "all", "none", "reduce" then return parse_block_list_op(name, l) if op?("{")
+      when "print", "say", "printf" then return parse_print(name, l)
+      when "__PACKAGE__" then return [:package_name, l]
+      end
+      if op?("->") && !BUILTIN_WORDS.include?(name)
+        return [:str, name, l]
+      end
       if op?("(")
         advance
         args = op?(")") ? [] : list_items(parse_expr)
@@ -491,27 +837,107 @@ module Ppism
         return [:call, name, args, l]
       end
       if NAMED_UNARY.include?(name)
-        return [:call, name, [], l] if list_end? || op?(",")
-        return [:call, name, [parse_additive], l]
+        return [:call, name, [], l] if list_end? || op?(",") || op?("=") || op?("?") || binop_after_word?
+        return [:call, name, [parse_shift], l]
       end
-      return [:call, name, [], l] if list_end?
+      return [:call, name, [], l] if list_end? || op?("=") || binop_after_word?
       [:call, name, list_items(parse_comma), l]
+    end
+
+    # `shift + 1`, `time > 5`: an operator right after the word ends the call.
+    def binop_after_word?
+      t = peek
+      return false unless t[0] == :op
+      ["==", "!=", "<", ">", "<=", ">=", "<=>", "+", "*", "/", ".", "||", "&&", "//", "?", "=~", "x", "**", "|", "^", ">>", "<<"].include?(t[1]) ||
+        (t[1] == "-" && peek(1)[0] != :num && peek(1)[0] != :scalar)
     end
 
     def list_items(expr)
       expr[0] == :list ? expr[1] : [expr]
     end
 
-    # my ($x) and my $x differ in Perl: the first assigns a list, the second a
-    # scalar (my $n = @a counts). The tree keeps them apart.
-    def parse_my(l)
-      return [:my, [parse_my_var], l] unless accept_op("(")
-      vars = []
-      until accept_op(")")
-        vars << parse_my_var
+    # map/grep/sort BLOCK LIST, map/grep EXPR, LIST, sort SUBNAME LIST.
+    # The function is always the first argument: [:block_fn, block, l] or
+    # [:funcref, name, l].
+    def parse_block_list_op(name, l)
+      paren = accept_op("(")
+      fn = nil
+      if op?("{")
+        bl = line
+        fn = [:block_fn, parse_block, bl]
         accept_op(",")
+      elsif name == "sort" && peek[0] == :ident && !op?("(", 1) && !BUILTIN_WORDS.include?(peek[1])
+        fn = [:funcref, advance[1], l]
       end
-      [:mylist, vars, l]
+      rest = if paren
+               op?(")") ? [] : list_items(parse_expr)
+             else
+               list_end? ? [] : list_items(parse_comma)
+             end
+      expect_op(")") if paren
+      if fn.nil? && name != "sort"
+        first = rest.shift
+        fn = [:block_fn, [:block, [first], first[-1]], first[-1]]
+      end
+      [:call, name, fn ? [fn] + rest : rest, l]
+    end
+
+    # print STDERR LIST, print $fh LIST, print {$fh} LIST: the handle is
+    # the first argument as [:fh, name_or_expr, l].
+    def parse_print(name, l)
+      paren = accept_op("(")
+      fh = nil
+      t = peek
+      if t[0] == :ident && (FILEHANDLES.include?(t[1]) || upper_word?(t[1])) && !op?("(", 1) && !op?(",", 1)
+        advance
+        fh = [:fh, t[1], l]
+      elsif op?("{")
+        advance
+        fh = [:fh, parse_expr, l]
+        expect_op("}")
+      elsif t[0] == :scalar && term_start?(peek(1))
+        advance
+        fh = [:fh, [:sv, t[1], t[2]], l]
+      end
+      args = if paren
+               op?(")") ? [] : list_items(parse_expr)
+             else
+               list_end? ? [] : list_items(parse_comma)
+             end
+      expect_op(")") if paren
+      [:call, name, fh ? [fh] + args : args, l]
+    end
+
+    def upper_word?(w)
+      return false if w.empty?
+      w.each_char { |c| return false unless (c >= "A" && c <= "Z") || c == "_" }
+      true
+    end
+
+    def term_start?(t)
+      [:num, :str, :dstr, :scalar, :array, :hash, :qw].include?(t[0])
+    end
+
+    # my / our / local / state, with or without parentheses. `my (...)`
+    # assigns a list and `my $x` a scalar (my $n = @a counts), so the tree
+    # keeps them apart as :mylist and :my; the others keep their keyword.
+    def parse_decl(kind)
+      l = line
+      if kind == :local
+        return [:local, [parse_postfix], l] unless op?("(")
+      end
+      list = op?("(")
+      vars = []
+      if accept_op("(")
+        until accept_op(")")
+          vars << (kind == :local ? parse_postfix : parse_my_var)
+          accept_op(",")
+        end
+      else
+        vars << parse_my_var
+      end
+      return [list ? :mylist : :my, vars, l] if kind == :my || kind == :mylist
+      [kind, vars, l]
     end
 
     def parse_my_var

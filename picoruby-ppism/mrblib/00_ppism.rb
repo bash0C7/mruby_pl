@@ -49,8 +49,17 @@ module Ppism
   # methods on Ppism or on Object.
   def self.run(src, parser: :descent)
     code = to_ruby(src, parser: parser)
+    execute(code)
+  end
+
+  # exit unwinds to here; die that nobody catches goes to STDERR, and the
+  # program ends there like perl's.
+  def self.execute(code)
+    Runtime.reset
     top = Object.new.instance_eval { binding }
     eval(code, top)
+  rescue Runtime::Exit
+    nil
   end
 
   # The REPL front: shows the Ruby that the Perl became, then runs it.
@@ -67,7 +76,9 @@ module Ppism
     puts code
     puts "# Output"
     begin
-      eval(code, Object.new.instance_eval { binding })
+      execute(code)
+    rescue Runtime::Die => e
+      print Runtime.str(e.value)
     rescue => e
       puts "#{e.class}: #{e.message}"
     end

@@ -37,5 +37,5 @@ if failures.empty?
   puts "lrama: ok"
 else
   puts failures
-  exit 1
+  raise "lrama failed"
 end

@@ -44,12 +44,16 @@ module Ppism
       v.is_a?(Array) ? v : [v]
     end
 
+    # A reference in numeric context is its address: two references to the
+    # same thing are ==.
     def self.num(v)
       case v
       when Integer, Float then v
       when nil, false then 0
       when true then 1
       when String then parse_number(v)
+      when Ref then v.target.object_id
+      when ScalarRef, Proc then v.object_id
       else 0
       end
     end
@@ -98,8 +102,16 @@ module Ppism
       when Float then float_str(v)
       when true then "1"
       when false then ""
+      when Ref, ScalarRef then ref_str(v)
+      when Proc then format("CODE(0x%x)", v.object_id)
+      when Qr then v.to_s
       else v.to_s
       end
+    end
+
+    def self.ref_str(v)
+      addr = format("(0x%x)", num(v))
+      v.blessed ? "#{v.blessed}=#{v.kind}#{addr}" : "#{v.kind}#{addr}"
     end
 
     def self.float_str(f)
@@ -111,7 +123,7 @@ module Ppism
     # "@a" in a string joins with a space ($" in Perl).
     def self.interp_array(ary)
       return "" if ary.nil?
-      ary.map { |v| str(v) }.join(" ")
+      ary.map { |v| str(v) }.join($ppism_listsep.nil? ? " " : str($ppism_listsep))
     end
 
     def self.truthy?(v)
@@ -184,12 +196,12 @@ module Ppism
     def self.str_cmp(a, b) = str(a) <=> str(b)
 
     def self.print(*items)
-      Kernel.print(items.map { |v| str(v) }.join)
+      Kernel.print(out_text(items))
       1
     end
 
     def self.say(*items)
-      Kernel.print(items.map { |v| str(v) }.join + "\n")
+      Kernel.print(out_text(items + ["\n"]))
       1
     end
 

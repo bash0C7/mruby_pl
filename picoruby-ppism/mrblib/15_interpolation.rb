@@ -1,63 +1,188 @@
 module Ppism
-  # Turns the raw body of a double-quoted string into a node. Every parser
-  # strategy calls this for a :dstr token, so interpolation is written once.
+  # Turns the raw body of a double-quoted string (or a pattern) into a node.
+  # Every parser strategy calls this for :dstr, :match, :subst and :qr
+  # tokens, so interpolation is written once.
   module Interpolation
-    ESCAPES = { "n" => "\n", "t" => "\t", "r" => "\r", "0" => "\0", "e" => "\e", "a" => "\a" }
+    ESCAPES = { "n" => "\n", "t" => "\t", "r" => "\r", "0" => "\0", "e" => "\e", "a" => "\a", "f" => "\f" }
+    CASE_FNS = { "U" => "uc", "L" => "lc", "Q" => "quotemeta" }
+    # Punctuation variables that interpolate ("$1" is handled apart).
+    SPECIAL = "&`'"
 
-    def self.parse(raw, line)
-      parts = []
-      buf = ""
+    # regex: true keeps backslash escapes as written (the pattern engine reads
+    # them) and leaves a `$` that ends the pattern or a group as an anchor.
+    def self.parse(raw, line, regex: false)
+      st = { frames: [[nil, []]], buf: "", pending: nil, line: line }
       i = 0
       while i < raw.size
         c = raw[i]
         if c == "\\" && i + 1 < raw.size
-          e = raw[i + 1]
-          buf += (ESCAPES[e] || e)
-          i += 2
+          i = escape(raw, i, st, regex)
         elsif c == "$" && raw[i + 1] == "#" && name_start?(raw[i + 2])
-          parts << [:str, buf, line] unless buf.empty?
-          buf = ""
           name, i = read_name(raw, i + 2)
-          parts << [:arylen, name, line]
-        elsif c == "$" && (name_start?(raw[i + 1]) || raw[i + 1] == "{")
-          parts << [:str, buf, line] unless buf.empty?
-          buf = ""
-          node, i = scalar_part(raw, i + 1, line)
-          parts << node
+          add(st, [:arylen, name, line])
+        elsif c == "$" && (name_start?(raw[i + 1]) || raw[i + 1] == "{" || raw[i + 1] == ":")
+          node, i = scalar_part(raw, i, line)
+          add(st, node)
+        elsif c == "$" && digit?(raw[i + 1])
+          j = i + 1
+          j += 1 while digit?(raw[j])
+          add(st, [:sv, raw[(i + 1)...j], line])
+          i = j
+        elsif c == "$" && raw[i + 1] && SPECIAL.include?(raw[i + 1]) && !regex
+          add(st, [:sv, raw[i + 1], line])
+          i += 2
+        elsif c == "@" && raw[i + 1] == "{"
+          close = matching(raw, i + 1)
+          add(st, parse_code(raw[i..close], line))
+          i = close + 1
         elsif c == "@" && name_start?(raw[i + 1])
-          parts << [:str, buf, line] unless buf.empty?
-          buf = ""
-          name, i = read_name(raw, i + 1)
-          parts << [:av, name, line]
+          start = i
+          name, j = read_name(raw, i + 1)
+          if (raw[j] == "[" || raw[j] == "{") && matching(raw, j, false)
+            close = matching(raw, j)
+            add(st, parse_code(raw[start..close], line))
+            i = close + 1
+          else
+            add(st, [:av, name, line])
+            i = j
+          end
         else
-          buf += c
+          if st[:pending]
+            c = st[:pending] == "ucfirst" ? c.upcase : c.downcase
+            st[:pending] = nil
+          end
+          st[:buf] += c
           i += 1
         end
       end
-      parts << [:str, buf, line] unless buf.empty?
+      flush(st)
+      close_frame(st) while st[:frames].size > 1
+      parts = st[:frames][0][1]
       return [:str, "", line] if parts.empty?
       return parts[0] if parts.size == 1 && parts[0][0] == :str
       [:interp, parts, line]
     end
 
-    def self.scalar_part(raw, i, line)
-      if raw[i] == "{"
+    # Returns the index after the escape.
+    def self.escape(raw, i, st, regex)
+      e = raw[i + 1]
+      if regex
+        st[:buf] += "\\" + e
+      elsif CASE_FNS[e]
+        flush(st)
+        st[:frames] << [CASE_FNS[e], []]
+      elsif e == "E"
+        flush(st)
+        close_frame(st) if st[:frames].size > 1
+      elsif e == "u" || e == "l"
+        flush(st)
+        st[:pending] = e == "u" ? "ucfirst" : "lcfirst"
+      elsif e == "x" && raw[i + 2] == "{"
         close = raw.index("}", i)
-        raise ParseError.new("unterminated ${ in string", line) unless close
-        return [[:sv, raw[(i + 1)...close], line], close + 1]
-      end
-      name, i = read_name(raw, i)
-      if raw[i] == "["
-        close = raw.index("]", i)
-        if close
-          index = parse_subscript(raw[(i + 1)...close], line)
-          return [[:elem, name, index, line], close + 1]
+        st[:buf] += raw[(i + 3)...close].to_i(16).chr
+        return close + 1
+      elsif e == "x"
+        j = i + 2
+        j += 1 while j < i + 4 && hex_digit?(raw[j])
+        st[:buf] += raw[(i + 2)...j].to_i(16).chr
+        return j
+      else
+        ch = ESCAPES[e] || e
+        if st[:pending]
+          ch = st[:pending] == "ucfirst" ? ch.upcase : ch.downcase
+          st[:pending] = nil
         end
+        st[:buf] += ch
       end
-      [[:sv, name, line], i]
+      i + 2
     end
 
-    def self.parse_subscript(src, line)
+    def self.flush(st)
+      return if st[:buf].empty?
+      st[:frames][-1][1] << [:str, st[:buf], st[:line]]
+      st[:buf] = ""
+    end
+
+    def self.add(st, node)
+      flush(st)
+      if st[:pending]
+        node = [:call, st[:pending], [node], st[:line]]
+        st[:pending] = nil
+      end
+      st[:frames][-1][1] << node
+    end
+
+    # \U ... \E becomes uc(...) around the parts in between.
+    def self.close_frame(st)
+      fn, parts = st[:frames].pop
+      line = st[:line]
+      inner = if parts.empty?
+                [:str, "", line]
+              elsif parts.size == 1
+                parts[0]
+              else
+                [:interp, parts, line]
+              end
+      st[:frames][-1][1] << [:call, fn, [inner], line]
+    end
+
+    # $x, ${x}, $x[...], $x{...} and arrow chains like $r->[0]{k}.
+    def self.scalar_part(raw, i, line)
+      if raw[i + 1] == "{"
+        close = matching(raw, i + 1, true, line)
+        inner = raw[(i + 2)...close]
+        return [[:sv, inner, line], close + 1] if name_only?(inner)
+        return [parse_code(raw[i..close], line), close + 1]
+      end
+      start = i
+      name, j = read_name(raw, i + 1)
+      chained = false
+      loop do
+        if (raw[j] == "[" || raw[j] == "{") && matching(raw, j, false)
+          j = matching(raw, j) + 1
+          chained = true
+        elsif raw[j] == "-" && raw[j + 1] == ">" && (raw[j + 2] == "[" || raw[j + 2] == "{") && matching(raw, j + 2, false)
+          j = matching(raw, j + 2) + 1
+          chained = true
+        else
+          break
+        end
+      end
+      return [[:sv, name, line], j] unless chained
+      [parse_code(raw[start...j], line), j]
+    end
+
+    def self.name_only?(s)
+      return false if s.empty? || !name_start?(s[0])
+      s.each_char { |ch| return false unless name_char?(ch) }
+      true
+    end
+
+    def self.matching(raw, open_at, must = true, line = 0)
+      open = raw[open_at]
+      close = { "[" => "]", "{" => "}", "(" => ")" }[open]
+      depth = 0
+      k = open_at
+      while k < raw.size
+        if raw[k] == "\\"
+          k += 2
+          next
+        end
+        depth += 1 if raw[k] == open
+        if raw[k] == close
+          depth -= 1
+          return k if depth == 0
+        end
+        k += 1
+      end
+      opener = open_at > 0 && raw[open_at - 1] == "$" ? "$" + open : open
+      raise ParseError.new("unterminated #{opener} in string", line) if must
+      nil
+    end
+
+    # Perl code inside a string or a s///e replacement, parsed as one
+    # expression with the hand-written parser.
+    def self.parse_code(src, line)
       tokens = Lexer.new(src + ";").tokens.map { |t| [t[0], t[1], line] }
       tree = DescentParser.new(tokens).parse
       tree[1][0]
@@ -65,7 +190,14 @@ module Ppism
 
     def self.read_name(raw, i)
       start = i
-      i += 1 while i < raw.size && name_char?(raw[i])
+      loop do
+        i += 1 while i < raw.size && name_char?(raw[i])
+        if raw[i] == ":" && raw[i + 1] == ":" && name_start?(raw[i + 2])
+          i += 2
+        else
+          break
+        end
+      end
       [raw[start...i], i]
     end
 
@@ -74,7 +206,15 @@ module Ppism
     end
 
     def self.name_char?(c)
-      name_start?(c) || (c >= "0" && c <= "9")
+      name_start?(c) || digit?(c)
+    end
+
+    def self.digit?(c)
+      c && c >= "0" && c <= "9"
+    end
+
+    def self.hex_digit?(c)
+      c && (digit?(c) || (c >= "a" && c <= "f") || (c >= "A" && c <= "F"))
     end
   end
 end

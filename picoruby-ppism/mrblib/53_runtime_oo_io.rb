@@ -1,0 +1,280 @@
+module Ppism
+  # Packages and methods, die / eval, and I/O.
+  module Runtime
+    # die: the value is the message string, or the object died with.
+    class Die < StandardError
+      attr_reader :value
+
+      def initialize(value)
+        @value = value
+        super(value.is_a?(String) ? value : "died")
+      end
+    end
+
+    # exit: unwinds to Ppism.run, which stops the program there.
+    class Exit < StandardError
+      attr_reader :code
+
+      def initialize(code)
+        @code = code
+        super("exit")
+      end
+    end
+
+    # Each run starts with Perl's defaults for the punctuation variables.
+    def self.reset
+      $ppism_topic = nil
+      $ppism_eval_error = ""
+      $ppism_ofs = nil
+      $ppism_ors = nil
+      $ppism_listsep = nil
+      @last_match = nil
+      @subs = {}
+      @isa = {}
+      @pos = {}
+      @each_pos = {}
+    end
+
+    # ---- packages and methods --------------------------------------------
+
+    def self.defsub(name, fn)
+      (@subs ||= {})[name] = fn
+    end
+
+    def self.find_sub(name)
+      (@subs ||= {})[name]
+    end
+
+    def self.call_sub(name, *args)
+      fn = find_sub(name)
+      raise Die.new("Undefined subroutine &#{name} called") unless fn
+      fn.call(*args)
+    end
+
+    def self.sub_ref(name)
+      lambda { |*a| call_sub(name, *a) }
+    end
+
+    def self.set_isa(package, parents)
+      (@isa ||= {})[package] = parents.map { |p| str(p) }
+    end
+
+    def self.resolve_method(klass, name, seen = {})
+      return nil if seen[klass]
+      seen[klass] = true
+      fn = find_sub("#{klass}::#{name}")
+      return fn if fn
+      ((@isa ||= {})[klass] || []).each do |parent|
+        fn = resolve_method(parent, name, seen)
+        return fn if fn
+      end
+      nil
+    end
+
+    def self.class_of(inv)
+      return inv.blessed if (inv.is_a?(Ref) || inv.is_a?(ScalarRef)) && inv.blessed
+      return inv if inv.is_a?(String)
+      nil
+    end
+
+    def self.call_method(inv, name, *args)
+      klass = class_of(inv)
+      raise Die.new("Can't call method \"#{name}\" on an undefined value") if inv.nil?
+      raise Die.new("Can't call method \"#{name}\" on unblessed reference") if klass.nil?
+      if name.start_with?("SUPER::")
+        name = name[7..-1]
+        fn = nil
+        ((@isa ||= {})[klass] || []).each { |p| fn ||= resolve_method(p, name) }
+      else
+        fn = resolve_method(klass, name)
+      end
+      return fn.call(inv, *args) if fn
+      case name
+      when "isa" then return bool_val(isa?(inv, args[0]))
+      when "can"
+        m = resolve_method(klass, str(args[0]))
+        return m ? m : ""
+      when "new"
+        nil
+      end
+      raise Die.new("Can't locate object method \"#{name}\" via package \"#{klass}\"")
+    end
+
+    def self.isa?(inv, klass)
+      c = class_of(inv)
+      return false if c.nil?
+      ancestors(c).include?(str(klass))
+    end
+
+    def self.ancestors(c, out = [])
+      return out if out.include?(c)
+      out << c
+      ((@isa ||= {})[c] || []).each { |p| ancestors(p, out) }
+      out
+    end
+
+    def self.bless(ref, klass)
+      ref.blessed = str(klass)
+      ref
+    end
+
+    def self.ref(v)
+      case v
+      when Ref, ScalarRef then v.blessed || v.kind
+      when Proc then "CODE"
+      when Qr then "Regexp"
+      else ""
+      end
+    end
+
+    def self.call_code(f, *args)
+      raise Die.new("Not a CODE reference") unless f.respond_to?(:call)
+      f.call(*args)
+    end
+
+    # ---- die, warn, eval ---------------------------------------------------
+
+    # die LIST: a message without a final newline gets " at - line N.".
+    def self.die_error(line, *items)
+      if items.size == 1 && !items[0].is_a?(String) && !items[0].nil? && !items[0].is_a?(Integer) && !items[0].is_a?(Float)
+        return Die.new(items[0])
+      end
+      msg = items.map { |v| str(v) }.join
+      msg = "Died" if msg.empty?
+      msg += " at - line #{line}.\n" unless msg.end_with?("\n")
+      Die.new(msg)
+    end
+
+    def self.die_value(e)
+      return e.value if e.is_a?(Die)
+      "#{e.message}\n"
+    end
+
+    def self.warn(line, *items)
+      msg = items.map { |v| str(v) }.join
+      msg = "Warning: something's wrong" if msg.empty?
+      msg += " at - line #{line}.\n" unless msg.end_with?("\n")
+      stderr_print(msg)
+      1
+    end
+
+    def self.stderr_print(s)
+      if Object.const_defined?(:STDERR)
+        STDERR.print(s)
+      else
+        Kernel.print(s)
+      end
+    end
+
+    def self.eval_block
+      v = yield
+      $ppism_eval_error = ""
+      v
+    rescue Exit => e
+      raise e
+    rescue => e
+      $ppism_eval_error = die_value(e)
+      nil
+    end
+
+    # eval STRING: the string is Perl, so it goes through ppism again.
+    def self.eval_perl(src, b)
+      code = Ppism.to_ruby(str(src))
+      v = eval(code, b)
+      $ppism_eval_error = ""
+      v
+    rescue Exit => e
+      raise e
+    rescue => e
+      $ppism_eval_error = die_value(e)
+      nil
+    end
+
+    def self.exit(code)
+      raise Exit.new(num(code).to_i)
+    end
+
+    # ---- I/O -----------------------------------------------------------------
+
+    def self.out_text(items)
+      sep = $ppism_ofs.nil? ? "" : str($ppism_ofs)
+      items.map { |v| str(v) }.join(sep) + ($ppism_ors.nil? ? "" : str($ppism_ors))
+    end
+
+    def self.handle(fh)
+      return fh unless fh.is_a?(String)
+      return STDERR if fh == "STDERR" && Object.const_defined?(:STDERR)
+      return STDIN if fh == "STDIN" && Object.const_defined?(:STDIN)
+      nil
+    end
+
+    def self.print_to(fh, *items)
+      io = handle(fh)
+      io ? io.print(out_text(items)) : Kernel.print(out_text(items))
+      1
+    end
+
+    def self.say_to(fh, *items)
+      print_to(fh, *items, "\n")
+    end
+
+    def self.printf_to(fh, fmt, *items)
+      io = handle(fh)
+      text = sprintf(fmt, *items)
+      io ? io.print(text) : Kernel.print(text)
+      1
+    end
+
+    def self.open(mode, path = nil)
+      if path.nil?
+        m = str(mode).strip
+        if m.start_with?(">>")
+          mode = ">>"
+          path = m[2..-1].strip
+        elsif m.start_with?(">")
+          mode = ">"
+          path = m[1..-1].strip
+        else
+          mode = "<"
+          path = m.start_with?("<") ? m[1..-1].strip : m
+        end
+      end
+      rmode = { "<" => "r", ">" => "w", ">>" => "a", "+<" => "r+" }[str(mode).strip] || "r"
+      File.open(str(path), rmode)
+    rescue => e
+      $ppism_errno = e.message
+      nil
+    end
+
+    def self.close(fh)
+      fh.close if fh.respond_to?(:close)
+      1
+    end
+
+    def self.readline(fh)
+      io = handle(fh)
+      return nil if io.nil?
+      io.gets
+    rescue
+      nil
+    end
+
+    def self.readlines(fh)
+      out = []
+      while (l = readline(fh))
+        out << l
+      end
+      out
+    end
+
+    def self.eof?(fh)
+      io = handle(fh)
+      io.nil? || io.eof?
+    end
+
+    def self.localtime(t)
+      tm = t.nil? ? Time.now : Time.at(num(t).to_i)
+      [tm.sec, tm.min, tm.hour, tm.day, tm.month - 1, tm.year - 1900, tm.wday, tm.yday - 1, 0]
+    end
+  end
+end
