@@ -230,6 +230,32 @@ module Ppism
       num(a).to_i % y
     end
 
+    # Under `use integer` the operands lose their fraction and / and %
+    # truncate toward zero, as C does.
+    def self.iv(v)
+      n = num(v)
+      n.is_a?(Integer) ? n : n.to_i
+    end
+
+    def self.iadd(a, b) = add(iv(a), iv(b))
+    def self.isub(a, b) = sub(iv(a), iv(b))
+    def self.imul(a, b) = mul(iv(a), iv(b))
+
+    def self.idiv(a, b)
+      x = iv(a)
+      y = iv(b)
+      raise "Illegal division by zero" if y == 0
+      q = x.abs / y.abs
+      (x < 0) == (y < 0) ? q : -q
+    end
+
+    def self.imod(a, b)
+      x = iv(a)
+      y = iv(b)
+      raise "Illegal modulus zero" if y == 0
+      x - y * idiv(x, y)
+    end
+
     # Perl computes ** as a double (2**52 prints 4.5035996273705e+15); a
     # whole result still prints without a fraction.
     def self.pow(a, b)

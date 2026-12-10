@@ -17,6 +17,16 @@ class DescentMoreTest < Minitest::Test
   def hv(name) = [:hv, name, 1]
   def blk(*st) = [:block, st, 1]
 
+  # ---- pragmas ---------------------------------------------------------------
+
+  def test_use_and_no_integer_are_kept_as_pragmas
+    assert_equal [[:pragma, "integer", true, 1], [:pragma, "integer", false, 1]], stmts("use integer; no integer;")
+  end
+
+  def test_other_use_statements_leave_nothing
+    assert_equal [], stmts("use strict; use warnings; no warnings 'once';")
+  end
+
   # ---- hashes and slices ---------------------------------------------------
 
   def test_my_hash_and_whole_hash

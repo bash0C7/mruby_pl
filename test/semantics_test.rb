@@ -71,6 +71,11 @@ class SemanticsTest < Minitest::Test
     assert_like_perl('my $x = 9223372036854775807; $x = $x + 1; print "$x\n";')
   end
 
+  def test_use_integer_truncates_arithmetic_until_the_end_of_the_block
+    assert_like_perl('use integer; print 7 / 2, " ", -7 / 2, " ", -7 % 2, " ", 3.7 + 1.2, " ", 2.5 * 2.5, "\n"; { no integer; print 7 / 2, "\n"; } print 7/2, "\n"; my $x = 10; $x /= 3; print "$x\n"; sub f { 9 / 2 } print f(), "\n";')
+    assert_like_perl('{ use integer; print 7 / 2, "\n"; } print 7 / 2, "\n";')
+  end
+
   # I4
   def test_printf_uses_perl_conversions
     assert_like_perl('printf("%s|%d|%5.2f|%x\n", 0.1 + 0.2, "42abc", 3.14159, 255);')

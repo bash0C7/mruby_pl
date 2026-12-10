@@ -72,3 +72,7 @@ Ppism::LramaParser.new(tokens).parse  # 同上（C で定義）
 - `__SUB__` → `[:call, "__SUB__", [], l]`（`->` の前でもクラス名にしない）。
 - `class NAME { ... }` → `[:class, "NAME", block, l]`。文の形 `class NAME;` は次の `class` / `package` か終わりまでを block にする。`:isa(P)` は block の先頭に `[:use_parent, ["P"], l]`。中身: `field $x :a :b = expr;` → `[:field, [:sv, "x", l], ["a", "b"], expr_or_nil, l]`、`method m {...}` → `[:method_def, "m", block, l]`（シグネチャは sub と同じ展開）、`ADJUST {...}` → `[:adjust, block, l]`。
 - `=` の右などの項の位置の `not` も `[:not, expr, l]`（expr は代入の段まで）。`map;` / `grep;` のように関数も式もないものは構文エラー。`@{name}` `%{name}` `$#{name}` は `[:av]` `[:hv]` `[:arylen]`（`${name}` が `[:sv]` なのと同じ）。
+
+## プラグマ
+
+- `use integer;` → `[:pragma, "integer", true, l]`、`no integer;` → `[:pragma, "integer", false, l]`（文）。そのほかの `use` / `no` は、これまでどおり何も残さない（`use parent` / `use base` は `[:use_parent]`）。効く範囲（その block の終わりまで）は Resolver が決める。

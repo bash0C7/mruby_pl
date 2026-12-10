@@ -172,6 +172,7 @@ perlfunc_num/big-multiplication
 perlfunc_num/float-formatting
 perlfunc_num/string-to-number-forms
 perlfunc_num/int-division-truncation
+perlfunc_num/use-integer
 perlfunc_num/numeric-inc-float
 perlfunc_num/inf-nan
 perlre/match-bool

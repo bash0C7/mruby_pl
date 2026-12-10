@@ -46,7 +46,8 @@ module Ppism
                    "le" => "str_le", "ge" => "str_ge" }
     ARITH_FN = { "+" => "add", "-" => "sub", "*" => "mul", "/" => "div", "%" => "mod", "**" => "pow",
                  "x" => "repeat", "." => "concat", "|" => "bor", "&" => "band", "^" => "bxor",
-                 "<<" => "shl", ">>" => "shr" }
+                 "<<" => "shl", ">>" => "shr",
+                 "i+" => "iadd", "i-" => "isub", "i*" => "imul", "i/" => "idiv", "i%" => "imod" }
     RELATIONAL = ["<", ">", "<=", ">=", "lt", "gt", "le", "ge"]
     EQUALITY = ["==", "!=", "eq", "ne"]
 
@@ -1512,15 +1513,29 @@ module Ppism
 
     def with_scope
       @scopes.push({})
+      integer = @integer
       result = yield
+      @integer = integer
       @scopes.pop
       result
     end
 
+    INTEGER_OPS = ["+", "-", "*", "/", "%"]
+
     # ---- rewriting -----------------------------------------------------
 
+    # A pragma only changes how the rest of its block is rewritten, so it
+    # leaves no statement behind.
     def statements(stmts)
-      stmts.map { |s| node(s) }
+      out = []
+      stmts.each do |s|
+        if s[0] == :pragma
+          @integer = s[2]
+        else
+          out << node(s)
+        end
+      end
+      out
     end
 
     def scalar_node(name, l)
@@ -1573,8 +1588,12 @@ module Ppism
         if isa[0] == :av && isa[1] == "ISA"
           return [:isa_assign, @package, rhs, n[4]]
         end
-        [:assign, n[1], node(lhs), rhs, n[4]]
+        op = @integer && INTEGER_OPS.include?(n[1][0...-1]) ? "i#{n[1]}" : n[1]
+        [:assign, op, node(lhs), rhs, n[4]]
       when :block then [:block, with_scope { statements(n[1]) }, n[2]]
+      when :binop
+        op = @integer && INTEGER_OPS.include?(n[1]) ? "i#{n[1]}" : n[1]
+        [:binop, op, node(n[2]), node(n[3]), n[4]]
       when :package
         @package = n[1]
         n

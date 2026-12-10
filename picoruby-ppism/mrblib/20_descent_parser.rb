@@ -408,7 +408,13 @@ module Ppism
     # use parent / use base set @ISA: [:use_parent, [names], l].
     def skip_use
       l = line
+      on = peek[1] == "use"
       advance
+      if word?("integer")
+        advance
+        end_statement
+        return [:pragma, "integer", on, l]
+      end
       if word?("parent") || word?("base")
         advance
         names = []

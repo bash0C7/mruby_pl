@@ -90,7 +90,7 @@ static mrb_value class_node(ppism_lrama_state *p, mrb_value name, mrb_value attr
 /* Statement words. IF..FOR also serve as modifiers: the grammar tells the
  * two apart by what came before. The others only open a statement. */
 %token <node> IF UNLESS WHILE UNTIL FOR ELSIF ELSE SUBDEF ANONSUB RETURN LAST NEXT REDO
-%token <node> DO DO_STMT DOWHILE DOUNTIL EVAL TRY CATCH FINALLY PACKAGE YADA USE_PARENT
+%token <node> DO DO_STMT DOWHILE DOUNTIL EVAL TRY CATCH FINALLY PACKAGE YADA USE_PARENT PRAGMA
 %token <node> MY OUR STATE LOCAL OR XOR AND NOT
 /* defer, class (block or statement form) with field / method / ADJUST.
  * CLASS_END and CLASS_END_KW are made up by yylex: a statement-form class
@@ -170,6 +170,7 @@ stmts
   | stmts compound { $$ = mrb_nil_p($2) ? $1 : push(p, $1, $2); }
   | stmts lsimple ';' { $$ = push(p, $1, $2); }
   | stmts USE_PARENT { $$ = push(p, $1, $2); }
+  | stmts PRAGMA { $$ = push(p, $1, $2); }
   ;
 
 block
@@ -1440,13 +1441,21 @@ classify_op(ppism_lrama_state *p, mrb_value v)
 }
 
 /* use/no only change pragmas, so the descent parser drops the statement;
- * use parent/base becomes [:use_parent, names, line]. Returns USE_PARENT
- * with the node, or 0 once the statement's tokens are skipped. */
+ * use parent/base becomes [:use_parent, names, line] and use/no integer a
+ * pragma. Returns USE_PARENT or PRAGMA with the node, or 0 once the
+ * statement's tokens are skipped. */
 static int
-read_use(ppism_lrama_state *p, YYSTYPE *lval, int line)
+read_use(ppism_lrama_state *p, YYSTYPE *lval, int line, mrb_bool on)
 {
   mrb_value names = mrb_nil_value();
   mrb_value t = ahead(p, 0);
+  /* use/no integer is kept as [:pragma, "integer", on, line]; its ';'
+   * stays for the statement list. */
+  if (tok_word(p, t, "integer")) {
+    p->pos++;
+    lval->node = nd(p, line, "pragma", 2, mrb_str_new_cstr(p->mrb, "integer"), mrb_bool_value(on));
+    return PRAGMA;
+  }
   if (tok_word(p, t, "parent") || tok_word(p, t, "base")) {
     names = ary(p);
     p->pos++;
@@ -1582,7 +1591,7 @@ yylex(YYSTYPE *lval, YYLTYPE *lloc, ppism_lrama_state *p)
     }
 
     if (p->stmt_start && tok_type(p, tok, p->s_ident) && (str_is(val, "use") || str_is(val, "no"))) {
-      kind = read_use(p, lval, line);
+      kind = read_use(p, lval, line, str_is(val, "use"));
       if (kind == 0) continue;
       p->prev2 = p->prev;
       p->prev2_val = p->prev_val;

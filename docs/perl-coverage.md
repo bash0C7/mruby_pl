@@ -6,7 +6,7 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 299 / 302 (99.0%) pass on all three parsers.**
+**Total: 300 / 302 (99.3%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
@@ -17,7 +17,7 @@ the perldoc of Perl 5.42.
 | perlref | 14 | 14 | 100 |
 | perlfunc_string | 24 | 24 | 100 |
 | perlfunc_list | 25 | 25 | 100 |
-| perlfunc_num | 12 | 13 | 92 |
+| perlfunc_num | 13 | 13 | 100 |
 | perlre | 19 | 19 | 100 |
 | oo_and_misc | 24 | 24 | 100 |
 | modern | 15 | 15 | 100 |
@@ -241,7 +241,7 @@ the perldoc of Perl 5.42.
 | float-formatting | 5.0 | %.15g style output | ✅ | ✅ | ✅ |
 | string-to-number-forms | 5.0 | "1e3" + 0, "0x10" + 0, ".5" + 0 | ✅ | ✅ | ✅ |
 | int-division-truncation | 5.0 | int(-7 / 2) | ✅ | ✅ | ✅ |
-| use-integer | 5.0 | use integer makes / integer division | ❌ | ❌ | ❌ |
+| use-integer | 5.0 | use integer makes / integer division | ✅ | ✅ | ✅ |
 | numeric-inc-float | 5.0 | $x = 1.5; $x++ | ✅ | ✅ | ✅ |
 | inf-nan | 5.0 | 9**9**9 is Inf | ✅ | ✅ | ✅ |
 

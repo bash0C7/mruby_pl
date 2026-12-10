@@ -45,7 +45,7 @@ class Ppism::RaccParser < Ppism::RaccRuntime::Parser
   token NUM STR DSTR SCALAR DSCALAR ARRAY HASH ARYLEN QW MATCH SUBST TRANS QR READLINE
         WORD WORD_BARE NUNARY NUNARY_BARE FUNC FATWORD CLASSWORD PKGNAME METHOD AMPCALL
         MY DECL LOCAL LOCAL_P SUB SUBDEF SUBNAME SIG_LP SIGVAR SIGDEF
-        DO_S DO_BLOCK DOWHILE DOUNTIL EVAL TRY CATCH FINALLY PACKAGE USE_PARENT LABEL YADA
+        DO_S DO_BLOCK DOWHILE DOUNTIL EVAL TRY CATCH FINALLY PACKAGE USE_PARENT PRAGMA LABEL YADA
         RETURN LOOPCTL LOOPLABEL
         PRINT PRINT_P FH_WORD FH_SCALAR FH_LB BLOCKOP BLOCKOP_P SORTNAME
         HKEY_LB BAREKEY HASH_LB SLICE_LB DEREF_LB DEREF_NAME DOLLAR AT PCT ARYLEN_OP AMP DSTAR
@@ -107,6 +107,7 @@ rule
               { result = [:try, val[1], [:sv, val[4][0], val[4][1]], val[6], val[8], val[0][1]] }
           | PACKAGE block { result = [:package_block, val[0][0], val[1], val[0][1]] }
           | USE_PARENT { result = [:use_parent, val[0][0], val[0][1]] }
+          | PRAGMA { result = [:pragma, val[0][0][0], val[0][0][1], val[0][1]] }
           | DEFER block { result = [:defer, val[1], val[0][1]] }
           | ADJUST block { result = [:adjust, val[1], val[0][1]] }
           | METHDEF SUBNAME subbody
@@ -659,6 +660,11 @@ module Ppism
     # use / no change nothing in the subset and leave no tokens, except
     # use parent / use base, which set @ISA.
     def skip_use(l)
+      if tok(1)[0] == :ident && tok(1)[1] == "integer"
+        emit(:PRAGMA, ["integer", tok(0)[1] == "use"], l)
+        @i += 1
+        return
+      end
       parent = tok(1)[0] == :ident && (tok(1)[1] == "parent" || tok(1)[1] == "base")
       @i += 1
       names = []
