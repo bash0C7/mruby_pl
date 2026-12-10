@@ -50,3 +50,24 @@ Ruby / Perl と、パーサ3方式を画面で切り替えられる。
 ![iOS Simulator で Perl 5.40 の class を動かしたところ](docs/images/ios-repl-perl-modern.png)
 
 記録は `docs/notes/2026-12-ios-baseline.md`。
+
+## AOT（Perl をネイティブに）
+
+変換後の Ruby に Runtime を埋め込んで1枚にし、[spinel](https://github.com/matz/spinel) でネイティブの実行ファイルにする。
+
+```
+picorake aot:bench                 # examples/aot/fib.pl を perl・mruby・spinel で比べる
+picorake aot:build PL=prog.pl      # build/aot/prog を作る
+```
+
+spinel は R2P2-darwin の `rake aot:setup` が `build/aot/spinel` に用意したものを使う（`SPINEL=` で差し替えられる）。
+
+fib(32) の実時間（Apple Silicon の Mac、2026-12-11）:
+
+| 実行 | 時間 |
+|---|---:|
+| perl 5.34 | 0.57s |
+| ppism（ホストの mruby VM） | 0.74s |
+| ppism + spinel | 0.30s |
+
+サブの引数と戻り値が整数だと分かると素の Ruby の演算で出すので、spinel の型推論もそのまま効く。
