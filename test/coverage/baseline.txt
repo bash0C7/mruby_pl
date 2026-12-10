@@ -14,6 +14,7 @@ perldata/array-last-index
 perldata/array-size-scalar
 perldata/array-assign-grow
 perldata/list-assignment-swap
+perldata/list-assignment-count
 perldata/undef-value
 perldata/numeric-string-conversion
 perldata/string-increment
@@ -30,6 +31,8 @@ perlop/low-precedence-logic
 perlop/ternary
 perlop/logical-assignment-ops
 perlop/increment-decrement
+perlop/unary-minus-string
+perlop/range-list
 perlop/chained-comparison
 perlop/string-multiplication-context
 perlop/precedence
@@ -60,9 +63,11 @@ perlsub/prototype-less-list-flatten
 perlfunc_string/length
 perlfunc_string/substr
 perlfunc_string/substr-lvalue
+perlfunc_string/substr-4arg
 perlfunc_string/index-rindex
 perlfunc_string/uc-lc-ucfirst-lcfirst
 perlfunc_string/sprintf-formats
+perlfunc_string/sprintf-vector
 perlfunc_string/join
 perlfunc_string/split-string
 perlfunc_string/reverse-string

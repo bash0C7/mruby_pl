@@ -6,7 +6,7 @@ module Ppism
     ESCAPES = { "n" => "\n", "t" => "\t", "r" => "\r", "0" => "\0", "e" => "\e", "a" => "\a", "f" => "\f" }
     CASE_FNS = { "U" => "uc", "L" => "lc", "Q" => "quotemeta" }
     # Punctuation variables that interpolate ("$1" is handled apart).
-    SPECIAL = "&`'"
+    SPECIAL = "&`'@!"
 
     # regex: true keeps backslash escapes as written (the pattern engine reads
     # them) and leaves a `$` that ends the pattern or a group as an anchor.
@@ -23,6 +23,10 @@ module Ppism
         elsif c == "$" && (name_start?(raw[i + 1]) || raw[i + 1] == "{" || raw[i + 1] == ":")
           node, i = scalar_part(raw, i, line)
           add(st, node)
+        elsif c == "$" && raw[i + 1] == "+" && raw[i + 2] == "{" && !regex
+          close = matching(raw, i + 2, true, line)
+          add(st, parse_code(raw[i..close], line))
+          i = close + 1
         elsif c == "$" && digit?(raw[i + 1])
           j = i + 1
           j += 1 while digit?(raw[j])

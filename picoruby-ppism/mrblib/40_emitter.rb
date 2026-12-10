@@ -616,6 +616,7 @@ module Ppism
     # An array or hash among the targets takes the rest, like Ruby's splat.
     def list_assign(targets, rhs)
       src = rhs[0] == :temp_list ? rhs[1] : list(rhs)
+      return src if targets.empty?
       simple = targets.all? { |v| v[0] == :var } && targets.count { |v| v[2] != :scalar } <= 1 &&
                (targets.none? { |v| v[2] != :scalar } || targets[-1][2] == :array)
       if simple
@@ -1129,7 +1130,7 @@ module Ppism
       when "ref" then "#{R}.ref(#{first_arg(a)})"
       when "bless" then "#{R}.bless(#{expr(a[0])}, #{expr(a[1])})"
       when "substr"
-        return assign_to(a[0], "#{R}.substr_replace(#{expr(a[0])}, #{expr(a[1])}, #{expr(a[2])}, #{expr(a[3])})") + " && nil || " + "#{R}.last_substr" if a.size == 4
+        return "(#{assign_to(a[0], "#{R}.substr_replace(#{expr(a[0])}, #{expr(a[1])}, #{expr(a[2])}, #{expr(a[3])})")}; #{R}.last_substr)" if a.size == 4
         "#{R}.substr(#{expr(a[0])}, #{expr(a[1])}#{a[2] ? ", " + expr(a[2]) : ""})"
       when "index", "rindex" then "#{R}.#{name}(#{args(a)})"
       when "chomp", "chop"

@@ -168,7 +168,24 @@ module Ppism
       num(a).to_f ** num(b)
     end
 
-    def self.neg(a) = -num(a)
+    # -"foo" is "-foo" and -"-foo" is "+foo": a string that does not look
+    # like a number gets its sign flipped as text.
+    def self.neg(a)
+      if a.is_a?(String) && !a.empty? && !looks_like_number?(a)
+        return "+" + a[1..-1] if a[0] == "-"
+        return "-" + a[1..-1] if a[0] == "+"
+        return "-" + a if letter?(a[0]) || a[0] == "_"
+      end
+      int_op(0, num(a)) { |x, y| x - y }
+    end
+
+    def self.looks_like_number?(s)
+      t = s.strip
+      return false if t.empty?
+      i = 0
+      i += 1 if t[0] == "-" || t[0] == "+"
+      digit?(t[i] || "") || (t[i] == "." && digit?(t[i + 1] || ""))
+    end
 
     def self.concat(a, b)
       str(a) + str(b)
@@ -212,6 +229,7 @@ module Ppism
     def self.sprintf(fmt, *items)
       fmt = str(fmt)
       args = flatten_list(*items)
+      all_args = args.dup
       out = ""
       i = 0
       while i < fmt.size
@@ -230,7 +248,14 @@ module Ppism
         end
         spec = fmt[i..j]
         conv = fmt[j]
-        v = args.shift
+        k = 1
+        k += 1 while k < spec.size && digit?(spec[k])
+        if k > 1 && spec[k] == "$"
+          v = all_args[spec[1...k].to_i - 1]
+          spec = "%" + spec[(k + 1)..-1]
+        else
+          v = args.shift
+        end
         out += case conv
                when "s" then format(spec, str(v))
                when "c" then format(spec, num(v).to_i)
@@ -275,6 +300,18 @@ module Ppism
     end
 
     def self.range(a, b)
+      if a.is_a?(String) && !a.empty? && !looks_like_number?(a)
+        out = []
+        s = a
+        limit = str(b)
+        while out.size < 1_000_000
+          out << s
+          break if s == limit || s.size > limit.size
+          s = string_succ(s)
+        end
+        out.pop if out[-1].size > limit.size
+        return out
+      end
       x = num(a).to_i
       y = num(b).to_i
       out = []

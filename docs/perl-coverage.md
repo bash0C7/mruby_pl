@@ -6,16 +6,16 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 105 / 220 (47.7%) pass on all three parsers.**
+**Total: 110 / 220 (50.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
-| perldata | 20 | 35 | 57 |
-| perlop | 16 | 26 | 62 |
+| perldata | 21 | 35 | 60 |
+| perlop | 18 | 26 | 69 |
 | perlsyn | 14 | 22 | 64 |
 | perlsub | 9 | 18 | 50 |
 | perlref | 0 | 14 | 0 |
-| perlfunc_string | 16 | 24 | 67 |
+| perlfunc_string | 18 | 24 | 75 |
 | perlfunc_list | 9 | 25 | 36 |
 | perlfunc_num | 11 | 13 | 85 |
 | perlre | 0 | 19 | 0 |
@@ -43,7 +43,7 @@ the perldoc of Perl 5.42.
 | array-slice | 5.0 | @a[1,2] | ✅ | ❌ | ❌ |
 | array-assign-grow | 5.0 | assigning past the end grows the array | ✅ | ✅ | ✅ |
 | list-assignment-swap | 5.0 | ($a, $b) = ($b, $a) | ✅ | ✅ | ✅ |
-| list-assignment-count | 5.0 | scalar list assignment gives the rhs count | ❌ | ❌ | ❌ |
+| list-assignment-count | 5.0 | scalar list assignment gives the rhs count | ✅ | ✅ | ✅ |
 | hash-literal-and-access | 5.0 | %h = (k => v); $h{k} | ✅ | ❌ | ❌ |
 | hash-keys-sorted | 5.0 | sort keys %h | ✅ | ❌ | ❌ |
 | hash-exists-delete | 5.0 | exists / delete | ✅ | ❌ | ❌ |
@@ -81,8 +81,8 @@ the perldoc of Perl 5.42.
 | logical-assignment-ops | 5.0 |  | ✅ | ✅ | ✅ |
 | increment-decrement | 5.0 | pre/post ++ and -- | ✅ | ✅ | ✅ |
 | bitwise-ops | 5.0 | & | ✅ | ❌ | ❌ |
-| unary-minus-string | 5.0 | -"foo" is "-foo" | ❌ | ❌ | ❌ |
-| range-list | 5.0 | 1..5 and 'a'..'e' | ❌ | ❌ | ❌ |
+| unary-minus-string | 5.0 | -"foo" is "-foo" | ✅ | ✅ | ✅ |
+| range-list | 5.0 | 1..5 and 'a'..'e' | ✅ | ✅ | ✅ |
 | chained-comparison | 5.32 | 1 < $x < 10 | ✅ | ✅ | ✅ |
 | string-multiplication-context | 5.0 | "3" * "4" | ✅ | ✅ | ✅ |
 | comma-operator-scalar | 5.0 | scalar comma returns the last value | ✅ | ❌ | ❌ |
@@ -168,11 +168,11 @@ the perldoc of Perl 5.42.
 | length | 5.0 | length | ✅ | ✅ | ✅ |
 | substr | 5.0 | substr with offset/length/negative | ✅ | ✅ | ✅ |
 | substr-lvalue | 5.0 | substr($s, 0, 1) = "J" | ✅ | ✅ | ✅ |
-| substr-4arg | 5.0 | substr replacement form | ❌ | ❌ | ❌ |
+| substr-4arg | 5.0 | substr replacement form | ✅ | ✅ | ✅ |
 | index-rindex | 5.0 | index / rindex | ✅ | ✅ | ✅ |
 | uc-lc-ucfirst-lcfirst | 5.0 | case functions | ✅ | ✅ | ✅ |
 | sprintf-formats | 5.0 | %d %s %05.2f %x %o %e %-5s | ✅ | ✅ | ✅ |
-| sprintf-vector | 5.0 | %3$s positional args | ❌ | ❌ | ❌ |
+| sprintf-vector | 5.0 | %3$s positional args | ✅ | ✅ | ✅ |
 | join | 5.0 | join | ✅ | ✅ | ✅ |
 | split-string | 5.0 | split on a fixed string | ✅ | ✅ | ✅ |
 | split-regex | 5.0 | split /\s+/ | ✅ | ❌ | ❌ |
@@ -254,7 +254,7 @@ the perldoc of Perl 5.42.
 | substitute-return-r | 5.14 | s///r returns the new string | ✅ | ❌ | ❌ |
 | case-insensitive | 5.0 | /i | ✅ | ❌ | ❌ |
 | anchors-classes | 5.0 | ^ $ \d \w \s [a-z] | ✅ | ❌ | ❌ |
-| named-captures | 5.10 | (?<name>...) and $+{name} | ❌ | ❌ | ❌ |
+| named-captures | 5.10 | (?<name>...) and $+{name} | ✅ | ❌ | ❌ |
 | qr-objects | 5.0 | my $re = qr/.../; $s =~ $re | ✅ | ❌ | ❌ |
 | match-default-var | 5.0 | /re/ against $_ | ✅ | ❌ | ❌ |
 | tr-return-count | 5.0 | tr counts matching chars | ✅ | ❌ | ❌ |
@@ -274,7 +274,7 @@ the perldoc of Perl 5.42.
 | class-feature | 5.38 | use feature 'class'; class Point { field $x :param; method x { $x } } | ❌ | ❌ | ❌ |
 | say | 5.10 | use feature 'say' | ✅ | ✅ | ✅ |
 | use-strict-warnings | 5.0 | use strict; use warnings; are accepted | ✅ | ✅ | ✅ |
-| die-eval | 5.0 | eval { die } and $@ | ❌ | ❌ | ❌ |
+| die-eval | 5.0 | eval { die } and $@ | ✅ | ❌ | ❌ |
 | eval-string | 5.0 | eval "1 + 2" | ✅ | ✅ | ✅ |
 | die-object-line | 5.0 | die without newline appends "at ... line N." | ✅ | ❌ | ❌ |
 | warn-stderr | 5.0 | warn goes to STDERR | ✅ | ✅ | ✅ |
