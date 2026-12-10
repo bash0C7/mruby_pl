@@ -6,14 +6,14 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 301 / 302 (99.7%) pass on all three parsers.**
+**Total: 302 / 302 (100.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
 | perldata | 36 | 36 | 100 |
 | perlop | 26 | 26 | 100 |
 | perlsyn | 23 | 23 | 100 |
-| perlsub | 17 | 18 | 94 |
+| perlsub | 18 | 18 | 100 |
 | perlref | 14 | 14 | 100 |
 | perlfunc_string | 24 | 24 | 100 |
 | perlfunc_list | 25 | 25 | 100 |
@@ -139,7 +139,7 @@ the perldoc of Perl 5.42.
 | sub-ampersand-call | 5.0 | &foo() call form | ✅ | ✅ | ✅ |
 | sub-call-before-definition | 5.0 | foo() used before sub foo | ✅ | ✅ | ✅ |
 | sub-recursion | 5.0 | recursive sub | ✅ | ✅ | ✅ |
-| sub-modify-args-alias | 5.0 | @_ aliases the caller's variables | ❌ | ❌ | ❌ |
+| sub-modify-args-alias | 5.0 | @_ aliases the caller's variables | ✅ | ✅ | ✅ |
 | anon-sub | 5.0 | my $f = sub { ... }; $f->() | ✅ | ✅ | ✅ |
 | closure-counter | 5.0 | closure keeps its own variable | ✅ | ✅ | ✅ |
 | code-ref-call-forms | 5.0 | &$f() and &{$f}() | ✅ | ✅ | ✅ |

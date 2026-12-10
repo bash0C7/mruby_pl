@@ -22,6 +22,13 @@ module Ppism
     end
 
     # Each run starts with Perl's defaults for the punctuation variables.
+    # The @_ of the last sub that writes to it, for its caller to copy back.
+    def self.last_args = @last_args
+
+    def self.last_args=(args)
+      @last_args = args
+    end
+
     def self.reset
       $ppism_topic = nil
       $ppism_eval_error = ""

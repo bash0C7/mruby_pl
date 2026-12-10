@@ -92,6 +92,7 @@ perlsub/sub-return-list
 perlsub/sub-ampersand-call
 perlsub/sub-call-before-definition
 perlsub/sub-recursion
+perlsub/sub-modify-args-alias
 perlsub/anon-sub
 perlsub/closure-counter
 perlsub/code-ref-call-forms

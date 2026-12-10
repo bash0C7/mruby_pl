@@ -84,6 +84,15 @@ class SemanticsTest < Minitest::Test
     assert_includes e.message, "redo OUTER"
   end
 
+  def test_writing_to_elements_of_at_underscore_changes_the_callers_variables
+    assert_like_perl('sub inc { $_[0]++ } my $v = 1; my $n = inc($v) + 10; print "$v $n\n";')
+    assert_like_perl('sub sw { my $t = $_[0]; $_[0] = $_[1]; $_[1] = $t; return } my ($p, $q) = (1, 2); sw($p, $q); print "$p $q\n";')
+    assert_like_perl('sub tr2 { $_[1] =~ s/a/A/g; 1 } my $s = "banana"; tr2(0, $s); print "$s\n";')
+    assert_like_perl('sub dbl { for (@_) { $_ *= 2 } } my @a = (1, 2); my $w = 5; dbl(@a, $w); print "@a $w\n";')
+    assert_like_perl('package P; sub up { $_[1] = uc $_[1] } package main; my $s = "x"; P->up($s); print "$s\n";')
+    assert_like_perl('package P; sub up { $_[0] = uc $_[0] } package main; my $s = "x"; P::up($s); print "$s\n";')
+  end
+
   def test_use_integer_truncates_arithmetic_until_the_end_of_the_block
     assert_like_perl('use integer; print 7 / 2, " ", -7 / 2, " ", -7 % 2, " ", 3.7 + 1.2, " ", 2.5 * 2.5, "\n"; { no integer; print 7 / 2, "\n"; } print 7/2, "\n"; my $x = 10; $x /= 3; print "$x\n"; sub f { 9 / 2 } print f(), "\n";')
     assert_like_perl('{ use integer; print 7 / 2, "\n"; } print 7 / 2, "\n";')

@@ -59,7 +59,10 @@ module Ppism
       resolver = Resolver.new(@tree)
       resolved = resolver.resolve
       @user_subs = resolver.user_subs
-      @ints = IntInference.new(resolved, resolver.undeclared).int_vars
+      @alias_subs = {}
+      @alias_methods = {}
+      collect_alias_subs(resolved)
+      @ints = IntInference.new(resolved, resolver.undeclared, lambda { |e| alias_call?(e) }).int_vars
       @list_subs = {}
       collect_list_subs(resolved)
       # Only a program that asks wantarray pays for passing the context.
@@ -98,6 +101,97 @@ module Ppism
       return true if n[0] == :call && n[1] == "wantarray"
       n.any? { |c| uses_wantarray?(c) }
     end
+
+    # Subs that write to an element of @_, so their caller's variables must
+    # see the change. A sub that also shifts or splices @_ is left out: the
+    # indexes would no longer match the caller's arguments.
+    def collect_alias_subs(n)
+      return unless n.is_a?(Array)
+      if n[0] == :sub && writes_args?(n[2]) && !moves_args?(n[2])
+        @alias_subs[n[1]] = true
+        @alias_methods[n[1].split("::")[-1]] = true
+      end
+      n.each { |c| collect_alias_subs(c) }
+    end
+
+    def args_elem?(e)
+      e.is_a?(Array) && e[0] == :elem && e[1] == "_args"
+    end
+
+    def args_array?(e)
+      e.is_a?(Array) && e[0] == :var && e[1] == "_args" && e[2] == :array
+    end
+
+    def writes_args?(n)
+      return false unless n.is_a?(Array)
+      return false if n[0] == :sub || n[0] == :anon_sub
+      case n[0]
+      when :assign then return true if args_elem?(n[2])
+      when :postfix, :unop then return true if (n[1] == "++" || n[1] == "--") && args_elem?(n[2])
+      when :bind then return true if args_elem?(n[2]) && (n[3][0] == :subst || n[3][0] == :trans)
+      when :foreach then return true if args_array?(n[2])
+      when :call then return true if ["chomp", "chop"].include?(n[1]) && args_elem?(n[2][0])
+      end
+      n.any? { |c| writes_args?(c) }
+    end
+
+    def moves_args?(n)
+      return false unless n.is_a?(Array)
+      return false if n[0] == :sub || n[0] == :anon_sub
+      if n[0] == :call && ["shift", "pop", "unshift", "splice"].include?(n[1])
+        return true if n[2].empty? || args_array?(n[2][0])
+      end
+      return true if n[0] == :assign && args_array?(n[2])
+      n.any? { |c| moves_args?(c) }
+    end
+
+    # A call whose callee writes to @_.
+    def alias_call?(e)
+      case e[0]
+      when :call
+        target = @user_subs[e[1]]
+        return false if BUILTINS.include?(e[1]) && !target.is_a?(String)
+        @alias_subs[target.is_a?(String) ? target : e[1]] ? true : false
+      when :method then @alias_methods[e[2]] ? true : false
+      else false
+      end
+    end
+
+    # Runs the call, then copies what the callee left in @_ back into the
+    # variables passed. Only the arguments up to the first one whose element
+    # count is unknown here (a list call, a hash) are copied.
+    def aliased(e, code)
+      args = e[0] == :method ? e[3] : e[2]
+      offset = e[0] == :method ? "1" : "0"
+      backs = []
+      args.each do |a|
+        if a[0] == :var && a[2] == :scalar
+          backs << [a, offset]
+          offset = "#{offset} + 1"
+        elsif a[0] == :var && a[2] == :array
+          backs << [a, offset]
+          offset = "#{offset} + #{a[1]}.size"
+        elsif SINGLE_VALUES.include?(a[0])
+          offset = "#{offset} + 1"
+        else
+          break
+        end
+      end
+      return code if backs.empty?
+      r = temp
+      t = temp
+      writes = backs.map do |v, off|
+        if v[2] == :array
+          "#{v[1]}.replace(#{t}[#{off}, #{v[1]}.size])"
+        else
+          assign_to(v, "#{t}[#{off}]")
+        end
+      end
+      "(#{r} = #{code}; #{t} = #{R}.last_args; #{writes.join("; ")}; #{r})"
+    end
+
+    SINGLE_VALUES = [:num, :str, :interp, :elem, :helem, :index, :hindex, :binop, :ref,
+                     :anon_array, :anon_hash, :anon_sub]
 
     def collect_list_subs(n)
       return unless n.is_a?(Array)
@@ -224,7 +318,15 @@ module Ppism
         loops = @loops
         @in_sub = true
         @loops = []
-        emit_block(with_implicit_return(s[2]), d + 1)
+        if @alias_subs[s[1]]
+          put_line(d + 1, "begin")
+          emit_block(with_implicit_return(s[2]), d + 2)
+          put_line(d + 1, "ensure")
+          put_line(d + 2, "#{R}.last_args = _args")
+          put_line(d + 1, "end")
+        else
+          emit_block(with_implicit_return(s[2]), d + 1)
+        end
         @in_sub = was
         @loops = loops
         put_line(d, s[1].include?("::") ? "end)" : "end")
@@ -909,7 +1011,8 @@ module Ppism
 
     def method_call(e)
       a = e[3].empty? ? "" : ", " + args(e[3])
-      "#{R}.call_method(#{expr(e[1])}, #{e[2].inspect}#{a})"
+      code = "#{R}.call_method(#{expr(e[1])}, #{e[2].inspect}#{a})"
+      alias_call?(e) ? aliased(e, code) : code
     end
 
     # ---- regular expressions --------------------------------------------
@@ -1193,6 +1296,11 @@ module Ppism
     end
 
     def call(e, ctx = :scalar)
+      code = plain_call(e, ctx)
+      alias_call?(e) ? aliased(e, code) : code
+    end
+
+    def plain_call(e, ctx)
       name = e[1]
       a = e[2]
       name = name[9..-1] if name.start_with?("builtin::")
@@ -1727,9 +1835,12 @@ module Ppism
   class IntInference
     SAFE_INT = 4503599627370496
 
-    def initialize(tree, undeclared = {})
+    # alias_call says whether a call's callee writes to @_, which can put
+    # anything into the variables passed.
+    def initialize(tree, undeclared = {}, alias_call = nil)
       @tree = tree
       @undeclared = undeclared
+      @alias_call = alias_call
     end
 
     def int_vars
@@ -1811,6 +1922,9 @@ module Ppism
         if ["chomp", "chop", "open", "undef", "substr", "read"].include?(n[1]) && n[2][0]
           poison_target(n[2][0])
         end
+        n[2].each { |a| poison_target(a) } if @alias_call && @alias_call.call(n)
+      when :method
+        n[3].each { |a| poison_target(a) } if @alias_call && @alias_call.call(n)
       when :foreach
         var = n[1][0] == :my ? n[1][1][0] : n[1]
         if n[1][0] == :mylist
