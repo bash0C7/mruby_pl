@@ -377,9 +377,17 @@ module Ppism
     def loop_control(s)
       loop = @loops[-1] || [:plain]
       if s.size == 3
+        if s[0] == :redo
+          # Restarting an outer loop's body from inside an inner one has no
+          # Ruby jump to land on.
+          return "redo" if loop[0] == :labelled && loop[1] == s[1]
+          raise ParseError.new("redo #{s[1]} from an inner loop is not supported", s[-1])
+        end
         return "throw :#{s[1]}_#{s[0] == :last ? "last" : "next"}"
       end
-      raise ParseError.new("redo is not supported", s[-1]) if s[0] == :redo
+      # Ruby's redo restarts the body of a while or a block just as Perl's
+      # does, skipping the condition and the step.
+      return "redo" if s[0] == :redo
       if loop[0] == :labelled
         return s[0] == :last ? "throw :#{loop[1]}_last" : "next"
       end

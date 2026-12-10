@@ -6,13 +6,13 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 300 / 302 (99.3%) pass on all three parsers.**
+**Total: 301 / 302 (99.7%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
 | perldata | 36 | 36 | 100 |
 | perlop | 26 | 26 | 100 |
-| perlsyn | 22 | 23 | 96 |
+| perlsyn | 23 | 23 | 100 |
 | perlsub | 17 | 18 | 94 |
 | perlref | 14 | 14 | 100 |
 | perlfunc_string | 24 | 24 | 100 |
@@ -111,7 +111,7 @@ the perldoc of Perl 5.42.
 | foreach-default-var | 5.0 | for (@list) uses $_ | ✅ | ✅ | ✅ |
 | foreach-aliasing | 5.0 | modifying the loop var changes the array | ✅ | ✅ | ✅ |
 | last-next | 5.0 | last and next | ✅ | ✅ | ✅ |
-| redo | 5.0 | redo restarts the iteration | ❌ | ❌ | ❌ |
+| redo | 5.0 | redo restarts the iteration | ✅ | ✅ | ✅ |
 | labels | 5.0 | next OUTER in nested loops | ✅ | ✅ | ✅ |
 | last-in-while | 5.0 | last inside while | ✅ | ✅ | ✅ |
 | statement-modifiers | 5.0 | EXPR if/unless/while/until/for | ✅ | ✅ | ✅ |

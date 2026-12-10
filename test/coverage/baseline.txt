@@ -69,6 +69,7 @@ perlsyn/foreach-my
 perlsyn/foreach-default-var
 perlsyn/foreach-aliasing
 perlsyn/last-next
+perlsyn/redo
 perlsyn/labels
 perlsyn/last-in-while
 perlsyn/statement-modifiers

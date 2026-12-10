@@ -71,6 +71,19 @@ class SemanticsTest < Minitest::Test
     assert_like_perl('my $x = 9223372036854775807; $x = $x + 1; print "$x\n";')
   end
 
+  def test_redo_restarts_the_body_without_the_next_element_or_condition
+    assert_like_perl('my $n = 0; for my $i (1 .. 2) { $n++; redo if $n == 1; print "$i" } print " $n\n";')
+    assert_like_perl('my ($j,$k)=(0,0); while ($j < 2) { $j++; $k++; redo if $k == 1; print $j } print " $k\n";')
+    assert_like_perl('my $t=0; for (my $c=0; $c<2; $c++) { $t++; redo if $t==2; print $c } print " $t\n";')
+    assert_like_perl('my @a=(1,2); my $r=0; for my $x (@a) { $x *= 10; $r++; redo if $r==1; } print "@a\n";')
+    assert_like_perl('my $m=0; L: for my $i (1..2) { $m++; redo L if $m==1; print $i } print " $m\n";')
+  end
+
+  def test_redo_of_an_outer_loop_is_reported
+    e = assert_raises(Ppism::ParseError) { Ppism.to_ruby('OUTER: for my $i (1..2) { for my $j (1..2) { redo OUTER } }') }
+    assert_includes e.message, "redo OUTER"
+  end
+
   def test_use_integer_truncates_arithmetic_until_the_end_of_the_block
     assert_like_perl('use integer; print 7 / 2, " ", -7 / 2, " ", -7 % 2, " ", 3.7 + 1.2, " ", 2.5 * 2.5, "\n"; { no integer; print 7 / 2, "\n"; } print 7/2, "\n"; my $x = 10; $x /= 3; print "$x\n"; sub f { 9 / 2 } print f(), "\n";')
     assert_like_perl('{ use integer; print 7 / 2, "\n"; } print 7 / 2, "\n";')
