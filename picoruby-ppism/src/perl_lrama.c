@@ -5029,7 +5029,7 @@ enum {
   BK_FH        /* print { } */
 };
 
-enum { SIG_NONE, SIG_PARAMS, SIG_DEFAULT };
+enum { SIG_NONE, SIG_PARAMS, SIG_DEFAULT, SIG_LISTOP };
 
 static mrb_bool
 str_is(mrb_value v, const char *s)
@@ -5547,7 +5547,14 @@ sig_name(ppism_lrama_state *p, mrb_value name)
 static int
 signature_token(ppism_lrama_state *p, mrb_value tok)
 {
+  /* A list operator without parentheses takes the commas after it, as in
+   * descent; the default then runs to the closing parenthesis. */
+  if (p->sig_state == SIG_LISTOP) return -1;
   if (p->sig_state == SIG_DEFAULT) {
+    if (tok_type(p, tok, p->s_ident) && str_in(tok_val(p, tok), LIST_OPS) && !tok_op(p, ahead(p, 0), "(")) {
+      p->sig_state = SIG_LISTOP;
+      return -1;
+    }
     if (tok_op(p, tok, ",")) {
       p->sig_state = SIG_PARAMS;
       p->sig_after_var = FALSE;

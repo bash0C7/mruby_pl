@@ -4018,6 +4018,8 @@ module Ppism
       @depth = 0
       @sig_depth = nil
       @sig_mode = nil
+      @brackets = 0
+      @sig_nest = nil
       @pending = nil
       @stmt = true
       @value = false
@@ -4030,7 +4032,7 @@ module Ppism
           @out << [false, [nil, t[2]]]
           break
         end
-        next if @sig_depth == @depth && signature_token(t)
+        next if @sig_depth == @depth && @sig_nest == nest && signature_token(t)
         next if @stmt && statement_token(t)
         case t[0]
         when :ident then word_token(t)
@@ -4097,7 +4099,13 @@ module Ppism
     # parameters, `=` / `//=` start a default, everything else (commas, the
     # sigils of a prototype) is dropped, as parse_sub_body drops it.
     def signature_token(t)
+      return false if @sig_mode == :listop
       if @sig_mode == :default
+        # A list operator without parentheses takes the commas after it, as
+        # in descent; the default then runs to the closing parenthesis.
+        if t[0] == :ident && DescentParser::LIST_OPS.include?(t[1]) && !op_at?(1, "(")
+          @sig_mode = :listop
+        end
         return false unless t[0] == :op && t[1] == ","
         @sig_mode = :param
         @i += 1
@@ -4382,6 +4390,10 @@ module Ppism
       end
     end
 
+    # Brackets and braces opened so far, so that a comma inside [...] or a
+    # block within a signature default is not taken for the signature's own.
+    def nest = @braces.size + @brackets
+
     def open_paren(term, line)
       emit(term, "(", line)
       @depth += 1
@@ -4396,6 +4408,8 @@ module Ppism
       v = t[1]
       l = t[2]
       @i += 1
+      @brackets += 1 if v == "["
+      @brackets -= 1 if v == "]"
       case v
       when "{" then left_brace(l)
       when "}" then right_brace(l)
@@ -4403,6 +4417,7 @@ module Ppism
         if prev_term == :SUB || prev_term == :SUBNAME
           open_paren(:SIG_LP, l)
           @sig_depth = @depth
+          @sig_nest = nest
           @sig_mode = :param
         else
           open_paren("(", l)

@@ -4,6 +4,8 @@
 PARITY_SOURCES = [
   # prototypes are dropped, even where they look like special variables
   "sub f($;$) { 1 } sub g(\\@;$$) { 2 }",
+  # a list operator in a signature default takes the commas after it
+  "sub h ($a, $b = join '-', 1, 2) { 1 } sub k ($a, $b = join('-', 1), $c = [map { $_ } 1, 2], $d) { 2 }",
   # expressions and precedence
   "1 + 2 * 3;", "2 ** 3 ** 2;", "-2 ** 2;", "$a . $b + 1;", "$a - $b - $c;",
   "$a == $b; $a != $b; $a <=> $b; $a < $b; $a > $b; $a <= $b; $a >= $b;",
