@@ -56,3 +56,23 @@ desc "Measure Perl coverage: rewrite docs/perl-coverage.md and test/coverage/bas
 task coverage: "mruby:build" do
   sh "bundle", "exec", "ruby", "test/coverage/coverage.rb"
 end
+
+# spinel is not vendored: R2P2-darwin's aot:setup clones and builds it into
+# its build/aot, so that copy is the default.
+SPINEL = ENV["SPINEL"] || "#{ENV["HOME"]}/ghq/github.com/bash0C7/R2P2-darwin/build/aot/spinel/bin/spinel"
+AOT_PL = ENV["PL"] || "examples/aot/fib.pl"
+AOT_OUT = "build/aot/#{File.basename(AOT_PL, ".pl")}"
+
+namespace :aot do
+  desc "Compile a Perl program (PL=, default #{AOT_PL}) to a native binary with spinel into build/aot"
+  task :build do
+    sh "mkdir", "-p", "build/aot"
+    sh "env", "SPINEL=#{SPINEL}", "ruby", "tools/aot.rb", "build", AOT_PL, AOT_OUT
+  end
+
+  desc "Time a Perl program (PL=) under perl, ppism on mruby and ppism + spinel"
+  task bench: "mruby:build" do
+    sh "mkdir", "-p", "build/aot"
+    sh "env", "SPINEL=#{SPINEL}", "ruby", "tools/aot.rb", "bench", AOT_PL, AOT_OUT
+  end
+end
