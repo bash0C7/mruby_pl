@@ -213,12 +213,12 @@ module Ppism
     def self.str_cmp(a, b) = str(a) <=> str(b)
 
     def self.print(*items)
-      Kernel.print(out_text(items))
+      out(out_text(items))
       1
     end
 
     def self.say(*items)
-      Kernel.print(out_text(items + ["\n"]))
+      out(out_text(items + ["\n"]))
       1
     end
 
@@ -273,7 +273,7 @@ module Ppism
     end
 
     def self.printf(fmt, *items)
-      Kernel.print(sprintf(fmt, *items))
+      out(sprintf(fmt, *items))
       1
     end
 

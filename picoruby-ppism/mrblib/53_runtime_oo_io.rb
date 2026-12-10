@@ -33,6 +33,7 @@ module Ppism
       @isa = {}
       @pos = {}
       @each_pos = {}
+      @ends_line = true
     end
 
     # ---- packages and methods --------------------------------------------
@@ -171,6 +172,16 @@ module Ppism
       1
     end
 
+    # Remembers whether stdout stands at the start of a line, so the demo can
+    # put its next header on a fresh line.
+    def self.out(s)
+      Kernel.print(s)
+      @ends_line = s.end_with?("\n") unless s.empty?
+      nil
+    end
+
+    def self.ends_line? = @ends_line != false
+
     def self.stderr_print(s)
       if Object.const_defined?(:STDERR)
         STDERR.print(s)
@@ -243,7 +254,7 @@ module Ppism
 
     def self.print_to(fh, *items)
       io = handle(fh)
-      io ? io.print(out_text(items)) : Kernel.print(out_text(items))
+      io ? io.print(out_text(items)) : out(out_text(items))
       1
     end
 
@@ -254,7 +265,7 @@ module Ppism
     def self.printf_to(fh, fmt, *items)
       io = handle(fh)
       text = sprintf(fmt, *items)
-      io ? io.print(text) : Kernel.print(text)
+      io ? io.print(text) : out(text)
       1
     end
 

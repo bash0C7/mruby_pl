@@ -82,16 +82,17 @@ module Ppism
       return
     end
     code = Emitter.new(result.value).emit
-    puts "# Ruby (#{parser})"
-    puts code
     puts "# Output"
     begin
       execute(code, data_section(src))
     rescue Runtime::Die => e
-      print Runtime.str(e.value)
+      Runtime.out(Runtime.str(e.value))
     rescue => e
-      puts "#{e.class}: #{e.message}"
+      Runtime.out("#{e.class}: #{e.message}\n")
     end
+    puts unless Runtime.ends_line?
+    puts "# Ruby (#{parser})"
+    puts code
   end
 
   def self.parse(src, parser: :descent)
