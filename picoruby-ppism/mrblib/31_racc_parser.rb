@@ -9,530 +9,2287 @@ module Ppism
 ##### State transition tables begin ###
 
 racc_action_table = [
-    75,    88,    89,    74,    71,    72,    73,    57,    70,    69,
-    68,    67,    66,    65,    64,    22,    56,    75,    24,    23,
-    74,    25,     4,    61,    59,    60,    40,    95,    96,    97,
-    26,    75,    18,    48,    74,    48,    31,    32,    33,    34,
-    35,    75,    36,    37,    74,    39,    95,    96,    97,    22,
-   149,   153,    24,    23,    48,    25,   152,    28,    29,    61,
-    59,    60,    38,    92,    26,    48,    18,   157,   158,    94,
-    31,    32,    33,    34,    35,    76,    36,    37,    22,    39,
-    90,    24,    23,   103,    25,    61,    59,    60,   103,   137,
-   103,    28,    29,    26,   103,    18,    38,   133,   111,    31,
-    32,    33,    34,    35,   103,    36,    37,    22,    39,    75,
-    24,    23,    75,    25,    75,   141,    61,    59,    60,    83,
-    28,    29,    26,    81,    18,    38,   135,   111,    31,    32,
-    33,    34,    35,   103,    36,    37,    22,    39,   148,    24,
-    23,    61,    25,    61,    59,    60,   147,   157,   158,    28,
-    29,    26,    61,    18,    38,   145,    75,    31,    32,    33,
-    34,    35,    75,    36,    37,   155,    39,    13,    14,    15,
-    16,     8,     9,   150,   103,    10,    11,    12,    28,    29,
-     6,    22,   103,    38,    24,    23,   166,    25,    61,    59,
-    60,    61,    59,    60,    53,    48,    26,   103,    18,   169,
-    52,   103,    31,    32,    33,    34,    35,   172,    36,    37,
-    22,    39,   103,    24,    23,   nil,    25,    54,   151,   nil,
-   nil,   161,   nil,    28,    29,    26,   nil,    18,    38,   nil,
-   nil,    31,    32,    33,    34,    35,   nil,    36,    37,    22,
-    39,   nil,    24,    23,    75,    25,   nil,    74,    71,    72,
-    73,   nil,    28,    29,    26,   nil,   nil,    38,   nil,   nil,
-    31,    32,    33,    34,    35,   nil,    36,    37,    22,    39,
-   nil,    24,    23,    75,    25,   nil,    74,    71,    72,    73,
-   nil,    28,    29,    26,   nil,   nil,    38,   nil,   nil,    31,
-    32,    33,    34,    35,   nil,    36,    37,    22,    39,   nil,
-    24,    23,   nil,    25,    61,    59,    60,    95,    96,    97,
-    28,    29,    26,   nil,   nil,    38,   nil,   nil,    31,    32,
-    33,    34,    35,   nil,    36,    37,    22,    39,   nil,    24,
-    23,   nil,    25,    61,    59,    60,    61,    59,    60,    28,
-    29,    26,   nil,   nil,    38,   nil,   nil,    31,    32,    33,
-    34,    35,   nil,    36,    37,    81,    39,    22,   nil,   nil,
-    24,    23,   nil,    25,    61,    59,    60,   nil,    28,    29,
-   nil,   nil,    26,    38,    61,    59,    60,   nil,    31,    32,
-    33,    34,    35,   nil,    36,    37,    83,    39,    22,   nil,
-   nil,    24,    23,   nil,    25,    61,    59,    60,   nil,    28,
-    29,   nil,   nil,    26,    38,    18,    61,    59,    60,    31,
-    32,    33,    34,    35,   nil,    36,    37,    22,    39,   nil,
-    24,    23,   nil,    25,    61,    59,    60,   nil,   nil,   nil,
-    28,    29,    26,   nil,    18,    38,   nil,   nil,    31,    32,
-    33,    34,    35,   nil,    36,    37,    22,    39,   nil,    24,
-    23,   nil,    25,   nil,   nil,   nil,   nil,   nil,   nil,    28,
-    29,    26,   nil,    18,    38,   nil,   nil,    31,    32,    33,
-    34,    35,   nil,    36,    37,    22,    39,   nil,    24,    23,
-   nil,    25,   nil,   nil,   nil,   nil,   nil,   nil,    28,    29,
-    26,   nil,    18,    38,   nil,   nil,    31,    32,    33,    34,
-    35,   nil,    36,    37,    22,    39,   nil,    24,    23,   nil,
-    25,   nil,   nil,   nil,   nil,   nil,   nil,    28,    29,    26,
-   nil,    18,    38,   nil,   nil,    31,    32,    33,    34,    35,
-   nil,    36,    37,    22,    39,   nil,    24,    23,   nil,    25,
-   nil,   nil,   nil,   nil,   nil,   nil,    28,    29,    26,   nil,
-    18,    38,   nil,   nil,    31,    32,    33,    34,    35,   nil,
-    36,    37,    22,    39,   nil,    24,    23,   nil,    25,   nil,
-   nil,   nil,   nil,   nil,   nil,    28,    29,    26,   nil,    18,
-    38,   nil,   nil,    31,    32,    33,    34,    35,   nil,    36,
-    37,    22,    39,   nil,    24,    23,   nil,    25,   nil,   nil,
-   nil,   nil,   nil,   nil,    28,    29,    26,   nil,    18,    38,
-   nil,   nil,    31,    32,    33,    34,    35,   nil,    36,    37,
-    22,    39,   nil,    24,    23,   nil,    25,   nil,   nil,   nil,
-   nil,   nil,   nil,    28,    29,    26,   nil,    18,    38,   nil,
-   nil,    31,    32,    33,    34,    35,   nil,    36,    37,    22,
-    39,   nil,    24,    23,   nil,    25,   nil,   nil,   nil,   nil,
-   nil,   nil,    28,    29,    26,   nil,    18,    38,   nil,   nil,
-    31,    32,    33,    34,    35,   nil,    36,    37,    22,    39,
-   nil,    24,    23,   nil,    25,   nil,   nil,   nil,   nil,   nil,
-   nil,    28,    29,    26,   nil,   nil,    38,   nil,   nil,    31,
-    32,    33,    34,    35,   nil,    36,    37,    22,    39,   nil,
-    24,    23,   nil,    25,   nil,   nil,   nil,   nil,   nil,   nil,
-    28,    29,    26,   nil,   nil,    38,   nil,   nil,    31,    32,
-    33,    34,    35,   nil,    36,    37,    22,    39,   nil,    24,
-    23,   nil,    25,   nil,   nil,   nil,   nil,   nil,   nil,    28,
-    29,    26,   nil,   nil,    38,   nil,   nil,    31,    32,    33,
-    34,    35,   nil,    36,    37,    22,    39,   nil,    24,    23,
-   nil,    25,   nil,   nil,   nil,   nil,   nil,   nil,    28,    29,
-    26,   nil,   nil,    38,   nil,   nil,    31,    32,    33,    34,
-    35,   nil,    36,    37,    22,    39,   nil,    24,    23,   nil,
-    25,   nil,   nil,   nil,   nil,   nil,   nil,    28,    29,    26,
-   nil,   nil,    38,   nil,   nil,    31,    32,    33,    34,    35,
-   nil,    36,    37,    22,    39,   nil,    24,    23,   nil,    25,
-   nil,   nil,   nil,   nil,   nil,   nil,    28,    29,    26,   nil,
-   nil,    38,   nil,   nil,    31,    32,    33,    34,    35,   nil,
-    36,    37,    22,    39,   nil,    24,    23,   nil,    25,   nil,
-   nil,   nil,   nil,   nil,   nil,    28,    29,    26,   nil,   nil,
-    38,   nil,   nil,    31,    32,    33,    34,    35,   nil,    36,
-    37,    22,    39,   nil,    24,    23,   nil,    25,   nil,   nil,
-   nil,   nil,   nil,   nil,    28,    29,    26,   nil,   nil,    38,
-   nil,   nil,    31,    32,    33,    34,    35,   nil,    36,    37,
-    22,    39,   nil,    24,    23,   nil,    25,   nil,   nil,   nil,
-   nil,   nil,   nil,    28,    29,    26,   nil,   nil,    38,   nil,
-   nil,    31,    32,    33,    34,    35,   nil,    36,    37,    22,
-    39,   nil,    24,    23,   nil,    25,   nil,   nil,   nil,   nil,
-   nil,   nil,    28,    29,    26,   nil,   nil,    38,   nil,   nil,
-    31,    32,    33,    34,    35,   nil,    36,    37,    22,    39,
-   nil,    24,    23,   nil,    25,   nil,   nil,   nil,   nil,   nil,
-   nil,    28,    29,    26,   nil,   nil,    38,   nil,   nil,    31,
-    32,    33,    34,    35,   nil,    36,    37,    22,    39,   nil,
-    24,    23,   nil,    25,   nil,   nil,   nil,   nil,   nil,   nil,
-    28,    29,    26,   nil,   nil,    38,   nil,   nil,    31,    32,
-    33,    34,    35,   nil,    36,    37,    22,    39,   nil,    24,
-    23,   nil,    25,   nil,   nil,   nil,   nil,   nil,   nil,    28,
-    29,    26,   nil,   nil,    38,   nil,   nil,    31,    32,    33,
-    34,    35,   nil,    36,    37,    22,    39,   nil,    24,    23,
-   nil,    25,   nil,   nil,   nil,   nil,   nil,   nil,    28,    29,
-    26,   nil,   nil,    38,   nil,   nil,    31,    32,    33,    34,
-    35,   nil,    36,    37,    22,    39,   nil,    24,    23,   nil,
-    25,   nil,   nil,   nil,   nil,   nil,   nil,    28,    29,    26,
-   nil,    18,    38,   nil,   nil,    31,    32,    33,    34,    35,
-   nil,    36,    37,    22,    39,   nil,    24,    23,   nil,    25,
-   nil,   nil,   nil,   nil,   nil,   nil,    28,    29,    26,   nil,
-    18,    38,   nil,   nil,    31,    32,    33,    34,    35,   nil,
-    36,    37,    22,    39,   nil,    24,    23,   nil,    25,   nil,
-   nil,   nil,   nil,   nil,   nil,    28,    29,    26,   nil,   nil,
-    38,   nil,   nil,    31,    32,    33,    34,    35,   nil,    36,
-    37,    22,    39,   nil,    24,    23,   nil,    25,   nil,   nil,
-   nil,   nil,   nil,   nil,    28,    29,    26,   nil,    18,    38,
-   nil,   nil,    31,    32,    33,    34,    35,   nil,    36,    37,
-   nil,    39,   nil,    42,    43,   nil,    86,    44,    45,    46,
-   nil,   nil,    41,    28,    29,    85,   nil,    86,    38,   nil,
-   nil,    31,    32,    33,    34,    35,    85,    36,    37,   nil,
-    39,   nil,    31,    32,    33,    34,    35,   nil,    36,    37,
-   nil,    39,    28,    29,   nil,   nil,   nil,    38,   nil,   nil,
-   nil,   nil,   nil,    28,    29,   nil,    75,   nil,    38,    74,
-    71,    72,    73,   nil,    70,    69,    68,    67,    66,    65,
-    64,    63,    75,   nil,   nil,    74,    71,    72,    73,   nil,
-    70,    69,    68,    67,    66,    65,    64,    75,   nil,   nil,
-    74,    71,    72,    73,   nil,    70,    69,    68,    67,    66,
-    65,    64,    75,   nil,   nil,    74,    71,    72,    73,   nil,
-    70,    69,    68,    67,    66,    65,    64,    75,   nil,   nil,
-    74,    71,    72,    73,   nil,    70,    69,    68,    67,    66,
-    65,    64,    75,   nil,   nil,    74,    71,    72,    73,   nil,
-    70,    69,    68,    67,   -97,    75,   nil,   nil,    74,    71,
-    72,    73,   nil,    70,    69,    68,    75,   nil,   nil,    74,
-    71,    72,    73,    75,    70,    69,    74,    71,    72,    73,
-   nil,    70 ]
+    69,    68,   168,    33,    34,    37,   165,   159,   165,    36,
+    35,   160,   205,    39,   162,   337,     4,   269,   194,   135,
+    87,   261,   258,    88,   134,   204,    93,    82,    29,   115,
+   113,   114,    56,    57,    58,    51,   101,    59,    60,    61,
+    62,    63,    65,    66,    64,    67,    40,    79,    78,    77,
+    74,    75,    76,    93,    72,    80,    81,    83,    84,   222,
+   223,   166,   167,   166,   178,    85,   165,   336,    86,    11,
+   100,   115,   113,   114,   260,   115,   113,   114,   205,    41,
+    42,   115,   113,   114,    43,    44,   115,   113,   114,    70,
+    99,   204,   169,    52,    53,    54,    55,    73,   161,    38,
+   159,   163,    69,    68,   270,    33,    34,    37,   262,    46,
+    47,    36,    35,   278,    96,    39,   174,   157,   158,   259,
+    98,   166,   182,   115,   113,   114,   363,   339,   340,    82,
+    29,   115,   113,   114,    56,    57,    58,    51,   185,    59,
+    60,    61,    62,    63,    65,    66,    64,    67,    40,    79,
+    78,    77,    74,    75,    76,   304,    72,    80,    81,    83,
+    84,   186,   277,   187,   188,   339,   340,    85,   316,   102,
+    86,    11,   186,   318,   187,   188,   115,   113,   114,    11,
+    11,    41,    42,   115,   113,   114,    43,    44,   115,   113,
+   114,    70,   115,   113,   114,    52,    53,    54,    55,    73,
+   112,    38,   136,   172,    69,    68,   149,    33,    34,    37,
+   323,    46,    47,    36,    35,   194,   171,    39,   355,   115,
+   113,   114,   154,   115,   113,   114,   179,   205,   115,   113,
+   114,    82,    29,   115,   113,   114,    56,    57,    58,    51,
+   204,    59,    60,    61,    62,    63,    65,    66,    64,    67,
+    40,    79,    78,    77,    74,    75,    76,   183,    72,    80,
+    81,    83,    84,   357,   275,   215,    11,   192,    11,    85,
+   360,    11,    86,   135,   198,   372,    11,   274,   134,   133,
+   130,   131,   132,    41,    42,   115,   113,   114,    43,    44,
+    11,   205,    11,    70,   190,   205,    11,    52,    53,    54,
+    55,    73,   211,    38,   204,   205,    69,    68,   204,    33,
+    34,    37,   322,    46,    47,    36,    35,   324,   204,    39,
+   216,   115,   113,   114,   135,   115,   113,   114,   186,   135,
+   187,   188,   135,    82,    29,   135,   209,   135,    56,    57,
+    58,    51,   254,    59,    60,    61,    62,    63,    65,    66,
+    64,    67,    40,    79,    78,    77,    74,    75,    76,   276,
+    72,    80,    81,    83,    84,   186,   281,   187,   188,   159,
+   186,    85,   187,   188,    86,   105,   106,   135,    11,   107,
+   108,   109,   134,   133,    11,    41,    42,   115,   113,   114,
+    43,    44,   211,   205,    11,    70,   299,   205,   300,    52,
+    53,    54,    55,    73,   115,    38,   204,   205,    69,    68,
+   204,    33,    34,    37,   115,    46,    47,    36,    35,   135,
+   204,    39,   135,   115,   113,   114,   313,   115,   113,   114,
+   317,   205,   135,   319,   325,    82,    29,   134,   133,    11,
+    56,    57,    58,    51,   204,    59,    60,    61,    62,    63,
+    65,    66,    64,    67,    40,    79,    78,    77,    74,    75,
+    76,    11,    72,    80,    81,    83,    84,   186,   348,   187,
+   188,   356,   135,    85,   358,   362,    86,   134,   133,   130,
+   131,   132,   129,    11,   127,   128,   126,    41,    42,   146,
+   147,   148,    43,    44,   365,   205,    93,    70,    11,   205,
+   211,    52,    53,    54,    55,    73,   369,    38,   204,   205,
+    69,    68,   204,    33,    34,    37,    11,    46,    47,    36,
+    35,    11,   204,    39,    11,   115,   113,   114,   115,   113,
+   114,   379,    11,   205,   135,    11,   nil,    82,    29,   134,
+   133,   nil,    56,    57,    58,    51,   204,    59,    60,    61,
+    62,    63,    65,    66,    64,    67,    40,    79,    78,    77,
+    74,    75,    76,   nil,    72,    80,    81,    83,    84,   115,
+   113,   114,   nil,   nil,   135,    85,   nil,   nil,    86,   134,
+   133,   130,   131,   132,   129,   nil,   127,   128,   nil,    41,
+    42,   115,   113,   114,    43,    44,   153,   205,   nil,    70,
+   205,   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,
+   204,   205,   nil,   204,   115,   113,   114,   nil,   nil,    46,
+    47,   nil,    11,   nil,   204,    69,    68,   nil,    33,    34,
+    37,   115,   113,   114,    36,    35,   nil,   135,    39,   nil,
+   nil,   205,   134,   133,   130,   131,   132,   129,   115,   113,
+   114,   nil,    82,    29,   204,   nil,   nil,    56,    57,    58,
+    51,   nil,    59,    60,    61,    62,    63,    65,    66,    64,
+    67,    40,    79,    78,    77,    74,    75,    76,   nil,    72,
+    80,    81,    83,    84,   nil,   nil,   205,   115,   113,   114,
+    85,   nil,   nil,    86,   115,   113,   114,   nil,   nil,   204,
+   115,   113,   114,   205,    41,    42,   115,   113,   114,    43,
+    44,   115,   113,   114,    70,   nil,   204,   nil,    52,    53,
+    54,    55,    73,   nil,    38,   nil,   205,    69,    68,   nil,
+    33,    34,    37,   nil,    46,    47,    36,    35,   nil,   204,
+    39,   135,   115,   113,   114,   nil,   134,   133,   130,   131,
+   132,   129,   nil,   nil,    82,    29,   115,   113,   114,    56,
+    57,    58,    51,   nil,    59,    60,    61,    62,    63,    65,
+    66,    64,    67,    40,    79,    78,    77,    74,    75,    76,
+   nil,    72,    80,    81,    83,    84,   115,   113,   114,   nil,
+   nil,   135,    85,   nil,   nil,    86,   134,   133,   130,   131,
+   132,   129,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,
+   nil,    43,    44,   nil,   205,   nil,    70,   nil,   nil,   nil,
+    52,    53,    54,    55,    73,   nil,    38,   204,   205,    69,
+    68,   nil,    33,    34,    37,   nil,    46,    47,    36,    35,
+   135,   204,    39,   nil,   nil,   134,   133,   130,   131,   132,
+   129,   nil,   127,   128,   126,   125,    82,    29,   nil,   nil,
+   nil,    56,    57,    58,    51,   nil,    59,    60,    61,    62,
+    63,    65,    66,    64,    67,    40,    79,    78,    77,    74,
+    75,    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,
+   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,
+   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,    70,   nil,
+   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,   nil,
+   205,    69,    68,   nil,    33,    34,    37,   nil,    46,    47,
+    36,    35,   nil,   204,    39,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,    29,
+   nil,   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,
+    61,    62,    63,    65,    66,    64,    67,    40,    79,    78,
+    77,    74,    75,    76,   nil,    72,    80,    81,    83,    84,
+   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    41,    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,
+    70,   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,
+    38,   nil,   205,    69,    68,   nil,    33,    34,    37,   nil,
+    46,    47,    36,    35,   nil,   204,    39,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    82,    29,   nil,   nil,   nil,    56,    57,    58,    51,   nil,
+    59,    60,    61,    62,    63,    65,    66,    64,    67,    40,
+    79,    78,    77,    74,    75,    76,   nil,    72,    80,    81,
+    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,
+   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    41,    42,   nil,   nil,   nil,    43,    44,   nil,
+   nil,   nil,    70,   nil,   nil,   nil,    52,    53,    54,    55,
+    73,   nil,    38,   nil,   205,    69,    68,   nil,    33,    34,
+    37,   nil,    46,    47,    36,    35,   nil,   204,    39,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    82,    29,   nil,   nil,   nil,    56,    57,    58,
+    51,   nil,    59,    60,    61,    62,    63,    65,    66,    64,
+    67,    40,    79,    78,    77,    74,    75,    76,   nil,    72,
+    80,    81,    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,
+    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,   nil,    43,
+    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,    52,    53,
+    54,    55,    73,   nil,    38,   nil,   205,    69,    68,   nil,
+    33,    34,    37,   nil,    46,    47,    36,    35,   nil,   204,
+    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,   nil,    56,
+    57,    58,    51,   nil,    59,    60,    61,    62,    63,    65,
+    66,    64,    67,    40,    79,    78,    77,    74,    75,    76,
+   nil,    72,    80,    81,    83,    84,   nil,   nil,   nil,   nil,
+   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,
+   nil,    43,    44,    69,    68,   nil,    70,   nil,   nil,   nil,
+    52,    53,    54,    55,    73,   nil,    38,   nil,   205,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    46,    47,   nil,   nil,
+    82,   204,   nil,   nil,   nil,    56,    57,    58,    51,   nil,
+    59,    60,    61,    62,    63,    65,    66,    64,    67,   nil,
+    79,    78,    77,    74,    75,    76,   nil,    72,    80,    81,
+    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,
+   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,    69,    68,   nil,    33,    34,    37,   nil,   nil,   nil,
+    36,    35,    70,   nil,    39,   nil,    52,    53,    54,    55,
+    73,   nil,   nil,   nil,   205,   nil,   nil,   nil,    82,    29,
+   nil,   nil,   nil,    56,    57,    58,    51,   204,    59,    60,
+    61,    62,    63,    65,    66,    64,    67,    40,    79,    78,
+    77,    74,    75,    76,   nil,    72,    80,    81,    83,    84,
+   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    41,    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,
+    70,   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,
+    38,   nil,   205,    69,    68,   nil,    33,    34,    37,   nil,
+    46,    47,    36,    35,   nil,   204,    39,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    82,    29,   nil,   nil,   nil,    56,    57,    58,    51,   nil,
+    59,    60,    61,    62,    63,    65,    66,    64,    67,    40,
+    79,    78,    77,    74,    75,    76,   nil,    72,    80,    81,
+    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,
+   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    41,    42,   nil,   nil,   nil,    43,    44,   nil,
+   nil,   nil,    70,   nil,   nil,   nil,    52,    53,    54,    55,
+    73,   nil,    38,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    46,    47,   135,   nil,   176,   nil,   nil,   134,
+   133,   130,   131,   132,   129,   nil,   127,   128,   126,   125,
+   124,   123,   121,   122,   120,   119,   118,    69,    68,   nil,
+    33,    34,    37,   nil,   nil,   nil,    36,    35,   nil,   nil,
+    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,   nil,    56,
+    57,    58,    51,   nil,    59,    60,    61,    62,    63,    65,
+    66,    64,    67,    40,    79,    78,    77,    74,    75,    76,
+   nil,    72,    80,    81,    83,    84,    17,   nil,   nil,   nil,
+   nil,    23,    85,   nil,   nil,    86,    19,   nil,   nil,    20,
+    21,    10,    24,    26,    27,   nil,    41,    42,   nil,   nil,
+   nil,    43,    44,   nil,   nil,   nil,    70,   303,   nil,   nil,
+    52,    53,    54,    55,    73,   nil,    38,   nil,   nil,    12,
+    13,   nil,   nil,    14,    15,    16,    46,    47,     6,    11,
+    69,    68,   nil,    33,    34,    37,   nil,   nil,   nil,    36,
+    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,    29,   nil,
+   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,    61,
+    62,    63,    65,    66,    64,    67,    40,    79,    78,    77,
+    74,    75,    76,   nil,    72,    80,    81,    83,    84,    17,
+   nil,   nil,   nil,   nil,    23,    85,   nil,   nil,    86,    19,
+   nil,   nil,    20,    21,    10,    24,    26,    27,   nil,    41,
+    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,    70,
+   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,
+   nil,   nil,    12,    13,   nil,   nil,    14,    15,    16,    46,
+    47,   nil,    11,    69,    68,   nil,    33,    34,    37,   nil,
+   nil,   nil,    36,    35,   nil,   nil,    39,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    82,   nil,   nil,   nil,   nil,    56,    57,    58,    51,   nil,
+    59,    60,    61,    62,    63,    65,    66,    64,    67,    40,
+    79,    78,    77,    74,    75,    76,   nil,    72,    80,    81,
+    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,
+   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    41,    42,   nil,   nil,   nil,    43,    44,   153,
+   nil,   nil,    70,   nil,   nil,   nil,    52,    53,    54,    55,
+    73,   nil,    38,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    46,    47,   nil,    11,    69,    68,   nil,    33,
+    34,    37,   nil,   nil,   nil,    36,    35,   nil,   nil,    39,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,    82,    29,   nil,   nil,   nil,    56,    57,
+    58,    51,   nil,    59,    60,    61,    62,    63,    65,    66,
+    64,    67,    40,    79,    78,    77,    74,    75,    76,   nil,
+    72,    80,    81,    83,    84,   nil,   nil,   nil,   nil,   nil,
+   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,   nil,
+    43,    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,    52,
+    53,    54,    55,    73,   nil,    38,   nil,   nil,    69,    68,
+   nil,    33,    34,    37,   nil,    46,    47,    36,    35,   nil,
+   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,   nil,
+    56,    57,    58,    51,   nil,    59,    60,    61,    62,    63,
+    65,    66,    64,    67,    40,    79,    78,    77,    74,    75,
+    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,   nil,
+   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,
+   nil,   nil,    43,    44,   nil,   nil,   nil,    70,   nil,   nil,
+   nil,    52,    53,    54,    55,    73,   nil,    38,   nil,   nil,
+    69,    68,   nil,    33,    34,    37,   nil,    46,    47,    36,
+    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,   nil,   nil,
+   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,    61,
+    62,    63,    65,    66,    64,    67,    40,    79,    78,    77,
+    74,    75,    76,   nil,    72,    80,    81,    83,    84,   nil,
+   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,
+    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,    70,
+   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,
+   nil,   nil,    69,    68,   nil,    33,    34,    37,   nil,    46,
+    47,    36,    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,
+   nil,   nil,   nil,   nil,    56,    57,    58,    51,   nil,    59,
+    60,    61,    62,    63,    65,    66,    64,    67,    40,    79,
+    78,    77,    74,    75,    76,   nil,    72,    80,    81,    83,
+    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,
+    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,    41,    42,   nil,   nil,   nil,    43,    44,   nil,   nil,
+   nil,    70,   nil,   nil,   nil,    52,    53,    54,    55,    73,
+   nil,    38,   nil,   nil,    69,    68,   nil,    33,    34,    37,
+   nil,    46,    47,    36,    35,   nil,   nil,    39,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,    82,   nil,   nil,   nil,   nil,    56,    57,    58,    51,
+   nil,    59,    60,    61,    62,    63,    65,    66,    64,    67,
+    40,    79,    78,    77,    74,    75,    76,   nil,    72,    80,
+    81,    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,
+   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,    41,    42,   nil,   nil,   nil,    43,    44,
+   nil,   nil,   nil,    70,   nil,   nil,   nil,    52,    53,    54,
+    55,    73,   nil,    38,   nil,   nil,    69,    68,   nil,    33,
+    34,    37,   nil,    46,    47,    36,    35,   nil,   nil,    39,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,    82,   nil,   nil,   nil,   nil,    56,    57,
+    58,    51,   nil,    59,    60,    61,    62,    63,    65,    66,
+    64,    67,    40,    79,    78,    77,    74,    75,    76,   nil,
+    72,    80,    81,    83,    84,   nil,   nil,   nil,   nil,   nil,
+   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,   nil,
+    43,    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,    52,
+    53,    54,    55,    73,   nil,    38,   nil,   nil,    69,    68,
+   nil,    33,    34,    37,   nil,    46,    47,    36,    35,   nil,
+   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,    82,   nil,   nil,   nil,   nil,
+    56,    57,    58,    51,   nil,    59,    60,    61,    62,    63,
+    65,    66,    64,    67,    40,    79,    78,    77,    74,    75,
+    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,   nil,
+   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,
+   nil,   nil,    43,    44,   nil,   nil,   nil,    70,   nil,   nil,
+   nil,    52,    53,    54,    55,    73,   nil,    38,   nil,   nil,
+    69,    68,   nil,    33,    34,    37,   nil,    46,    47,    36,
+    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,   nil,   nil,
+   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,    61,
+    62,    63,    65,    66,    64,    67,    40,    79,    78,    77,
+    74,    75,    76,   nil,    72,    80,    81,    83,    84,   nil,
+   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,
+    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,    70,
+   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,
+   nil,   nil,    69,    68,   nil,    33,    34,    37,   nil,    46,
+    47,    36,    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,
+   nil,   nil,   nil,   nil,    56,    57,    58,    51,   nil,    59,
+    60,    61,    62,    63,    65,    66,    64,    67,    40,    79,
+    78,    77,    74,    75,    76,   nil,    72,    80,    81,    83,
+    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,
+    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,    41,    42,   nil,   nil,   nil,    43,    44,   nil,   nil,
+   nil,    70,   nil,   nil,   nil,    52,    53,    54,    55,    73,
+   nil,    38,   nil,   nil,    69,    68,   nil,    33,    34,    37,
+   nil,    46,    47,    36,    35,   nil,   nil,    39,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,    82,   nil,   nil,   nil,   nil,    56,    57,    58,    51,
+   nil,    59,    60,    61,    62,    63,    65,    66,    64,    67,
+    40,    79,    78,    77,    74,    75,    76,   nil,    72,    80,
+    81,    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,
+   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,    41,    42,   146,   147,   148,    43,    44,
+    69,    68,   nil,    70,   nil,   nil,   nil,    52,    53,    54,
+    55,    73,   nil,    38,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,    46,    47,   nil,   nil,    82,   nil,   nil,
+   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,    61,
+    62,    63,    65,    66,    64,    67,   nil,    79,    78,    77,
+    74,    75,    76,   nil,    72,    80,    81,    83,    84,   nil,
+   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    69,
+    68,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    70,
+   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    82,   nil,   nil,    46,
+    47,    56,    57,    58,    51,   nil,    59,    60,    61,    62,
+    63,    65,    66,    64,    67,   nil,    79,    78,    77,    74,
+    75,    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,
+   nil,   nil,   nil,   135,    85,   nil,   nil,    86,   134,   133,
+   130,   131,   132,   129,   nil,   127,   128,   126,   125,   124,
+   123,   121,   122,   120,   119,   118,   117,   nil,    70,   nil,
+   nil,   nil,    52,    53,    54,    55,    73,    69,    68,   nil,
+    33,    34,    37,   nil,   nil,   nil,    36,    35,    46,    47,
+    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,   nil,    56,
+    57,    58,    51,   nil,    59,    60,    61,    62,    63,    65,
+    66,    64,    67,    40,    79,    78,    77,    74,    75,    76,
+   nil,    72,    80,    81,    83,    84,   nil,   nil,   nil,   nil,
+   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,
+   nil,    43,    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,
+    52,    53,    54,    55,    73,   nil,    38,   nil,   nil,    69,
+    68,   nil,    33,    34,    37,   nil,    46,    47,    36,    35,
+   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,
+   nil,    56,    57,    58,    51,   nil,    59,    60,    61,    62,
+    63,    65,    66,    64,    67,    40,    79,    78,    77,    74,
+    75,    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,
+   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,
+   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,    70,   nil,
+   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,   nil,
+   nil,    69,    68,   nil,    33,    34,    37,   nil,    46,    47,
+    36,    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,    29,
+   nil,   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,
+    61,    62,    63,    65,    66,    64,    67,    40,    79,    78,
+    77,    74,    75,    76,   nil,    72,    80,    81,    83,    84,
+   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    41,    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,
+    70,   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,
+    38,   nil,   nil,    69,    68,   nil,    33,    34,    37,   nil,
+    46,    47,    36,    35,   nil,   nil,    39,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    82,    29,   nil,   nil,   nil,    56,    57,    58,    51,   nil,
+    59,    60,    61,    62,    63,    65,    66,    64,    67,    40,
+    79,    78,    77,    74,    75,    76,   nil,    72,    80,    81,
+    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,
+   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    41,    42,   nil,   nil,   nil,    43,    44,   nil,
+   nil,   nil,    70,   nil,   nil,   nil,    52,    53,    54,    55,
+    73,   nil,    38,   nil,   nil,    69,    68,   nil,    33,    34,
+    37,   nil,    46,    47,    36,    35,   nil,   nil,    39,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    82,    29,   nil,   nil,   nil,    56,    57,    58,
+    51,   nil,    59,    60,    61,    62,    63,    65,    66,    64,
+    67,    40,    79,    78,    77,    74,    75,    76,   nil,    72,
+    80,    81,    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,
+    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,   nil,    43,
+    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,    52,    53,
+    54,    55,    73,   nil,    38,   nil,   nil,    69,    68,   nil,
+    33,    34,    37,   nil,    46,    47,    36,    35,   nil,   nil,
+    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,   nil,    56,
+    57,    58,    51,   nil,    59,    60,    61,    62,    63,    65,
+    66,    64,    67,    40,    79,    78,    77,    74,    75,    76,
+   nil,    72,    80,    81,    83,    84,   nil,   nil,   nil,   nil,
+   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,
+   nil,    43,    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,
+    52,    53,    54,    55,    73,   nil,    38,   nil,   nil,    69,
+    68,   nil,    33,    34,    37,   nil,    46,    47,    36,    35,
+   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,
+   nil,    56,    57,    58,    51,   nil,    59,    60,    61,    62,
+    63,    65,    66,    64,    67,    40,    79,    78,    77,    74,
+    75,    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,
+   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,
+   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,    70,   nil,
+   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,   nil,
+   nil,    69,    68,   nil,    33,    34,    37,   nil,    46,    47,
+    36,    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,    29,
+   nil,   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,
+    61,    62,    63,    65,    66,    64,    67,    40,    79,    78,
+    77,    74,    75,    76,   nil,    72,    80,    81,    83,    84,
+   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    41,    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,
+    70,   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,
+    38,   nil,   nil,    69,    68,   nil,    33,    34,    37,   nil,
+    46,    47,    36,    35,   nil,   nil,    39,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    82,    29,   nil,   nil,   nil,    56,    57,    58,    51,   nil,
+    59,    60,    61,    62,    63,    65,    66,    64,    67,    40,
+    79,    78,    77,    74,    75,    76,   nil,    72,    80,    81,
+    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,
+   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    41,    42,   nil,   nil,   nil,    43,    44,   nil,
+   nil,   nil,    70,   nil,   nil,   nil,    52,    53,    54,    55,
+    73,   nil,    38,   nil,   nil,    69,    68,   nil,    33,    34,
+    37,   nil,    46,    47,    36,    35,   nil,   nil,    39,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    82,    29,   nil,   nil,   nil,    56,    57,    58,
+    51,   nil,    59,    60,    61,    62,    63,    65,    66,    64,
+    67,    40,    79,    78,    77,    74,    75,    76,   nil,    72,
+    80,    81,    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,
+    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,   nil,    43,
+    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,    52,    53,
+    54,    55,    73,   nil,    38,   nil,   nil,    69,    68,   nil,
+    33,    34,    37,   nil,    46,    47,    36,    35,   nil,   nil,
+    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    82,   nil,   nil,   nil,   nil,    56,
+    57,    58,    51,   nil,    59,    60,    61,    62,    63,    65,
+    66,    64,    67,    40,    79,    78,    77,    74,    75,    76,
+   nil,    72,    80,    81,    83,    84,   nil,   nil,   nil,   nil,
+   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,
+   nil,    43,    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,
+    52,    53,    54,    55,    73,   nil,    38,   nil,   nil,    69,
+    68,   nil,    33,    34,    37,   nil,    46,    47,    36,    35,
+   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    82,   nil,   nil,   nil,
+   nil,    56,    57,    58,    51,   nil,    59,    60,    61,    62,
+    63,    65,    66,    64,    67,    40,    79,    78,    77,    74,
+    75,    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,
+   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,
+   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,    70,   nil,
+   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,   nil,
+   nil,    69,    68,   nil,    33,    34,    37,   nil,    46,    47,
+    36,    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,   nil,
+   nil,   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,
+    61,    62,    63,    65,    66,    64,    67,    40,    79,    78,
+    77,    74,    75,    76,   nil,    72,    80,    81,    83,    84,
+   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    41,    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,
+    70,   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,
+    38,   nil,   nil,    69,    68,   nil,    33,    34,    37,   nil,
+    46,    47,    36,    35,   nil,   nil,    39,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    82,   nil,   nil,   nil,   nil,    56,    57,    58,    51,   nil,
+    59,    60,    61,    62,    63,    65,    66,    64,    67,    40,
+    79,    78,    77,    74,    75,    76,   nil,    72,    80,    81,
+    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,
+   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    41,    42,   nil,   nil,   nil,    43,    44,   nil,
+   nil,   nil,    70,   nil,   nil,   nil,    52,    53,    54,    55,
+    73,   nil,    38,   nil,   nil,    69,    68,   nil,    33,    34,
+    37,   nil,    46,    47,    36,    35,   nil,   nil,    39,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    82,   nil,   nil,   nil,   nil,    56,    57,    58,
+    51,   nil,    59,    60,    61,    62,    63,    65,    66,    64,
+    67,    40,    79,    78,    77,    74,    75,    76,   nil,    72,
+    80,    81,    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,
+    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,   nil,    43,
+    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,    52,    53,
+    54,    55,    73,   nil,    38,   nil,   nil,    69,    68,   nil,
+    33,    34,    37,   nil,    46,    47,    36,    35,   nil,   nil,
+    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    82,   nil,   nil,   nil,   nil,    56,
+    57,    58,    51,   nil,    59,    60,    61,    62,    63,    65,
+    66,    64,    67,    40,    79,    78,    77,    74,    75,    76,
+   nil,    72,    80,    81,    83,    84,   nil,   nil,   nil,   nil,
+   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,
+   nil,    43,    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,
+    52,    53,    54,    55,    73,   nil,    38,   nil,   nil,    69,
+    68,   nil,    33,    34,    37,   nil,    46,    47,    36,    35,
+   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    82,   nil,   nil,   nil,
+   nil,    56,    57,    58,    51,   nil,    59,    60,    61,    62,
+    63,    65,    66,    64,    67,    40,    79,    78,    77,    74,
+    75,    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,
+   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,
+   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,    70,   nil,
+   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,   nil,
+   nil,    69,    68,   nil,    33,    34,    37,   nil,    46,    47,
+    36,    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,   nil,
+   nil,   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,
+    61,    62,    63,    65,    66,    64,    67,    40,    79,    78,
+    77,    74,    75,    76,   nil,    72,    80,    81,    83,    84,
+   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    41,    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,
+    70,   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,
+    38,   nil,   nil,    69,    68,   nil,    33,    34,    37,   nil,
+    46,    47,    36,    35,   nil,   nil,    39,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    82,   nil,   nil,   nil,   nil,    56,    57,    58,    51,   nil,
+    59,    60,    61,    62,    63,    65,    66,    64,    67,    40,
+    79,    78,    77,    74,    75,    76,   nil,    72,    80,    81,
+    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,
+   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    41,    42,   nil,   nil,   nil,    43,    44,   nil,
+   nil,   nil,    70,   nil,   nil,   nil,    52,    53,    54,    55,
+    73,   nil,    38,   nil,   nil,    69,    68,   nil,    33,    34,
+    37,   nil,    46,    47,    36,    35,   nil,   nil,    39,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    82,   nil,   nil,   nil,   nil,    56,    57,    58,
+    51,   nil,    59,    60,    61,    62,    63,    65,    66,    64,
+    67,    40,    79,    78,    77,    74,    75,    76,   nil,    72,
+    80,    81,    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,
+    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,   nil,    43,
+    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,    52,    53,
+    54,    55,    73,   nil,    38,   nil,   nil,    69,    68,   nil,
+    33,    34,    37,   nil,    46,    47,    36,    35,   nil,   nil,
+    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    82,   nil,   nil,   nil,   nil,    56,
+    57,    58,    51,   nil,    59,    60,    61,    62,    63,    65,
+    66,    64,    67,    40,    79,    78,    77,    74,    75,    76,
+   nil,    72,    80,    81,    83,    84,   nil,   nil,   nil,   nil,
+   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,
+   nil,    43,    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,
+    52,    53,    54,    55,    73,   nil,    38,   nil,   nil,    69,
+    68,   nil,    33,    34,    37,   nil,    46,    47,    36,    35,
+   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    82,   nil,   nil,   nil,
+   nil,    56,    57,    58,    51,   nil,    59,    60,    61,    62,
+    63,    65,    66,    64,    67,    40,    79,    78,    77,    74,
+    75,    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,
+   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,
+   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,    70,   nil,
+   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,   239,
+   nil,    69,    68,   nil,    33,    34,    37,   nil,    46,    47,
+    36,    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,   nil,
+   nil,   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,
+    61,    62,    63,    65,    66,    64,    67,    40,    79,    78,
+    77,    74,    75,    76,   nil,    72,    80,    81,    83,    84,
+   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    41,    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,
+    70,   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,
+    38,   nil,   nil,    69,    68,   nil,    33,    34,    37,   nil,
+    46,    47,    36,    35,   nil,   nil,    39,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    82,   nil,   nil,   nil,   nil,    56,    57,    58,    51,   nil,
+    59,    60,    61,    62,    63,    65,    66,    64,    67,    40,
+    79,    78,    77,    74,    75,    76,   nil,    72,    80,    81,
+    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,
+   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    41,    42,   nil,   nil,   nil,    43,    44,   nil,
+   nil,   nil,    70,   nil,   nil,   nil,    52,    53,    54,    55,
+    73,   nil,    38,   nil,   nil,    69,    68,   nil,    33,    34,
+    37,   nil,    46,    47,    36,    35,   nil,   nil,    39,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    82,   nil,   nil,   nil,   nil,    56,    57,    58,
+    51,   nil,    59,    60,    61,    62,    63,    65,    66,    64,
+    67,    40,    79,    78,    77,    74,    75,    76,   nil,    72,
+    80,    81,    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,
+    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,   nil,    43,
+    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,    52,    53,
+    54,    55,    73,   nil,    38,   nil,   nil,    69,    68,   nil,
+    33,    34,    37,   nil,    46,    47,    36,    35,   nil,   nil,
+    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    82,   nil,   nil,   nil,   nil,    56,
+    57,    58,    51,   nil,    59,    60,    61,    62,    63,    65,
+    66,    64,    67,    40,    79,    78,    77,    74,    75,    76,
+   nil,    72,    80,    81,    83,    84,   nil,   nil,   nil,   nil,
+   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,
+   nil,    43,    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,
+    52,    53,    54,    55,    73,   nil,    38,   nil,   nil,    69,
+    68,   nil,    33,    34,    37,   nil,    46,    47,    36,    35,
+   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    82,   nil,   nil,   nil,
+   nil,    56,    57,    58,    51,   nil,    59,    60,    61,    62,
+    63,    65,    66,    64,    67,    40,    79,    78,    77,    74,
+    75,    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,
+   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,
+   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,    70,   nil,
+   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,   nil,
+   nil,    69,    68,   nil,    33,    34,    37,   nil,    46,    47,
+    36,    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,   nil,
+   nil,   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,
+    61,    62,    63,    65,    66,    64,    67,    40,    79,    78,
+    77,    74,    75,    76,   nil,    72,    80,    81,    83,    84,
+   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    41,    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,
+    70,   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,
+    38,   nil,   nil,    69,    68,   nil,    33,    34,    37,   nil,
+    46,    47,    36,    35,   nil,   nil,    39,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    82,   nil,   nil,   nil,   nil,    56,    57,    58,    51,   nil,
+    59,    60,    61,    62,    63,    65,    66,    64,    67,    40,
+    79,    78,    77,    74,    75,    76,   nil,    72,    80,    81,
+    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,
+   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    41,    42,   nil,   nil,   nil,    43,    44,   nil,
+   nil,   nil,    70,   nil,   nil,   nil,    52,    53,    54,    55,
+    73,   nil,    38,   nil,   nil,    69,    68,   nil,    33,    34,
+    37,   nil,    46,    47,    36,    35,   nil,   nil,    39,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    82,   nil,   nil,   nil,   nil,    56,    57,    58,
+    51,   nil,    59,    60,    61,    62,    63,    65,    66,    64,
+    67,    40,    79,    78,    77,    74,    75,    76,   nil,    72,
+    80,    81,    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,
+    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,   nil,    43,
+    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,    52,    53,
+    54,    55,    73,   nil,    38,   nil,   nil,    69,    68,   nil,
+    33,    34,    37,   nil,    46,    47,    36,    35,   nil,   nil,
+    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    82,   nil,   nil,   nil,   nil,    56,
+    57,    58,    51,   nil,    59,    60,    61,    62,    63,    65,
+    66,    64,    67,    40,    79,    78,    77,    74,    75,    76,
+   nil,    72,    80,    81,    83,    84,   nil,   nil,   nil,   nil,
+   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,
+   nil,    43,    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,
+    52,    53,    54,    55,    73,   nil,    38,   nil,   nil,    69,
+    68,   nil,    33,    34,    37,   nil,    46,    47,    36,    35,
+   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,
+   nil,    56,    57,    58,    51,   nil,    59,    60,    61,    62,
+    63,    65,    66,    64,    67,    40,    79,    78,    77,    74,
+    75,    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,
+   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,
+   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,    70,   nil,
+   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,   nil,
+   nil,    69,    68,   nil,    33,    34,    37,   nil,    46,    47,
+    36,    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,   nil,
+   nil,   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,
+    61,    62,    63,    65,    66,    64,    67,    40,    79,    78,
+    77,    74,    75,    76,   nil,    72,    80,    81,    83,    84,
+   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    41,    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,
+    70,   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,
+    38,   nil,   nil,    69,    68,   nil,    33,    34,    37,   nil,
+    46,    47,    36,    35,   nil,   nil,    39,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    82,    29,   nil,   nil,   nil,    56,    57,    58,    51,   nil,
+    59,    60,    61,    62,    63,    65,    66,    64,    67,    40,
+    79,    78,    77,    74,    75,    76,   nil,    72,    80,    81,
+    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,
+   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    41,    42,   nil,   nil,   nil,    43,    44,   nil,
+   nil,   nil,    70,   nil,   nil,   nil,    52,    53,    54,    55,
+    73,   nil,    38,   nil,   nil,    69,    68,   nil,    33,    34,
+    37,   nil,    46,    47,    36,    35,   nil,   nil,    39,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    82,    29,   nil,   nil,   nil,    56,    57,    58,
+    51,   nil,    59,    60,    61,    62,    63,    65,    66,    64,
+    67,    40,    79,    78,    77,    74,    75,    76,   nil,    72,
+    80,    81,    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,
+    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,   nil,    43,
+    44,   nil,   nil,   266,    70,   nil,   nil,   nil,    52,    53,
+    54,    55,    73,   nil,    38,   nil,   nil,    69,    68,   nil,
+    33,    34,    37,   nil,    46,    47,    36,    35,   nil,   nil,
+    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,   nil,    56,
+    57,    58,    51,   nil,    59,    60,    61,    62,    63,    65,
+    66,    64,    67,    40,    79,    78,    77,    74,    75,    76,
+   nil,    72,    80,    81,    83,    84,   nil,   nil,   nil,   nil,
+   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,
+   nil,    43,    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,
+    52,    53,    54,    55,    73,   nil,    38,   nil,   nil,    69,
+    68,   nil,    33,    34,    37,   nil,    46,    47,    36,    35,
+   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,
+   nil,    56,    57,    58,    51,   nil,    59,    60,    61,    62,
+    63,    65,    66,    64,    67,    40,    79,    78,    77,    74,
+    75,    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,
+   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,
+   nil,   nil,   nil,    43,    44,   nil,   nil,   266,    70,   nil,
+   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,   nil,
+   nil,    69,    68,   nil,    33,    34,    37,   nil,    46,    47,
+    36,    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,    29,
+   nil,   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,
+    61,    62,    63,    65,    66,    64,    67,    40,    79,    78,
+    77,    74,    75,    76,   nil,    72,    80,    81,    83,    84,
+   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    41,    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,
+    70,   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,
+    38,   nil,   nil,    69,    68,   nil,    33,    34,    37,   nil,
+    46,    47,    36,    35,   nil,   nil,    39,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    82,    29,   nil,   nil,   nil,    56,    57,    58,    51,   nil,
+    59,    60,    61,    62,    63,    65,    66,    64,    67,    40,
+    79,    78,    77,    74,    75,    76,   nil,    72,    80,    81,
+    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,
+   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    41,    42,   nil,   nil,   nil,    43,    44,   nil,
+   nil,   nil,    70,   nil,   nil,   nil,    52,    53,    54,    55,
+    73,   nil,    38,   nil,   nil,    69,    68,   nil,    33,    34,
+    37,   nil,    46,    47,    36,    35,   nil,   nil,    39,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    82,    29,   nil,   nil,   nil,    56,    57,    58,
+    51,   nil,    59,    60,    61,    62,    63,    65,    66,    64,
+    67,    40,    79,    78,    77,    74,    75,    76,   nil,    72,
+    80,    81,    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,
+    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,   nil,    43,
+    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,    52,    53,
+    54,    55,    73,   nil,    38,   nil,   nil,    69,    68,   nil,
+    33,    34,    37,   nil,    46,    47,    36,    35,   nil,   nil,
+    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,   nil,    56,
+    57,    58,    51,   nil,    59,    60,    61,    62,    63,    65,
+    66,    64,    67,    40,    79,    78,    77,    74,    75,    76,
+   nil,    72,    80,    81,    83,    84,   nil,   nil,   nil,   nil,
+   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,
+   nil,    43,    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,
+    52,    53,    54,    55,    73,   nil,    38,   nil,   nil,    69,
+    68,   nil,    33,    34,    37,   nil,    46,    47,    36,    35,
+   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,
+   nil,    56,    57,    58,    51,   nil,    59,    60,    61,    62,
+    63,    65,    66,    64,    67,    40,    79,    78,    77,    74,
+    75,    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,
+   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,
+   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,    70,   nil,
+   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,   nil,
+   nil,    69,    68,   nil,    33,    34,    37,   nil,    46,    47,
+    36,    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,    29,
+   nil,   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,
+    61,    62,    63,    65,    66,    64,    67,    40,    79,    78,
+    77,    74,    75,    76,   nil,    72,    80,    81,    83,    84,
+   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    41,    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,
+    70,   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,
+    38,   nil,   nil,    69,    68,   nil,    33,    34,    37,   nil,
+    46,    47,    36,    35,   nil,   nil,    39,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    82,    29,   nil,   nil,   nil,    56,    57,    58,    51,   nil,
+    59,    60,    61,    62,    63,    65,    66,    64,    67,    40,
+    79,    78,    77,    74,    75,    76,   nil,    72,    80,    81,
+    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,
+   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    41,    42,   nil,   nil,   nil,    43,    44,   nil,
+   nil,   266,    70,   nil,   nil,   nil,    52,    53,    54,    55,
+    73,   nil,    38,   nil,   nil,    69,    68,   nil,    33,    34,
+    37,   nil,    46,    47,    36,    35,   nil,   nil,    39,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    82,    29,   nil,   nil,   nil,    56,    57,    58,
+    51,   nil,    59,    60,    61,    62,    63,    65,    66,    64,
+    67,    40,    79,    78,    77,    74,    75,    76,   nil,    72,
+    80,    81,    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,
+    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,   nil,    43,
+    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,    52,    53,
+    54,    55,    73,   nil,    38,   nil,   nil,    69,    68,   nil,
+    33,    34,    37,   nil,    46,    47,    36,    35,   nil,   nil,
+    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,   nil,    56,
+    57,    58,    51,   nil,    59,    60,    61,    62,    63,    65,
+    66,    64,    67,    40,    79,    78,    77,    74,    75,    76,
+   nil,    72,    80,    81,    83,    84,   nil,   nil,   nil,   nil,
+   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,
+   nil,    43,    44,   nil,   nil,   266,    70,   nil,   nil,   nil,
+    52,    53,    54,    55,    73,   nil,    38,   nil,   nil,    69,
+    68,   nil,    33,    34,    37,   nil,    46,    47,    36,    35,
+   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,
+   nil,    56,    57,    58,    51,   nil,    59,    60,    61,    62,
+    63,    65,    66,    64,    67,    40,    79,    78,    77,    74,
+    75,    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,
+   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,
+   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,    70,   nil,
+   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,   nil,
+   nil,    69,    68,   nil,    33,    34,    37,   nil,    46,    47,
+    36,    35,   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,    29,
+   nil,   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,
+    61,    62,    63,    65,    66,    64,    67,    40,    79,    78,
+    77,    74,    75,    76,   nil,    72,    80,    81,    83,    84,
+   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    41,    42,   nil,   nil,   nil,    43,    44,   nil,   nil,   nil,
+    70,   nil,   nil,   nil,    52,    53,    54,    55,    73,   nil,
+    38,   nil,   nil,    69,    68,   nil,    33,    34,    37,   nil,
+    46,    47,    36,    35,   nil,   nil,    39,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    82,   nil,   nil,   nil,   nil,    56,    57,    58,    51,   nil,
+    59,    60,    61,    62,    63,    65,    66,    64,    67,    40,
+    79,    78,    77,    74,    75,    76,   nil,    72,    80,    81,
+    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,    85,   nil,
+   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    41,    42,   nil,   nil,   nil,    43,    44,   nil,
+   nil,   nil,    70,   nil,   nil,   nil,    52,    53,    54,    55,
+    73,   nil,    38,   nil,   nil,    69,    68,   nil,    33,    34,
+    37,   nil,    46,    47,    36,    35,   nil,   nil,    39,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    82,    29,   nil,   nil,   nil,    56,    57,    58,
+    51,   nil,    59,    60,    61,    62,    63,    65,    66,    64,
+    67,    40,    79,    78,    77,    74,    75,    76,   nil,    72,
+    80,    81,    83,    84,   nil,   nil,   nil,   nil,   nil,   nil,
+    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,   nil,    43,
+    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,    52,    53,
+    54,    55,    73,   nil,    38,   nil,   nil,    69,    68,   nil,
+    33,    34,    37,   nil,    46,    47,    36,    35,   nil,   nil,
+    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    82,   nil,   nil,   nil,   nil,    56,
+    57,    58,    51,   nil,    59,    60,    61,    62,    63,    65,
+    66,    64,    67,    40,    79,    78,    77,    74,    75,    76,
+   nil,    72,    80,    81,    83,    84,   nil,   nil,   nil,   nil,
+   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,   nil,   nil,
+   nil,    43,    44,   nil,   nil,   nil,    70,   nil,   nil,   nil,
+    52,    53,    54,    55,    73,   nil,    38,   nil,   nil,    69,
+    68,   nil,    33,    34,    37,   nil,    46,    47,    36,    35,
+   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    82,    29,   nil,   nil,
+   nil,    56,    57,    58,    51,   nil,    59,    60,    61,    62,
+    63,    65,    66,    64,    67,    40,    79,    78,    77,    74,
+    75,    76,   nil,    72,    80,    81,    83,    84,   nil,   nil,
+   nil,   nil,   nil,   nil,    85,   nil,   nil,    86,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    41,    42,
+    69,    68,   nil,    43,    44,   nil,   nil,   nil,    70,   nil,
+   nil,   nil,    52,    53,    54,    55,    73,   nil,    38,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,    46,    47,
+   nil,   nil,    56,    57,    58,    51,   nil,    59,    60,    61,
+    62,    63,    65,    66,    64,    67,   nil,    79,    78,    77,
+    74,    75,    76,   nil,    72,    80,    81,    83,    84,   nil,
+   nil,   nil,   nil,   nil,   135,    85,   nil,   nil,    86,   134,
+   133,   130,   131,   132,   129,   nil,   127,   128,   126,   125,
+   124,   123,   121,   122,   120,   119,   118,   nil,   nil,    70,
+   nil,   nil,   nil,    52,    53,    54,    55,    73,   135,   nil,
+   nil,   nil,   nil,   134,   133,   130,   131,   132,   129,   nil,
+   127,   128,   126,   125,   124,   123,   121,   122,   120,   119,
+   118,   135,   nil,   nil,   nil,   nil,   134,   133,   130,   131,
+   132,   129,   nil,   127,   128,   126,   125,   124,   123,   121,
+   122,   120,   119,   118,   135,   nil,   nil,   nil,   nil,   134,
+   133,   130,   131,   132,   129,   nil,   127,   128,   126,   125,
+   124,   123,   121,   122,   120,   119,   118,   135,   nil,   nil,
+   nil,   nil,   134,   133,   130,   131,   132,   129,   nil,   127,
+   128,   126,   125,   124,   123,   121,   122,   120,   119,   118,
+   135,   nil,   nil,   nil,   nil,   134,   133,   130,   131,   132,
+   129,   nil,   127,   128,   126,   125,   124,   123,   121,   122,
+  -215,   135,   nil,   nil,   nil,   nil,   134,   133,   130,   131,
+   132,   129,   nil,   127,   128,   126,   125,   124,   123,   135,
+   nil,   nil,   nil,   nil,   134,   133,   130,   131,   132,   129,
+   nil,   127,   128,   126,   125,   124,   123,   135,   nil,   nil,
+   nil,   nil,   134,   133,   130,   131,   132,   129,   nil,   127,
+   128,   126,   125,   124 ]
 
 racc_action_check = [
-   120,    30,    30,   120,   120,   120,   120,    13,   120,   120,
-   120,   120,   120,   120,   120,    38,    13,   126,    38,    38,
-   126,    38,     1,   136,   136,   136,     4,   138,   138,   138,
-    38,   127,    38,     8,   127,     9,    38,    38,    38,    38,
-    38,   128,    38,    38,   128,    38,    39,    39,    39,    81,
-   120,   138,    81,    81,    10,    81,   136,    38,    38,    91,
-    91,    91,    38,    38,    81,    11,    81,   140,   140,    39,
-    81,    81,    81,    81,    81,    21,    81,    81,    83,    81,
-    34,    83,    83,    47,    83,   105,   105,   105,    49,    91,
-    50,    81,    81,    83,    51,    83,    81,    81,    53,    83,
-    83,    83,    83,    83,    55,    83,    83,   111,    83,    77,
-   111,   111,    78,   111,    79,   105,   112,   112,   112,    85,
-    83,    83,   111,    86,   111,    83,    83,   109,   111,   111,
-   111,   111,   111,   110,   111,   111,     3,   111,   113,     3,
-     3,   115,     3,   132,   132,   132,   112,   142,   142,   111,
-   111,     3,   116,     3,   111,   111,   129,     3,     3,     3,
-     3,     3,   130,     3,     3,   139,     3,     3,     3,     3,
-     3,     3,     3,   132,   143,     3,     3,     3,     3,     3,
-     3,    14,   147,     3,    14,    14,   154,    14,   134,   134,
-   134,   146,   146,   146,    12,   157,    14,   158,    14,   163,
-    12,   167,    14,    14,    14,    14,    14,   171,    14,    14,
-    18,    14,   172,    18,    18,   nil,    18,    12,   134,   nil,
-   nil,   146,   nil,    14,    14,    18,   nil,    18,    14,   nil,
-   nil,    18,    18,    18,    18,    18,   nil,    18,    18,    22,
-    18,   nil,    22,    22,    80,    22,   nil,    80,    80,    80,
-    80,   nil,    18,    18,    22,   nil,   nil,    18,   nil,   nil,
-    22,    22,    22,    22,    22,   nil,    22,    22,    23,    22,
-   nil,    23,    23,   125,    23,   nil,   125,   125,   125,   125,
-   nil,    22,    22,    23,   nil,   nil,    22,   nil,   nil,    23,
-    23,    23,    23,    23,   nil,    23,    23,    24,    23,   nil,
-    24,    24,   nil,    24,    17,    17,    17,    52,    52,    52,
-    23,    23,    24,   nil,   nil,    23,   nil,   nil,    24,    24,
-    24,    24,    24,   nil,    24,    24,    25,    24,   nil,    25,
-    25,   nil,    25,    58,    58,    58,    98,    98,    98,    24,
-    24,    25,   nil,   nil,    24,   nil,   nil,    25,    25,    25,
-    25,    25,   nil,    25,    25,    25,    25,    26,   nil,   nil,
-    26,    26,   nil,    26,    99,    99,    99,   nil,    25,    25,
-   nil,   nil,    26,    25,   100,   100,   100,   nil,    26,    26,
-    26,    26,    26,   nil,    26,    26,    26,    26,    42,   nil,
-   nil,    42,    42,   nil,    42,   101,   101,   101,   nil,    26,
-    26,   nil,   nil,    42,    26,    42,   102,   102,   102,    42,
-    42,    42,    42,    42,   nil,    42,    42,    43,    42,   nil,
-    43,    43,   nil,    43,   164,   164,   164,   nil,   nil,   nil,
-    42,    42,    43,   nil,    43,    42,   nil,   nil,    43,    43,
-    43,    43,    43,   nil,    43,    43,    44,    43,   nil,    44,
-    44,   nil,    44,   nil,   nil,   nil,   nil,   nil,   nil,    43,
-    43,    44,   nil,    44,    43,   nil,   nil,    44,    44,    44,
-    44,    44,   nil,    44,    44,    45,    44,   nil,    45,    45,
-   nil,    45,   nil,   nil,   nil,   nil,   nil,   nil,    44,    44,
-    45,   nil,    45,    44,   nil,   nil,    45,    45,    45,    45,
-    45,   nil,    45,    45,    46,    45,   nil,    46,    46,   nil,
-    46,   nil,   nil,   nil,   nil,   nil,   nil,    45,    45,    46,
-   nil,    46,    45,   nil,   nil,    46,    46,    46,    46,    46,
-   nil,    46,    46,    48,    46,   nil,    48,    48,   nil,    48,
-   nil,   nil,   nil,   nil,   nil,   nil,    46,    46,    48,   nil,
-    48,    46,   nil,   nil,    48,    48,    48,    48,    48,   nil,
-    48,    48,    54,    48,   nil,    54,    54,   nil,    54,   nil,
-   nil,   nil,   nil,   nil,   nil,    48,    48,    54,   nil,    54,
-    48,   nil,   nil,    54,    54,    54,    54,    54,   nil,    54,
-    54,    59,    54,   nil,    59,    59,   nil,    59,   nil,   nil,
-   nil,   nil,   nil,   nil,    54,    54,    59,   nil,    59,    54,
-   nil,   nil,    59,    59,    59,    59,    59,   nil,    59,    59,
-    60,    59,   nil,    60,    60,   nil,    60,   nil,   nil,   nil,
-   nil,   nil,   nil,    59,    59,    60,   nil,    60,    59,   nil,
-   nil,    60,    60,    60,    60,    60,   nil,    60,    60,    61,
-    60,   nil,    61,    61,   nil,    61,   nil,   nil,   nil,   nil,
-   nil,   nil,    60,    60,    61,   nil,    61,    60,   nil,   nil,
-    61,    61,    61,    61,    61,   nil,    61,    61,    63,    61,
-   nil,    63,    63,   nil,    63,   nil,   nil,   nil,   nil,   nil,
-   nil,    61,    61,    63,   nil,   nil,    61,   nil,   nil,    63,
-    63,    63,    63,    63,   nil,    63,    63,    64,    63,   nil,
-    64,    64,   nil,    64,   nil,   nil,   nil,   nil,   nil,   nil,
-    63,    63,    64,   nil,   nil,    63,   nil,   nil,    64,    64,
-    64,    64,    64,   nil,    64,    64,    65,    64,   nil,    65,
-    65,   nil,    65,   nil,   nil,   nil,   nil,   nil,   nil,    64,
-    64,    65,   nil,   nil,    64,   nil,   nil,    65,    65,    65,
-    65,    65,   nil,    65,    65,    66,    65,   nil,    66,    66,
-   nil,    66,   nil,   nil,   nil,   nil,   nil,   nil,    65,    65,
-    66,   nil,   nil,    65,   nil,   nil,    66,    66,    66,    66,
-    66,   nil,    66,    66,    67,    66,   nil,    67,    67,   nil,
-    67,   nil,   nil,   nil,   nil,   nil,   nil,    66,    66,    67,
-   nil,   nil,    66,   nil,   nil,    67,    67,    67,    67,    67,
-   nil,    67,    67,    68,    67,   nil,    68,    68,   nil,    68,
-   nil,   nil,   nil,   nil,   nil,   nil,    67,    67,    68,   nil,
-   nil,    67,   nil,   nil,    68,    68,    68,    68,    68,   nil,
-    68,    68,    69,    68,   nil,    69,    69,   nil,    69,   nil,
-   nil,   nil,   nil,   nil,   nil,    68,    68,    69,   nil,   nil,
-    68,   nil,   nil,    69,    69,    69,    69,    69,   nil,    69,
-    69,    70,    69,   nil,    70,    70,   nil,    70,   nil,   nil,
-   nil,   nil,   nil,   nil,    69,    69,    70,   nil,   nil,    69,
-   nil,   nil,    70,    70,    70,    70,    70,   nil,    70,    70,
-    71,    70,   nil,    71,    71,   nil,    71,   nil,   nil,   nil,
-   nil,   nil,   nil,    70,    70,    71,   nil,   nil,    70,   nil,
-   nil,    71,    71,    71,    71,    71,   nil,    71,    71,    72,
-    71,   nil,    72,    72,   nil,    72,   nil,   nil,   nil,   nil,
-   nil,   nil,    71,    71,    72,   nil,   nil,    71,   nil,   nil,
-    72,    72,    72,    72,    72,   nil,    72,    72,    73,    72,
-   nil,    73,    73,   nil,    73,   nil,   nil,   nil,   nil,   nil,
-   nil,    72,    72,    73,   nil,   nil,    72,   nil,   nil,    73,
-    73,    73,    73,    73,   nil,    73,    73,    74,    73,   nil,
-    74,    74,   nil,    74,   nil,   nil,   nil,   nil,   nil,   nil,
-    73,    73,    74,   nil,   nil,    73,   nil,   nil,    74,    74,
-    74,    74,    74,   nil,    74,    74,    75,    74,   nil,    75,
-    75,   nil,    75,   nil,   nil,   nil,   nil,   nil,   nil,    74,
-    74,    75,   nil,   nil,    74,   nil,   nil,    75,    75,    75,
-    75,    75,   nil,    75,    75,    76,    75,   nil,    76,    76,
-   nil,    76,   nil,   nil,   nil,   nil,   nil,   nil,    75,    75,
-    76,   nil,   nil,    75,   nil,   nil,    76,    76,    76,    76,
-    76,   nil,    76,    76,    90,    76,   nil,    90,    90,   nil,
-    90,   nil,   nil,   nil,   nil,   nil,   nil,    76,    76,    90,
-   nil,    90,    76,   nil,   nil,    90,    90,    90,    90,    90,
-   nil,    90,    90,   148,    90,   nil,   148,   148,   nil,   148,
-   nil,   nil,   nil,   nil,   nil,   nil,    90,    90,   148,   nil,
-   148,    90,   nil,   nil,   148,   148,   148,   148,   148,   nil,
-   148,   148,   149,   148,   nil,   149,   149,   nil,   149,   nil,
-   nil,   nil,   nil,   nil,   nil,   148,   148,   149,   nil,   nil,
-   148,   nil,   nil,   149,   149,   149,   149,   149,   nil,   149,
-   149,   169,   149,   nil,   169,   169,   nil,   169,   nil,   nil,
-   nil,   nil,   nil,   nil,   149,   149,   169,   nil,   169,   149,
-   nil,   nil,   169,   169,   169,   169,   169,   nil,   169,   169,
-   nil,   169,   nil,     5,     5,   nil,    28,     5,     5,     5,
-   nil,   nil,     5,   169,   169,    28,   nil,    29,   169,   nil,
-   nil,    28,    28,    28,    28,    28,    29,    28,    28,   nil,
-    28,   nil,    29,    29,    29,    29,    29,   nil,    29,    29,
-   nil,    29,    28,    28,   nil,   nil,   nil,    28,   nil,   nil,
-   nil,   nil,   nil,    29,    29,   nil,    20,   nil,    29,    20,
-    20,    20,    20,   nil,    20,    20,    20,    20,    20,    20,
-    20,    20,   118,   nil,   nil,   118,   118,   118,   118,   nil,
-   118,   118,   118,   118,   118,   118,   118,   119,   nil,   nil,
+    69,    69,    59,    69,    69,    69,    52,    48,    71,    69,
+    69,    50,   348,    69,    51,   287,     1,   164,    84,   244,
+     4,   159,   159,     9,   244,   348,    12,    69,    69,   175,
+   175,   175,    69,    69,    69,    69,    16,    69,    69,    69,
+    69,    69,    69,    69,    69,    69,    69,    69,    69,    69,
+    69,    69,    69,    13,    69,    69,    69,    69,    69,   110,
+   110,    52,    52,    71,    71,    69,    73,   287,    69,    84,
+    16,   249,   249,   249,   159,   173,   173,   173,   376,    69,
+    69,   263,   263,   263,    69,    69,   267,   267,   267,    69,
+    16,   376,    59,    69,    69,    69,    69,    69,    50,    69,
+   334,    51,    68,    68,   164,    68,    68,    68,   159,    69,
+    69,    68,    68,   175,    14,    68,    69,    48,    48,   159,
+    15,    73,    73,   272,   272,   272,   334,   288,   288,    68,
+    68,   314,   314,   314,    68,    68,    68,    68,    80,    68,
+    68,    68,    68,    68,    68,    68,    68,    68,    68,    68,
+    68,    68,    68,    68,    68,   249,    68,    68,    68,    68,
+    68,   284,   173,   284,   284,   290,   290,    68,   263,    17,
+    68,    19,    80,   267,    80,    80,   320,   320,   320,    20,
+    23,    68,    68,   326,   326,   326,    68,    68,   359,   359,
+   359,    68,   170,   170,   170,    68,    68,    68,    68,    68,
+    27,    68,    32,    68,    96,    96,    42,    96,    96,    96,
+   272,    68,    68,    96,    96,   102,    68,    96,   314,   200,
+   200,   200,    44,   212,   212,   212,    72,   284,   271,   271,
+   271,    96,    96,   273,   273,   273,    96,    96,    96,    96,
+   284,    96,    96,    96,    96,    96,    96,    96,    96,    96,
+    96,    96,    96,    96,    96,    96,    96,    77,    96,    96,
+    96,    96,    96,   320,   170,   102,   102,    83,    85,    96,
+   326,    86,    96,   240,    91,   359,    92,   170,   240,   240,
+   240,   240,   240,    96,    96,    28,    28,    28,    96,    96,
+    94,   200,    95,    96,    81,   212,    97,    96,    96,    96,
+    96,    96,   100,    96,   200,    96,    98,    98,   212,    98,
+    98,    98,   271,    96,    96,    98,    98,   273,    96,    98,
+   103,   250,   250,   250,   137,   255,   255,   255,    81,   138,
+    81,    81,   139,    98,    98,   140,    99,   141,    98,    98,
+    98,    98,   152,    98,    98,    98,    98,    98,    98,    98,
+    98,    98,    98,    98,    98,    98,    98,    98,    98,   171,
+    98,    98,    98,    98,    98,   285,   180,   285,   285,   191,
+    99,    98,    99,    99,    98,    22,    22,   241,   203,    22,
+    22,    22,   241,   241,   207,    98,    98,   111,   111,   111,
+    98,    98,   208,   250,   210,    98,   213,   255,   216,    98,
+    98,    98,    98,    98,   224,    98,   250,    98,   149,   149,
+   255,   149,   149,   149,   225,    98,    98,   149,   149,   245,
+    98,   149,   246,   279,   279,   279,   260,   282,   282,   282,
+   265,   285,   242,   268,   274,   149,   149,   242,   242,   293,
+   149,   149,   149,   149,   285,   149,   149,   149,   149,   149,
+   149,   149,   149,   149,   149,   149,   149,   149,   149,   149,
+   149,   298,   149,   149,   149,   149,   149,   294,   300,   294,
+   294,   315,   235,   149,   321,   332,   149,   235,   235,   235,
+   235,   235,   235,   336,   235,   235,   235,   149,   149,   149,
+   149,   149,   149,   149,   337,   279,   339,   149,   340,   282,
+   343,   149,   149,   149,   149,   149,   346,   149,   279,   149,
+   154,   154,   282,   154,   154,   154,   366,   149,   149,   154,
+   154,   368,   149,   154,   370,   297,   297,   297,   306,   306,
+   306,   377,   378,   294,   243,   379,   nil,   154,   154,   243,
+   243,   nil,   154,   154,   154,   154,   294,   154,   154,   154,
+   154,   154,   154,   154,   154,   154,   154,   154,   154,   154,
+   154,   154,   154,   nil,   154,   154,   154,   154,   154,   309,
+   309,   309,   nil,   nil,   236,   154,   nil,   nil,   154,   236,
+   236,   236,   236,   236,   236,   nil,   236,   236,   nil,   154,
+   154,   217,   217,   217,   154,   154,   154,   297,   nil,   154,
+   306,   nil,   nil,   154,   154,   154,   154,   154,   nil,   154,
+   297,   154,   nil,   306,   311,   311,   311,   nil,   nil,   154,
+   154,   nil,   154,   nil,   154,   179,   179,   nil,   179,   179,
+   179,   328,   328,   328,   179,   179,   nil,   142,   179,   nil,
+   nil,   309,   142,   142,   142,   142,   142,   142,   218,   218,
+   218,   nil,   179,   179,   309,   nil,   nil,   179,   179,   179,
+   179,   nil,   179,   179,   179,   179,   179,   179,   179,   179,
+   179,   179,   179,   179,   179,   179,   179,   179,   nil,   179,
+   179,   179,   179,   179,   nil,   nil,   311,   219,   219,   219,
+   179,   nil,   nil,   179,   220,   220,   220,   nil,   nil,   311,
+   221,   221,   221,   328,   179,   179,   264,   264,   264,   179,
+   179,   301,   301,   301,   179,   nil,   328,   nil,   179,   179,
+   179,   179,   179,   nil,   179,   nil,   179,   183,   183,   nil,
+   183,   183,   183,   nil,   179,   179,   183,   183,   nil,   179,
+   183,   237,   353,   353,   353,   nil,   237,   237,   237,   237,
+   237,   237,   nil,   nil,   183,   183,   302,   302,   302,   183,
+   183,   183,   183,   nil,   183,   183,   183,   183,   183,   183,
+   183,   183,   183,   183,   183,   183,   183,   183,   183,   183,
+   nil,   183,   183,   183,   183,   183,   347,   347,   347,   nil,
+   nil,   238,   183,   nil,   nil,   183,   238,   238,   238,   238,
+   238,   238,   nil,   nil,   nil,   nil,   183,   183,   nil,   nil,
+   nil,   183,   183,   nil,   353,   nil,   183,   nil,   nil,   nil,
+   183,   183,   183,   183,   183,   nil,   183,   353,   183,   211,
+   211,   nil,   211,   211,   211,   nil,   183,   183,   211,   211,
+   234,   183,   211,   nil,   nil,   234,   234,   234,   234,   234,
+   234,   nil,   234,   234,   234,   234,   211,   211,   nil,   nil,
+   nil,   211,   211,   211,   211,   nil,   211,   211,   211,   211,
+   211,   211,   211,   211,   211,   211,   211,   211,   211,   211,
+   211,   211,   nil,   211,   211,   211,   211,   211,   nil,   nil,
+   nil,   nil,   nil,   nil,   211,   nil,   nil,   211,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   211,   211,
+   nil,   nil,   nil,   211,   211,   nil,   nil,   nil,   211,   nil,
+   nil,   nil,   211,   211,   211,   211,   211,   nil,   211,   nil,
+   211,   252,   252,   nil,   252,   252,   252,   nil,   211,   211,
+   252,   252,   nil,   211,   252,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   252,   252,
+   nil,   nil,   nil,   252,   252,   252,   252,   nil,   252,   252,
+   252,   252,   252,   252,   252,   252,   252,   252,   252,   252,
+   252,   252,   252,   252,   nil,   252,   252,   252,   252,   252,
+   nil,   nil,   nil,   nil,   nil,   nil,   252,   nil,   nil,   252,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   252,   252,   nil,   nil,   nil,   252,   252,   nil,   nil,   nil,
+   252,   nil,   nil,   nil,   252,   252,   252,   252,   252,   nil,
+   252,   nil,   252,   257,   257,   nil,   257,   257,   257,   nil,
+   252,   252,   257,   257,   nil,   252,   257,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   257,   257,   nil,   nil,   nil,   257,   257,   257,   257,   nil,
+   257,   257,   257,   257,   257,   257,   257,   257,   257,   257,
+   257,   257,   257,   257,   257,   257,   nil,   257,   257,   257,
+   257,   257,   nil,   nil,   nil,   nil,   nil,   nil,   257,   nil,
+   nil,   257,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   257,   257,   nil,   nil,   nil,   257,   257,   nil,
+   nil,   nil,   257,   nil,   nil,   nil,   257,   257,   257,   257,
+   257,   nil,   257,   nil,   257,   258,   258,   nil,   258,   258,
+   258,   nil,   257,   257,   258,   258,   nil,   257,   258,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   258,   258,   nil,   nil,   nil,   258,   258,   258,
+   258,   nil,   258,   258,   258,   258,   258,   258,   258,   258,
+   258,   258,   258,   258,   258,   258,   258,   258,   nil,   258,
+   258,   258,   258,   258,   nil,   nil,   nil,   nil,   nil,   nil,
+   258,   nil,   nil,   258,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   258,   258,   nil,   nil,   nil,   258,
+   258,   nil,   nil,   nil,   258,   nil,   nil,   nil,   258,   258,
+   258,   258,   258,   nil,   258,   nil,   258,   281,   281,   nil,
+   281,   281,   281,   nil,   258,   258,   281,   281,   nil,   258,
+   281,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   281,   281,   nil,   nil,   nil,   281,
+   281,   281,   281,   nil,   281,   281,   281,   281,   281,   281,
+   281,   281,   281,   281,   281,   281,   281,   281,   281,   281,
+   nil,   281,   281,   281,   281,   281,   nil,   nil,   nil,   nil,
+   nil,   nil,   281,   nil,   nil,   281,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   281,   281,   nil,   nil,
+   nil,   281,   281,   286,   286,   nil,   281,   nil,   nil,   nil,
+   281,   281,   281,   281,   281,   nil,   281,   nil,   281,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   281,   281,   nil,   nil,
+   286,   281,   nil,   nil,   nil,   286,   286,   286,   286,   nil,
+   286,   286,   286,   286,   286,   286,   286,   286,   286,   nil,
+   286,   286,   286,   286,   286,   286,   nil,   286,   286,   286,
+   286,   286,   nil,   nil,   nil,   nil,   nil,   nil,   286,   nil,
+   nil,   286,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   313,   313,   nil,   313,   313,   313,   nil,   nil,   nil,
+   313,   313,   286,   nil,   313,   nil,   286,   286,   286,   286,
+   286,   nil,   nil,   nil,   286,   nil,   nil,   nil,   313,   313,
+   nil,   nil,   nil,   313,   313,   313,   313,   286,   313,   313,
+   313,   313,   313,   313,   313,   313,   313,   313,   313,   313,
+   313,   313,   313,   313,   nil,   313,   313,   313,   313,   313,
+   nil,   nil,   nil,   nil,   nil,   nil,   313,   nil,   nil,   313,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   313,   313,   nil,   nil,   nil,   313,   313,   nil,   nil,   nil,
+   313,   nil,   nil,   nil,   313,   313,   313,   313,   313,   nil,
+   313,   nil,   313,    70,    70,   nil,    70,    70,    70,   nil,
+   313,   313,    70,    70,   nil,   313,    70,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    70,    70,   nil,   nil,   nil,    70,    70,    70,    70,   nil,
+    70,    70,    70,    70,    70,    70,    70,    70,    70,    70,
+    70,    70,    70,    70,    70,    70,   nil,    70,    70,    70,
+    70,    70,   nil,   nil,   nil,   nil,   nil,   nil,    70,   nil,
+   nil,    70,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    70,    70,   nil,   nil,   nil,    70,    70,   nil,
+   nil,   nil,    70,   nil,   nil,   nil,    70,    70,    70,    70,
+    70,   nil,    70,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    70,    70,   229,   nil,    70,   nil,   nil,   229,
+   229,   229,   229,   229,   229,   nil,   229,   229,   229,   229,
+   229,   229,   229,   229,   229,   229,   229,     3,     3,   nil,
+     3,     3,     3,   nil,   nil,   nil,     3,     3,   nil,   nil,
+     3,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,     3,     3,   nil,   nil,   nil,     3,
+     3,     3,     3,   nil,     3,     3,     3,     3,     3,     3,
+     3,     3,     3,     3,     3,     3,     3,     3,     3,     3,
+   nil,     3,     3,     3,     3,     3,     3,   nil,   nil,   nil,
+   nil,     3,     3,   nil,   nil,     3,     3,   nil,   nil,     3,
+     3,     3,     3,     3,     3,   nil,     3,     3,   nil,   nil,
+   nil,     3,     3,   nil,   nil,   nil,     3,   229,   nil,   nil,
+     3,     3,     3,     3,     3,   nil,     3,   nil,   nil,     3,
+     3,   nil,   nil,     3,     3,     3,     3,     3,     3,     3,
+    10,    10,   nil,    10,    10,    10,   nil,   nil,   nil,    10,
+    10,   nil,   nil,    10,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,    10,    10,   nil,
+   nil,   nil,    10,    10,    10,    10,   nil,    10,    10,    10,
+    10,    10,    10,    10,    10,    10,    10,    10,    10,    10,
+    10,    10,    10,   nil,    10,    10,    10,    10,    10,    10,
+   nil,   nil,   nil,   nil,    10,    10,   nil,   nil,    10,    10,
+   nil,   nil,    10,    10,    10,    10,    10,    10,   nil,    10,
+    10,   nil,   nil,   nil,    10,    10,   nil,   nil,   nil,    10,
+   nil,   nil,   nil,    10,    10,    10,    10,    10,   nil,    10,
+   nil,   nil,    10,    10,   nil,   nil,    10,    10,    10,    10,
+    10,   nil,    10,    43,    43,   nil,    43,    43,    43,   nil,
+   nil,   nil,    43,    43,   nil,   nil,    43,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+    43,   nil,   nil,   nil,   nil,    43,    43,    43,    43,   nil,
+    43,    43,    43,    43,    43,    43,    43,    43,    43,    43,
+    43,    43,    43,    43,    43,    43,   nil,    43,    43,    43,
+    43,    43,   nil,   nil,   nil,   nil,   nil,   nil,    43,   nil,
+   nil,    43,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    43,    43,   nil,   nil,   nil,    43,    43,    43,
+   nil,   nil,    43,   nil,   nil,   nil,    43,    43,    43,    43,
+    43,   nil,    43,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    43,    43,   nil,    43,    26,    26,   nil,    26,
+    26,    26,   nil,   nil,   nil,    26,    26,   nil,   nil,    26,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,    26,    26,   nil,   nil,   nil,    26,    26,
+    26,    26,   nil,    26,    26,    26,    26,    26,    26,    26,
+    26,    26,    26,    26,    26,    26,    26,    26,    26,   nil,
+    26,    26,    26,    26,    26,   nil,   nil,   nil,   nil,   nil,
+   nil,    26,   nil,   nil,    26,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,    26,    26,   nil,   nil,   nil,
+    26,    26,   nil,   nil,   nil,    26,   nil,   nil,   nil,    26,
+    26,    26,    26,    26,   nil,    26,   nil,   nil,    29,    29,
+   nil,    29,    29,    29,   nil,    26,    26,    29,    29,   nil,
+   nil,    29,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,    29,    29,   nil,   nil,   nil,
+    29,    29,    29,    29,   nil,    29,    29,    29,    29,    29,
+    29,    29,    29,    29,    29,    29,    29,    29,    29,    29,
+    29,   nil,    29,    29,    29,    29,    29,   nil,   nil,   nil,
+   nil,   nil,   nil,    29,   nil,   nil,    29,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,    29,    29,   nil,
+   nil,   nil,    29,    29,   nil,   nil,   nil,    29,   nil,   nil,
+   nil,    29,    29,    29,    29,    29,   nil,    29,   nil,   nil,
+    33,    33,   nil,    33,    33,    33,   nil,    29,    29,    33,
+    33,   nil,   nil,    33,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,    33,   nil,   nil,
+   nil,   nil,    33,    33,    33,    33,   nil,    33,    33,    33,
+    33,    33,    33,    33,    33,    33,    33,    33,    33,    33,
+    33,    33,    33,   nil,    33,    33,    33,    33,    33,   nil,
+   nil,   nil,   nil,   nil,   nil,    33,   nil,   nil,    33,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    33,
+    33,   nil,   nil,   nil,    33,    33,   nil,   nil,   nil,    33,
+   nil,   nil,   nil,    33,    33,    33,    33,    33,   nil,    33,
+   nil,   nil,    34,    34,   nil,    34,    34,    34,   nil,    33,
+    33,    34,    34,   nil,   nil,    34,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    34,
+   nil,   nil,   nil,   nil,    34,    34,    34,    34,   nil,    34,
+    34,    34,    34,    34,    34,    34,    34,    34,    34,    34,
+    34,    34,    34,    34,    34,   nil,    34,    34,    34,    34,
+    34,   nil,   nil,   nil,   nil,   nil,   nil,    34,   nil,   nil,
+    34,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,    34,    34,   nil,   nil,   nil,    34,    34,   nil,   nil,
+   nil,    34,   nil,   nil,   nil,    34,    34,    34,    34,    34,
+   nil,    34,   nil,   nil,    35,    35,   nil,    35,    35,    35,
+   nil,    34,    34,    35,    35,   nil,   nil,    35,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,    35,   nil,   nil,   nil,   nil,    35,    35,    35,    35,
+   nil,    35,    35,    35,    35,    35,    35,    35,    35,    35,
+    35,    35,    35,    35,    35,    35,    35,   nil,    35,    35,
+    35,    35,    35,   nil,   nil,   nil,   nil,   nil,   nil,    35,
+   nil,   nil,    35,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,    35,    35,   nil,   nil,   nil,    35,    35,
+   nil,   nil,   nil,    35,   nil,   nil,   nil,    35,    35,    35,
+    35,    35,   nil,    35,   nil,   nil,    36,    36,   nil,    36,
+    36,    36,   nil,    35,    35,    36,    36,   nil,   nil,    36,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,    36,   nil,   nil,   nil,   nil,    36,    36,
+    36,    36,   nil,    36,    36,    36,    36,    36,    36,    36,
+    36,    36,    36,    36,    36,    36,    36,    36,    36,   nil,
+    36,    36,    36,    36,    36,   nil,   nil,   nil,   nil,   nil,
+   nil,    36,   nil,   nil,    36,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,    36,    36,   nil,   nil,   nil,
+    36,    36,   nil,   nil,   nil,    36,   nil,   nil,   nil,    36,
+    36,    36,    36,    36,   nil,    36,   nil,   nil,    37,    37,
+   nil,    37,    37,    37,   nil,    36,    36,    37,    37,   nil,
+   nil,    37,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,    37,   nil,   nil,   nil,   nil,
+    37,    37,    37,    37,   nil,    37,    37,    37,    37,    37,
+    37,    37,    37,    37,    37,    37,    37,    37,    37,    37,
+    37,   nil,    37,    37,    37,    37,    37,   nil,   nil,   nil,
+   nil,   nil,   nil,    37,   nil,   nil,    37,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,    37,    37,   nil,
+   nil,   nil,    37,    37,   nil,   nil,   nil,    37,   nil,   nil,
+   nil,    37,    37,    37,    37,    37,   nil,    37,   nil,   nil,
+    39,    39,   nil,    39,    39,    39,   nil,    37,    37,    39,
+    39,   nil,   nil,    39,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,    39,   nil,   nil,
+   nil,   nil,    39,    39,    39,    39,   nil,    39,    39,    39,
+    39,    39,    39,    39,    39,    39,    39,    39,    39,    39,
+    39,    39,    39,   nil,    39,    39,    39,    39,    39,   nil,
+   nil,   nil,   nil,   nil,   nil,    39,   nil,   nil,    39,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    39,
+    39,   nil,   nil,   nil,    39,    39,   nil,   nil,   nil,    39,
+   nil,   nil,   nil,    39,    39,    39,    39,    39,   nil,    39,
+   nil,   nil,    40,    40,   nil,    40,    40,    40,   nil,    39,
+    39,    40,    40,   nil,   nil,    40,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    40,
+   nil,   nil,   nil,   nil,    40,    40,    40,    40,   nil,    40,
+    40,    40,    40,    40,    40,    40,    40,    40,    40,    40,
+    40,    40,    40,    40,    40,   nil,    40,    40,    40,    40,
+    40,   nil,   nil,   nil,   nil,   nil,   nil,    40,   nil,   nil,
+    40,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,    40,    40,   nil,   nil,   nil,    40,    40,   nil,   nil,
+   nil,    40,   nil,   nil,   nil,    40,    40,    40,    40,    40,
+   nil,    40,   nil,   nil,    41,    41,   nil,    41,    41,    41,
+   nil,    40,    40,    41,    41,   nil,   nil,    41,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,    41,   nil,   nil,   nil,   nil,    41,    41,    41,    41,
+   nil,    41,    41,    41,    41,    41,    41,    41,    41,    41,
+    41,    41,    41,    41,    41,    41,    41,   nil,    41,    41,
+    41,    41,    41,   nil,   nil,   nil,   nil,   nil,   nil,    41,
+   nil,   nil,    41,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,    41,    41,    41,    41,    41,    41,    41,
+    46,    46,   nil,    41,   nil,   nil,   nil,    41,    41,    41,
+    41,    41,   nil,    41,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,    41,    41,   nil,   nil,    46,   nil,   nil,
+   nil,   nil,    46,    46,    46,    46,   nil,    46,    46,    46,
+    46,    46,    46,    46,    46,    46,   nil,    46,    46,    46,
+    46,    46,    46,   nil,    46,    46,    46,    46,    46,   nil,
+   nil,   nil,   nil,   nil,   nil,    46,   nil,   nil,    46,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    47,
+    47,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    46,
+   nil,   nil,   nil,    46,    46,    46,    46,    46,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    47,   nil,   nil,    46,
+    46,    47,    47,    47,    47,   nil,    47,    47,    47,    47,
+    47,    47,    47,    47,    47,   nil,    47,    47,    47,    47,
+    47,    47,   nil,    47,    47,    47,    47,    47,   nil,   nil,
+   nil,   nil,   nil,    31,    47,   nil,   nil,    47,    31,    31,
+    31,    31,    31,    31,   nil,    31,    31,    31,    31,    31,
+    31,    31,    31,    31,    31,    31,    31,   nil,    47,   nil,
+   nil,   nil,    47,    47,    47,    47,    47,    93,    93,   nil,
+    93,    93,    93,   nil,   nil,   nil,    93,    93,    47,    47,
+    93,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,    93,    93,   nil,   nil,   nil,    93,
+    93,    93,    93,   nil,    93,    93,    93,    93,    93,    93,
+    93,    93,    93,    93,    93,    93,    93,    93,    93,    93,
+   nil,    93,    93,    93,    93,    93,   nil,   nil,   nil,   nil,
+   nil,   nil,    93,   nil,   nil,    93,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    93,    93,   nil,   nil,
+   nil,    93,    93,   nil,   nil,   nil,    93,   nil,   nil,   nil,
+    93,    93,    93,    93,    93,   nil,    93,   nil,   nil,   101,
+   101,   nil,   101,   101,   101,   nil,    93,    93,   101,   101,
+   nil,   nil,   101,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   101,   101,   nil,   nil,
+   nil,   101,   101,   101,   101,   nil,   101,   101,   101,   101,
+   101,   101,   101,   101,   101,   101,   101,   101,   101,   101,
+   101,   101,   nil,   101,   101,   101,   101,   101,   nil,   nil,
+   nil,   nil,   nil,   nil,   101,   nil,   nil,   101,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   101,   101,
+   nil,   nil,   nil,   101,   101,   nil,   nil,   nil,   101,   nil,
+   nil,   nil,   101,   101,   101,   101,   101,   nil,   101,   nil,
+   nil,   105,   105,   nil,   105,   105,   105,   nil,   101,   101,
+   105,   105,   nil,   nil,   105,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   105,   105,
+   nil,   nil,   nil,   105,   105,   105,   105,   nil,   105,   105,
+   105,   105,   105,   105,   105,   105,   105,   105,   105,   105,
+   105,   105,   105,   105,   nil,   105,   105,   105,   105,   105,
+   nil,   nil,   nil,   nil,   nil,   nil,   105,   nil,   nil,   105,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   105,   105,   nil,   nil,   nil,   105,   105,   nil,   nil,   nil,
+   105,   nil,   nil,   nil,   105,   105,   105,   105,   105,   nil,
+   105,   nil,   nil,   106,   106,   nil,   106,   106,   106,   nil,
+   105,   105,   106,   106,   nil,   nil,   106,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   106,   106,   nil,   nil,   nil,   106,   106,   106,   106,   nil,
+   106,   106,   106,   106,   106,   106,   106,   106,   106,   106,
+   106,   106,   106,   106,   106,   106,   nil,   106,   106,   106,
+   106,   106,   nil,   nil,   nil,   nil,   nil,   nil,   106,   nil,
+   nil,   106,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   106,   106,   nil,   nil,   nil,   106,   106,   nil,
+   nil,   nil,   106,   nil,   nil,   nil,   106,   106,   106,   106,
+   106,   nil,   106,   nil,   nil,   107,   107,   nil,   107,   107,
+   107,   nil,   106,   106,   107,   107,   nil,   nil,   107,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   107,   107,   nil,   nil,   nil,   107,   107,   107,
+   107,   nil,   107,   107,   107,   107,   107,   107,   107,   107,
+   107,   107,   107,   107,   107,   107,   107,   107,   nil,   107,
+   107,   107,   107,   107,   nil,   nil,   nil,   nil,   nil,   nil,
+   107,   nil,   nil,   107,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   107,   107,   nil,   nil,   nil,   107,
+   107,   nil,   nil,   nil,   107,   nil,   nil,   nil,   107,   107,
+   107,   107,   107,   nil,   107,   nil,   nil,   108,   108,   nil,
+   108,   108,   108,   nil,   107,   107,   108,   108,   nil,   nil,
+   108,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   108,   108,   nil,   nil,   nil,   108,
+   108,   108,   108,   nil,   108,   108,   108,   108,   108,   108,
+   108,   108,   108,   108,   108,   108,   108,   108,   108,   108,
+   nil,   108,   108,   108,   108,   108,   nil,   nil,   nil,   nil,
+   nil,   nil,   108,   nil,   nil,   108,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   108,   108,   nil,   nil,
+   nil,   108,   108,   nil,   nil,   nil,   108,   nil,   nil,   nil,
+   108,   108,   108,   108,   108,   nil,   108,   nil,   nil,   109,
+   109,   nil,   109,   109,   109,   nil,   108,   108,   109,   109,
+   nil,   nil,   109,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   109,   109,   nil,   nil,
+   nil,   109,   109,   109,   109,   nil,   109,   109,   109,   109,
+   109,   109,   109,   109,   109,   109,   109,   109,   109,   109,
+   109,   109,   nil,   109,   109,   109,   109,   109,   nil,   nil,
+   nil,   nil,   nil,   nil,   109,   nil,   nil,   109,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   109,   109,
+   nil,   nil,   nil,   109,   109,   nil,   nil,   nil,   109,   nil,
+   nil,   nil,   109,   109,   109,   109,   109,   nil,   109,   nil,
+   nil,   113,   113,   nil,   113,   113,   113,   nil,   109,   109,
+   113,   113,   nil,   nil,   113,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   113,   113,
+   nil,   nil,   nil,   113,   113,   113,   113,   nil,   113,   113,
+   113,   113,   113,   113,   113,   113,   113,   113,   113,   113,
+   113,   113,   113,   113,   nil,   113,   113,   113,   113,   113,
+   nil,   nil,   nil,   nil,   nil,   nil,   113,   nil,   nil,   113,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   113,   113,   nil,   nil,   nil,   113,   113,   nil,   nil,   nil,
+   113,   nil,   nil,   nil,   113,   113,   113,   113,   113,   nil,
+   113,   nil,   nil,   114,   114,   nil,   114,   114,   114,   nil,
+   113,   113,   114,   114,   nil,   nil,   114,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   114,   114,   nil,   nil,   nil,   114,   114,   114,   114,   nil,
+   114,   114,   114,   114,   114,   114,   114,   114,   114,   114,
+   114,   114,   114,   114,   114,   114,   nil,   114,   114,   114,
+   114,   114,   nil,   nil,   nil,   nil,   nil,   nil,   114,   nil,
+   nil,   114,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   114,   114,   nil,   nil,   nil,   114,   114,   nil,
+   nil,   nil,   114,   nil,   nil,   nil,   114,   114,   114,   114,
+   114,   nil,   114,   nil,   nil,   115,   115,   nil,   115,   115,
+   115,   nil,   114,   114,   115,   115,   nil,   nil,   115,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   115,   115,   nil,   nil,   nil,   115,   115,   115,
+   115,   nil,   115,   115,   115,   115,   115,   115,   115,   115,
+   115,   115,   115,   115,   115,   115,   115,   115,   nil,   115,
+   115,   115,   115,   115,   nil,   nil,   nil,   nil,   nil,   nil,
+   115,   nil,   nil,   115,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   115,   115,   nil,   nil,   nil,   115,
+   115,   nil,   nil,   nil,   115,   nil,   nil,   nil,   115,   115,
+   115,   115,   115,   nil,   115,   nil,   nil,   117,   117,   nil,
+   117,   117,   117,   nil,   115,   115,   117,   117,   nil,   nil,
+   117,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   117,   nil,   nil,   nil,   nil,   117,
+   117,   117,   117,   nil,   117,   117,   117,   117,   117,   117,
+   117,   117,   117,   117,   117,   117,   117,   117,   117,   117,
+   nil,   117,   117,   117,   117,   117,   nil,   nil,   nil,   nil,
+   nil,   nil,   117,   nil,   nil,   117,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   117,   117,   nil,   nil,
+   nil,   117,   117,   nil,   nil,   nil,   117,   nil,   nil,   nil,
+   117,   117,   117,   117,   117,   nil,   117,   nil,   nil,   118,
+   118,   nil,   118,   118,   118,   nil,   117,   117,   118,   118,
+   nil,   nil,   118,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   118,   nil,   nil,   nil,
+   nil,   118,   118,   118,   118,   nil,   118,   118,   118,   118,
+   118,   118,   118,   118,   118,   118,   118,   118,   118,   118,
+   118,   118,   nil,   118,   118,   118,   118,   118,   nil,   nil,
+   nil,   nil,   nil,   nil,   118,   nil,   nil,   118,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   118,   118,
+   nil,   nil,   nil,   118,   118,   nil,   nil,   nil,   118,   nil,
+   nil,   nil,   118,   118,   118,   118,   118,   nil,   118,   nil,
+   nil,   119,   119,   nil,   119,   119,   119,   nil,   118,   118,
+   119,   119,   nil,   nil,   119,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   119,   nil,
+   nil,   nil,   nil,   119,   119,   119,   119,   nil,   119,   119,
+   119,   119,   119,   119,   119,   119,   119,   119,   119,   119,
    119,   119,   119,   119,   nil,   119,   119,   119,   119,   119,
-   119,   119,   131,   nil,   nil,   131,   131,   131,   131,   nil,
-   131,   131,   131,   131,   131,   131,   131,   165,   nil,   nil,
-   165,   165,   165,   165,   nil,   165,   165,   165,   165,   165,
-   165,   165,   121,   nil,   nil,   121,   121,   121,   121,   nil,
-   121,   121,   121,   121,   121,   122,   nil,   nil,   122,   122,
-   122,   122,   nil,   122,   122,   122,   123,   nil,   nil,   123,
-   123,   123,   123,   124,   123,   123,   124,   124,   124,   124,
-   nil,   124 ]
+   nil,   nil,   nil,   nil,   nil,   nil,   119,   nil,   nil,   119,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   119,   119,   nil,   nil,   nil,   119,   119,   nil,   nil,   nil,
+   119,   nil,   nil,   nil,   119,   119,   119,   119,   119,   nil,
+   119,   nil,   nil,   120,   120,   nil,   120,   120,   120,   nil,
+   119,   119,   120,   120,   nil,   nil,   120,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   120,   nil,   nil,   nil,   nil,   120,   120,   120,   120,   nil,
+   120,   120,   120,   120,   120,   120,   120,   120,   120,   120,
+   120,   120,   120,   120,   120,   120,   nil,   120,   120,   120,
+   120,   120,   nil,   nil,   nil,   nil,   nil,   nil,   120,   nil,
+   nil,   120,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   120,   120,   nil,   nil,   nil,   120,   120,   nil,
+   nil,   nil,   120,   nil,   nil,   nil,   120,   120,   120,   120,
+   120,   nil,   120,   nil,   nil,   121,   121,   nil,   121,   121,
+   121,   nil,   120,   120,   121,   121,   nil,   nil,   121,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   121,   nil,   nil,   nil,   nil,   121,   121,   121,
+   121,   nil,   121,   121,   121,   121,   121,   121,   121,   121,
+   121,   121,   121,   121,   121,   121,   121,   121,   nil,   121,
+   121,   121,   121,   121,   nil,   nil,   nil,   nil,   nil,   nil,
+   121,   nil,   nil,   121,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   121,   121,   nil,   nil,   nil,   121,
+   121,   nil,   nil,   nil,   121,   nil,   nil,   nil,   121,   121,
+   121,   121,   121,   nil,   121,   nil,   nil,   122,   122,   nil,
+   122,   122,   122,   nil,   121,   121,   122,   122,   nil,   nil,
+   122,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   122,   nil,   nil,   nil,   nil,   122,
+   122,   122,   122,   nil,   122,   122,   122,   122,   122,   122,
+   122,   122,   122,   122,   122,   122,   122,   122,   122,   122,
+   nil,   122,   122,   122,   122,   122,   nil,   nil,   nil,   nil,
+   nil,   nil,   122,   nil,   nil,   122,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   122,   122,   nil,   nil,
+   nil,   122,   122,   nil,   nil,   nil,   122,   nil,   nil,   nil,
+   122,   122,   122,   122,   122,   nil,   122,   nil,   nil,   123,
+   123,   nil,   123,   123,   123,   nil,   122,   122,   123,   123,
+   nil,   nil,   123,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   123,   nil,   nil,   nil,
+   nil,   123,   123,   123,   123,   nil,   123,   123,   123,   123,
+   123,   123,   123,   123,   123,   123,   123,   123,   123,   123,
+   123,   123,   nil,   123,   123,   123,   123,   123,   nil,   nil,
+   nil,   nil,   nil,   nil,   123,   nil,   nil,   123,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   123,   123,
+   nil,   nil,   nil,   123,   123,   nil,   nil,   nil,   123,   nil,
+   nil,   nil,   123,   123,   123,   123,   123,   nil,   123,   nil,
+   nil,   124,   124,   nil,   124,   124,   124,   nil,   123,   123,
+   124,   124,   nil,   nil,   124,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   124,   nil,
+   nil,   nil,   nil,   124,   124,   124,   124,   nil,   124,   124,
+   124,   124,   124,   124,   124,   124,   124,   124,   124,   124,
+   124,   124,   124,   124,   nil,   124,   124,   124,   124,   124,
+   nil,   nil,   nil,   nil,   nil,   nil,   124,   nil,   nil,   124,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   124,   124,   nil,   nil,   nil,   124,   124,   nil,   nil,   nil,
+   124,   nil,   nil,   nil,   124,   124,   124,   124,   124,   nil,
+   124,   nil,   nil,   125,   125,   nil,   125,   125,   125,   nil,
+   124,   124,   125,   125,   nil,   nil,   125,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   125,   nil,   nil,   nil,   nil,   125,   125,   125,   125,   nil,
+   125,   125,   125,   125,   125,   125,   125,   125,   125,   125,
+   125,   125,   125,   125,   125,   125,   nil,   125,   125,   125,
+   125,   125,   nil,   nil,   nil,   nil,   nil,   nil,   125,   nil,
+   nil,   125,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   125,   125,   nil,   nil,   nil,   125,   125,   nil,
+   nil,   nil,   125,   nil,   nil,   nil,   125,   125,   125,   125,
+   125,   nil,   125,   nil,   nil,   126,   126,   nil,   126,   126,
+   126,   nil,   125,   125,   126,   126,   nil,   nil,   126,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   126,   nil,   nil,   nil,   nil,   126,   126,   126,
+   126,   nil,   126,   126,   126,   126,   126,   126,   126,   126,
+   126,   126,   126,   126,   126,   126,   126,   126,   nil,   126,
+   126,   126,   126,   126,   nil,   nil,   nil,   nil,   nil,   nil,
+   126,   nil,   nil,   126,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   126,   126,   nil,   nil,   nil,   126,
+   126,   nil,   nil,   nil,   126,   nil,   nil,   nil,   126,   126,
+   126,   126,   126,   nil,   126,   nil,   nil,   127,   127,   nil,
+   127,   127,   127,   nil,   126,   126,   127,   127,   nil,   nil,
+   127,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   127,   nil,   nil,   nil,   nil,   127,
+   127,   127,   127,   nil,   127,   127,   127,   127,   127,   127,
+   127,   127,   127,   127,   127,   127,   127,   127,   127,   127,
+   nil,   127,   127,   127,   127,   127,   nil,   nil,   nil,   nil,
+   nil,   nil,   127,   nil,   nil,   127,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   127,   127,   nil,   nil,
+   nil,   127,   127,   nil,   nil,   nil,   127,   nil,   nil,   nil,
+   127,   127,   127,   127,   127,   nil,   127,   nil,   nil,   128,
+   128,   nil,   128,   128,   128,   nil,   127,   127,   128,   128,
+   nil,   nil,   128,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   128,   nil,   nil,   nil,
+   nil,   128,   128,   128,   128,   nil,   128,   128,   128,   128,
+   128,   128,   128,   128,   128,   128,   128,   128,   128,   128,
+   128,   128,   nil,   128,   128,   128,   128,   128,   nil,   nil,
+   nil,   nil,   nil,   nil,   128,   nil,   nil,   128,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   128,   128,
+   nil,   nil,   nil,   128,   128,   nil,   nil,   nil,   128,   nil,
+   nil,   nil,   128,   128,   128,   128,   128,   nil,   128,   128,
+   nil,   129,   129,   nil,   129,   129,   129,   nil,   128,   128,
+   129,   129,   nil,   nil,   129,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   129,   nil,
+   nil,   nil,   nil,   129,   129,   129,   129,   nil,   129,   129,
+   129,   129,   129,   129,   129,   129,   129,   129,   129,   129,
+   129,   129,   129,   129,   nil,   129,   129,   129,   129,   129,
+   nil,   nil,   nil,   nil,   nil,   nil,   129,   nil,   nil,   129,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   129,   129,   nil,   nil,   nil,   129,   129,   nil,   nil,   nil,
+   129,   nil,   nil,   nil,   129,   129,   129,   129,   129,   nil,
+   129,   nil,   nil,   130,   130,   nil,   130,   130,   130,   nil,
+   129,   129,   130,   130,   nil,   nil,   130,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   130,   nil,   nil,   nil,   nil,   130,   130,   130,   130,   nil,
+   130,   130,   130,   130,   130,   130,   130,   130,   130,   130,
+   130,   130,   130,   130,   130,   130,   nil,   130,   130,   130,
+   130,   130,   nil,   nil,   nil,   nil,   nil,   nil,   130,   nil,
+   nil,   130,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   130,   130,   nil,   nil,   nil,   130,   130,   nil,
+   nil,   nil,   130,   nil,   nil,   nil,   130,   130,   130,   130,
+   130,   nil,   130,   nil,   nil,   131,   131,   nil,   131,   131,
+   131,   nil,   130,   130,   131,   131,   nil,   nil,   131,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   131,   nil,   nil,   nil,   nil,   131,   131,   131,
+   131,   nil,   131,   131,   131,   131,   131,   131,   131,   131,
+   131,   131,   131,   131,   131,   131,   131,   131,   nil,   131,
+   131,   131,   131,   131,   nil,   nil,   nil,   nil,   nil,   nil,
+   131,   nil,   nil,   131,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   131,   131,   nil,   nil,   nil,   131,
+   131,   nil,   nil,   nil,   131,   nil,   nil,   nil,   131,   131,
+   131,   131,   131,   nil,   131,   nil,   nil,   132,   132,   nil,
+   132,   132,   132,   nil,   131,   131,   132,   132,   nil,   nil,
+   132,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   132,   nil,   nil,   nil,   nil,   132,
+   132,   132,   132,   nil,   132,   132,   132,   132,   132,   132,
+   132,   132,   132,   132,   132,   132,   132,   132,   132,   132,
+   nil,   132,   132,   132,   132,   132,   nil,   nil,   nil,   nil,
+   nil,   nil,   132,   nil,   nil,   132,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   132,   132,   nil,   nil,
+   nil,   132,   132,   nil,   nil,   nil,   132,   nil,   nil,   nil,
+   132,   132,   132,   132,   132,   nil,   132,   nil,   nil,   133,
+   133,   nil,   133,   133,   133,   nil,   132,   132,   133,   133,
+   nil,   nil,   133,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   133,   nil,   nil,   nil,
+   nil,   133,   133,   133,   133,   nil,   133,   133,   133,   133,
+   133,   133,   133,   133,   133,   133,   133,   133,   133,   133,
+   133,   133,   nil,   133,   133,   133,   133,   133,   nil,   nil,
+   nil,   nil,   nil,   nil,   133,   nil,   nil,   133,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   133,   133,
+   nil,   nil,   nil,   133,   133,   nil,   nil,   nil,   133,   nil,
+   nil,   nil,   133,   133,   133,   133,   133,   nil,   133,   nil,
+   nil,   134,   134,   nil,   134,   134,   134,   nil,   133,   133,
+   134,   134,   nil,   nil,   134,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   134,   nil,
+   nil,   nil,   nil,   134,   134,   134,   134,   nil,   134,   134,
+   134,   134,   134,   134,   134,   134,   134,   134,   134,   134,
+   134,   134,   134,   134,   nil,   134,   134,   134,   134,   134,
+   nil,   nil,   nil,   nil,   nil,   nil,   134,   nil,   nil,   134,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   134,   134,   nil,   nil,   nil,   134,   134,   nil,   nil,   nil,
+   134,   nil,   nil,   nil,   134,   134,   134,   134,   134,   nil,
+   134,   nil,   nil,   135,   135,   nil,   135,   135,   135,   nil,
+   134,   134,   135,   135,   nil,   nil,   135,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   135,   nil,   nil,   nil,   nil,   135,   135,   135,   135,   nil,
+   135,   135,   135,   135,   135,   135,   135,   135,   135,   135,
+   135,   135,   135,   135,   135,   135,   nil,   135,   135,   135,
+   135,   135,   nil,   nil,   nil,   nil,   nil,   nil,   135,   nil,
+   nil,   135,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   135,   135,   nil,   nil,   nil,   135,   135,   nil,
+   nil,   nil,   135,   nil,   nil,   nil,   135,   135,   135,   135,
+   135,   nil,   135,   nil,   nil,   136,   136,   nil,   136,   136,
+   136,   nil,   135,   135,   136,   136,   nil,   nil,   136,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   136,   nil,   nil,   nil,   nil,   136,   136,   136,
+   136,   nil,   136,   136,   136,   136,   136,   136,   136,   136,
+   136,   136,   136,   136,   136,   136,   136,   136,   nil,   136,
+   136,   136,   136,   136,   nil,   nil,   nil,   nil,   nil,   nil,
+   136,   nil,   nil,   136,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   136,   136,   nil,   nil,   nil,   136,
+   136,   nil,   nil,   nil,   136,   nil,   nil,   nil,   136,   136,
+   136,   136,   136,   nil,   136,   nil,   nil,   145,   145,   nil,
+   145,   145,   145,   nil,   136,   136,   145,   145,   nil,   nil,
+   145,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   145,   nil,   nil,   nil,   nil,   145,
+   145,   145,   145,   nil,   145,   145,   145,   145,   145,   145,
+   145,   145,   145,   145,   145,   145,   145,   145,   145,   145,
+   nil,   145,   145,   145,   145,   145,   nil,   nil,   nil,   nil,
+   nil,   nil,   145,   nil,   nil,   145,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   145,   145,   nil,   nil,
+   nil,   145,   145,   nil,   nil,   nil,   145,   nil,   nil,   nil,
+   145,   145,   145,   145,   145,   nil,   145,   nil,   nil,   148,
+   148,   nil,   148,   148,   148,   nil,   145,   145,   148,   148,
+   nil,   nil,   148,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   148,   148,   nil,   nil,
+   nil,   148,   148,   148,   148,   nil,   148,   148,   148,   148,
+   148,   148,   148,   148,   148,   148,   148,   148,   148,   148,
+   148,   148,   nil,   148,   148,   148,   148,   148,   nil,   nil,
+   nil,   nil,   nil,   nil,   148,   nil,   nil,   148,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   148,   148,
+   nil,   nil,   nil,   148,   148,   nil,   nil,   nil,   148,   nil,
+   nil,   nil,   148,   148,   148,   148,   148,   nil,   148,   nil,
+   nil,   151,   151,   nil,   151,   151,   151,   nil,   148,   148,
+   151,   151,   nil,   nil,   151,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   151,   nil,
+   nil,   nil,   nil,   151,   151,   151,   151,   nil,   151,   151,
+   151,   151,   151,   151,   151,   151,   151,   151,   151,   151,
+   151,   151,   151,   151,   nil,   151,   151,   151,   151,   151,
+   nil,   nil,   nil,   nil,   nil,   nil,   151,   nil,   nil,   151,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   151,   151,   nil,   nil,   nil,   151,   151,   nil,   nil,   nil,
+   151,   nil,   nil,   nil,   151,   151,   151,   151,   151,   nil,
+   151,   nil,   nil,   160,   160,   nil,   160,   160,   160,   nil,
+   151,   151,   160,   160,   nil,   nil,   160,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   160,   160,   nil,   nil,   nil,   160,   160,   160,   160,   nil,
+   160,   160,   160,   160,   160,   160,   160,   160,   160,   160,
+   160,   160,   160,   160,   160,   160,   nil,   160,   160,   160,
+   160,   160,   nil,   nil,   nil,   nil,   nil,   nil,   160,   nil,
+   nil,   160,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   160,   160,   nil,   nil,   nil,   160,   160,   nil,
+   nil,   nil,   160,   nil,   nil,   nil,   160,   160,   160,   160,
+   160,   nil,   160,   nil,   nil,   161,   161,   nil,   161,   161,
+   161,   nil,   160,   160,   161,   161,   nil,   nil,   161,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   161,   161,   nil,   nil,   nil,   161,   161,   161,
+   161,   nil,   161,   161,   161,   161,   161,   161,   161,   161,
+   161,   161,   161,   161,   161,   161,   161,   161,   nil,   161,
+   161,   161,   161,   161,   nil,   nil,   nil,   nil,   nil,   nil,
+   161,   nil,   nil,   161,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   161,   161,   nil,   nil,   nil,   161,
+   161,   nil,   nil,   161,   161,   nil,   nil,   nil,   161,   161,
+   161,   161,   161,   nil,   161,   nil,   nil,   162,   162,   nil,
+   162,   162,   162,   nil,   161,   161,   162,   162,   nil,   nil,
+   162,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   162,   162,   nil,   nil,   nil,   162,
+   162,   162,   162,   nil,   162,   162,   162,   162,   162,   162,
+   162,   162,   162,   162,   162,   162,   162,   162,   162,   162,
+   nil,   162,   162,   162,   162,   162,   nil,   nil,   nil,   nil,
+   nil,   nil,   162,   nil,   nil,   162,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   162,   162,   nil,   nil,
+   nil,   162,   162,   nil,   nil,   nil,   162,   nil,   nil,   nil,
+   162,   162,   162,   162,   162,   nil,   162,   nil,   nil,   163,
+   163,   nil,   163,   163,   163,   nil,   162,   162,   163,   163,
+   nil,   nil,   163,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   163,   163,   nil,   nil,
+   nil,   163,   163,   163,   163,   nil,   163,   163,   163,   163,
+   163,   163,   163,   163,   163,   163,   163,   163,   163,   163,
+   163,   163,   nil,   163,   163,   163,   163,   163,   nil,   nil,
+   nil,   nil,   nil,   nil,   163,   nil,   nil,   163,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   163,   163,
+   nil,   nil,   nil,   163,   163,   nil,   nil,   163,   163,   nil,
+   nil,   nil,   163,   163,   163,   163,   163,   nil,   163,   nil,
+   nil,   166,   166,   nil,   166,   166,   166,   nil,   163,   163,
+   166,   166,   nil,   nil,   166,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   166,   166,
+   nil,   nil,   nil,   166,   166,   166,   166,   nil,   166,   166,
+   166,   166,   166,   166,   166,   166,   166,   166,   166,   166,
+   166,   166,   166,   166,   nil,   166,   166,   166,   166,   166,
+   nil,   nil,   nil,   nil,   nil,   nil,   166,   nil,   nil,   166,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   166,   166,   nil,   nil,   nil,   166,   166,   nil,   nil,   nil,
+   166,   nil,   nil,   nil,   166,   166,   166,   166,   166,   nil,
+   166,   nil,   nil,   168,   168,   nil,   168,   168,   168,   nil,
+   166,   166,   168,   168,   nil,   nil,   168,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   168,   168,   nil,   nil,   nil,   168,   168,   168,   168,   nil,
+   168,   168,   168,   168,   168,   168,   168,   168,   168,   168,
+   168,   168,   168,   168,   168,   168,   nil,   168,   168,   168,
+   168,   168,   nil,   nil,   nil,   nil,   nil,   nil,   168,   nil,
+   nil,   168,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   168,   168,   nil,   nil,   nil,   168,   168,   nil,
+   nil,   nil,   168,   nil,   nil,   nil,   168,   168,   168,   168,
+   168,   nil,   168,   nil,   nil,   169,   169,   nil,   169,   169,
+   169,   nil,   168,   168,   169,   169,   nil,   nil,   169,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   169,   169,   nil,   nil,   nil,   169,   169,   169,
+   169,   nil,   169,   169,   169,   169,   169,   169,   169,   169,
+   169,   169,   169,   169,   169,   169,   169,   169,   nil,   169,
+   169,   169,   169,   169,   nil,   nil,   nil,   nil,   nil,   nil,
+   169,   nil,   nil,   169,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   169,   169,   nil,   nil,   nil,   169,
+   169,   nil,   nil,   nil,   169,   nil,   nil,   nil,   169,   169,
+   169,   169,   169,   nil,   169,   nil,   nil,   222,   222,   nil,
+   222,   222,   222,   nil,   169,   169,   222,   222,   nil,   nil,
+   222,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   222,   222,   nil,   nil,   nil,   222,
+   222,   222,   222,   nil,   222,   222,   222,   222,   222,   222,
+   222,   222,   222,   222,   222,   222,   222,   222,   222,   222,
+   nil,   222,   222,   222,   222,   222,   nil,   nil,   nil,   nil,
+   nil,   nil,   222,   nil,   nil,   222,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   222,   222,   nil,   nil,
+   nil,   222,   222,   nil,   nil,   nil,   222,   nil,   nil,   nil,
+   222,   222,   222,   222,   222,   nil,   222,   nil,   nil,   223,
+   223,   nil,   223,   223,   223,   nil,   222,   222,   223,   223,
+   nil,   nil,   223,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   223,   223,   nil,   nil,
+   nil,   223,   223,   223,   223,   nil,   223,   223,   223,   223,
+   223,   223,   223,   223,   223,   223,   223,   223,   223,   223,
+   223,   223,   nil,   223,   223,   223,   223,   223,   nil,   nil,
+   nil,   nil,   nil,   nil,   223,   nil,   nil,   223,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   223,   223,
+   nil,   nil,   nil,   223,   223,   nil,   nil,   nil,   223,   nil,
+   nil,   nil,   223,   223,   223,   223,   223,   nil,   223,   nil,
+   nil,   261,   261,   nil,   261,   261,   261,   nil,   223,   223,
+   261,   261,   nil,   nil,   261,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   261,   261,
+   nil,   nil,   nil,   261,   261,   261,   261,   nil,   261,   261,
+   261,   261,   261,   261,   261,   261,   261,   261,   261,   261,
+   261,   261,   261,   261,   nil,   261,   261,   261,   261,   261,
+   nil,   nil,   nil,   nil,   nil,   nil,   261,   nil,   nil,   261,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   261,   261,   nil,   nil,   nil,   261,   261,   nil,   nil,   nil,
+   261,   nil,   nil,   nil,   261,   261,   261,   261,   261,   nil,
+   261,   nil,   nil,   262,   262,   nil,   262,   262,   262,   nil,
+   261,   261,   262,   262,   nil,   nil,   262,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   262,   262,   nil,   nil,   nil,   262,   262,   262,   262,   nil,
+   262,   262,   262,   262,   262,   262,   262,   262,   262,   262,
+   262,   262,   262,   262,   262,   262,   nil,   262,   262,   262,
+   262,   262,   nil,   nil,   nil,   nil,   nil,   nil,   262,   nil,
+   nil,   262,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   262,   262,   nil,   nil,   nil,   262,   262,   nil,
+   nil,   262,   262,   nil,   nil,   nil,   262,   262,   262,   262,
+   262,   nil,   262,   nil,   nil,   269,   269,   nil,   269,   269,
+   269,   nil,   262,   262,   269,   269,   nil,   nil,   269,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   269,   269,   nil,   nil,   nil,   269,   269,   269,
+   269,   nil,   269,   269,   269,   269,   269,   269,   269,   269,
+   269,   269,   269,   269,   269,   269,   269,   269,   nil,   269,
+   269,   269,   269,   269,   nil,   nil,   nil,   nil,   nil,   nil,
+   269,   nil,   nil,   269,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   269,   269,   nil,   nil,   nil,   269,
+   269,   nil,   nil,   nil,   269,   nil,   nil,   nil,   269,   269,
+   269,   269,   269,   nil,   269,   nil,   nil,   270,   270,   nil,
+   270,   270,   270,   nil,   269,   269,   270,   270,   nil,   nil,
+   270,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   270,   270,   nil,   nil,   nil,   270,
+   270,   270,   270,   nil,   270,   270,   270,   270,   270,   270,
+   270,   270,   270,   270,   270,   270,   270,   270,   270,   270,
+   nil,   270,   270,   270,   270,   270,   nil,   nil,   nil,   nil,
+   nil,   nil,   270,   nil,   nil,   270,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   270,   270,   nil,   nil,
+   nil,   270,   270,   nil,   nil,   270,   270,   nil,   nil,   nil,
+   270,   270,   270,   270,   270,   nil,   270,   nil,   nil,   276,
+   276,   nil,   276,   276,   276,   nil,   270,   270,   276,   276,
+   nil,   nil,   276,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   276,   276,   nil,   nil,
+   nil,   276,   276,   276,   276,   nil,   276,   276,   276,   276,
+   276,   276,   276,   276,   276,   276,   276,   276,   276,   276,
+   276,   276,   nil,   276,   276,   276,   276,   276,   nil,   nil,
+   nil,   nil,   nil,   nil,   276,   nil,   nil,   276,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   276,   276,
+   nil,   nil,   nil,   276,   276,   nil,   nil,   nil,   276,   nil,
+   nil,   nil,   276,   276,   276,   276,   276,   nil,   276,   nil,
+   nil,   299,   299,   nil,   299,   299,   299,   nil,   276,   276,
+   299,   299,   nil,   nil,   299,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   299,   299,
+   nil,   nil,   nil,   299,   299,   299,   299,   nil,   299,   299,
+   299,   299,   299,   299,   299,   299,   299,   299,   299,   299,
+   299,   299,   299,   299,   nil,   299,   299,   299,   299,   299,
+   nil,   nil,   nil,   nil,   nil,   nil,   299,   nil,   nil,   299,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   299,   299,   nil,   nil,   nil,   299,   299,   nil,   nil,   nil,
+   299,   nil,   nil,   nil,   299,   299,   299,   299,   299,   nil,
+   299,   nil,   nil,   303,   303,   nil,   303,   303,   303,   nil,
+   299,   299,   303,   303,   nil,   nil,   303,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   303,   nil,   nil,   nil,   nil,   303,   303,   303,   303,   nil,
+   303,   303,   303,   303,   303,   303,   303,   303,   303,   303,
+   303,   303,   303,   303,   303,   303,   nil,   303,   303,   303,
+   303,   303,   nil,   nil,   nil,   nil,   nil,   nil,   303,   nil,
+   nil,   303,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   303,   303,   nil,   nil,   nil,   303,   303,   nil,
+   nil,   nil,   303,   nil,   nil,   nil,   303,   303,   303,   303,
+   303,   nil,   303,   nil,   nil,   325,   325,   nil,   325,   325,
+   325,   nil,   303,   303,   325,   325,   nil,   nil,   325,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   325,   325,   nil,   nil,   nil,   325,   325,   325,
+   325,   nil,   325,   325,   325,   325,   325,   325,   325,   325,
+   325,   325,   325,   325,   325,   325,   325,   325,   nil,   325,
+   325,   325,   325,   325,   nil,   nil,   nil,   nil,   nil,   nil,
+   325,   nil,   nil,   325,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   325,   325,   nil,   nil,   nil,   325,
+   325,   nil,   nil,   nil,   325,   nil,   nil,   nil,   325,   325,
+   325,   325,   325,   nil,   325,   nil,   nil,   365,   365,   nil,
+   365,   365,   365,   nil,   325,   325,   365,   365,   nil,   nil,
+   365,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   365,   nil,   nil,   nil,   nil,   365,
+   365,   365,   365,   nil,   365,   365,   365,   365,   365,   365,
+   365,   365,   365,   365,   365,   365,   365,   365,   365,   365,
+   nil,   365,   365,   365,   365,   365,   nil,   nil,   nil,   nil,
+   nil,   nil,   365,   nil,   nil,   365,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   365,   365,   nil,   nil,
+   nil,   365,   365,   nil,   nil,   nil,   365,   nil,   nil,   nil,
+   365,   365,   365,   365,   365,   nil,   365,   nil,   nil,   369,
+   369,   nil,   369,   369,   369,   nil,   365,   365,   369,   369,
+   nil,   nil,   369,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   369,   369,   nil,   nil,
+   nil,   369,   369,   369,   369,   nil,   369,   369,   369,   369,
+   369,   369,   369,   369,   369,   369,   369,   369,   369,   369,
+   369,   369,   nil,   369,   369,   369,   369,   369,   nil,   nil,
+   nil,   nil,   nil,   nil,   369,   nil,   nil,   369,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   369,   369,
+    82,    82,   nil,   369,   369,   nil,   nil,   nil,   369,   nil,
+   nil,   nil,   369,   369,   369,   369,   369,   nil,   369,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,    82,   369,   369,
+   nil,   nil,    82,    82,    82,    82,   nil,    82,    82,    82,
+    82,    82,    82,    82,    82,    82,   nil,    82,    82,    82,
+    82,    82,    82,   nil,    82,    82,    82,    82,    82,   nil,
+   nil,   nil,   nil,   nil,   227,    82,   nil,   nil,    82,   227,
+   227,   227,   227,   227,   227,   nil,   227,   227,   227,   227,
+   227,   227,   227,   227,   227,   227,   227,   nil,   nil,    82,
+   nil,   nil,   nil,    82,    82,    82,    82,    82,   228,   nil,
+   nil,   nil,   nil,   228,   228,   228,   228,   228,   228,   nil,
+   228,   228,   228,   228,   228,   228,   228,   228,   228,   228,
+   228,   247,   nil,   nil,   nil,   nil,   247,   247,   247,   247,
+   247,   247,   nil,   247,   247,   247,   247,   247,   247,   247,
+   247,   247,   247,   247,   349,   nil,   nil,   nil,   nil,   349,
+   349,   349,   349,   349,   349,   nil,   349,   349,   349,   349,
+   349,   349,   349,   349,   349,   349,   349,   373,   nil,   nil,
+   nil,   nil,   373,   373,   373,   373,   373,   373,   nil,   373,
+   373,   373,   373,   373,   373,   373,   373,   373,   373,   373,
+   230,   nil,   nil,   nil,   nil,   230,   230,   230,   230,   230,
+   230,   nil,   230,   230,   230,   230,   230,   230,   230,   230,
+   230,   231,   nil,   nil,   nil,   nil,   231,   231,   231,   231,
+   231,   231,   nil,   231,   231,   231,   231,   231,   231,   232,
+   nil,   nil,   nil,   nil,   232,   232,   232,   232,   232,   232,
+   nil,   232,   232,   232,   232,   232,   232,   233,   nil,   nil,
+   nil,   nil,   233,   233,   233,   233,   233,   233,   nil,   233,
+   233,   233,   233,   233 ]
 
 racc_action_pointer = [
-   nil,    22,   nil,   133,    26,  1165,   nil,   nil,   -17,   -15,
-     4,    15,   167,    -2,   178,   nil,   nil,   283,   207,   nil,
-  1254,    58,   236,   265,   294,   323,   354,   nil,  1197,  1208,
-   -44,   nil,   nil,   nil,    27,   nil,   nil,   nil,    12,    19,
-   nil,   nil,   385,   414,   443,   472,   501,    35,   530,    40,
-    42,    46,   280,    48,   559,    56,   nil,   nil,   312,   588,
-   617,   646,   nil,   675,   704,   733,   762,   791,   820,   849,
-   878,   907,   936,   965,   994,  1023,  1052,   107,   110,   112,
-   242,    46,   nil,    75,   nil,    87,    91,   nil,   nil,   nil,
-  1081,    38,   nil,   nil,   nil,   nil,   nil,   nil,   315,   343,
-   353,   374,   385,   nil,   nil,    64,   nil,   nil,   nil,    77,
-    85,   104,    95,    91,   nil,   120,   131,   nil,  1270,  1285,
-    -2,  1330,  1343,  1354,  1361,   271,    15,    29,    39,   154,
-   160,  1300,   122,   nil,   167,   nil,     2,   nil,     0,   116,
-    27,   nil,   107,   126,   nil,   nil,   170,   134,  1110,  1139,
-   nil,   nil,   nil,   nil,   169,   nil,   nil,   145,   149,   nil,
-   nil,   nil,   nil,   152,   403,  1315,   nil,   153,   nil,  1168,
-   nil,   156,   164,   nil ]
+   nil,    16,   nil,  1634,    20,   nil,   nil,   nil,   nil,   -91,
+  1747,   nil,    22,    49,   110,   116,    32,   106,   nil,    56,
+    64,   nil,   270,    65,   nil,   nil,  1973,   119,   253,  2075,
+   nil,  3118,   174,  2177,  2279,  2381,  2483,  2585,   nil,  2687,
+  2789,  2891,   202,  1860,   218,   nil,  2977,  3056,     5,   nil,
+     8,    11,   -33,   nil,   nil,   nil,   nil,   nil,   nil,    -1,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    99,    -3,
+  1500,   -31,   222,    27,   nil,   nil,   nil,   253,   nil,   nil,
+   134,   290,  8437,   263,   -46,   153,   156,   nil,   nil,   nil,
+   nil,   158,   161,  3154,   175,   177,   201,   181,   303,   332,
+   298,  3256,   151,   247,   nil,  3358,  3460,  3562,  3664,  3766,
+   -10,   355,   nil,  3868,  3970,  4072,   nil,  4174,  4276,  4378,
+  4480,  4582,  4684,  4786,  4888,  4990,  5092,  5194,  5296,  5398,
+  5500,  5602,  5704,  5806,  5908,  6010,  6112,   319,   324,   327,
+   330,   332,   632,   nil,   nil,  6214,   nil,   nil,  6316,   405,
+   nil,  6418,   314,   nil,   507,   nil,   nil,   nil,   nil,    18,
+  6520,  6622,  6724,  6826,    14,   nil,  6928,   nil,  7030,  7132,
+   160,   356,   nil,    43,   nil,    -3,   nil,   nil,   nil,   622,
+   362,   nil,   nil,   724,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   367,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   187,   nil,   nil,   263,   nil,   nil,   nil,   269,   388,   nil,
+   279,   826,   191,   282,   nil,   nil,   394,   559,   616,   655,
+   662,   668,  7234,  7336,   372,   382,   nil,  8499,  8533,  1609,
+  8625,  8646,  8664,  8682,   835,   467,   569,   736,   786,   nil,
+   268,   372,   427,   529,    14,   414,   417,  8556,   nil,    39,
+   289,   nil,   928,   nil,   nil,   293,   nil,  1030,  1132,   nil,
+   422,  7438,  7540,    49,   674,   314,   nil,    54,   317,  7642,
+  7744,   196,    91,   201,   431,   nil,  7846,   nil,   nil,   391,
+   nil,  1234,   395,   nil,   123,   327,  1320,   -50,    20,   nil,
+    58,   nil,   nil,   324,   429,   nil,   nil,   493,   346,  7948,
+   430,   679,   724,  8050,   nil,   nil,   496,   nil,   nil,   537,
+   nil,   582,   nil,  1398,    99,   355,   nil,   nil,   nil,   nil,
+   144,   358,   nil,   nil,   nil,  8152,   151,   nil,   599,   nil,
+   nil,   nil,   447,   nil,    98,   nil,   368,   428,   nil,   492,
+   383,   nil,   nil,   496,   nil,   nil,   392,   754,   -92,  8579,
+   nil,   nil,   nil,   710,   nil,   nil,   nil,   nil,   nil,   156,
+   nil,   nil,   nil,   nil,   nil,  8254,   401,   nil,   406,  8356,
+   409,   nil,   nil,  8602,   nil,   nil,   -26,   457,   417,   420,
+   nil,   nil ]
 
 racc_action_default = [
-    -4,   -97,    -1,    -2,   -97,    -3,    -5,    -6,   -97,   -97,
-   -97,   -97,   -97,   -97,   -29,   -31,   -32,   -33,   -97,   -43,
-   -44,   -45,   -97,   -97,   -97,   -65,   -67,   -69,   -97,   -97,
-   -72,   -75,   -76,   -77,   -78,   -80,   -81,   -82,   -97,   -97,
-   174,    -7,   -97,   -97,   -97,   -97,   -97,   -97,   -97,   -97,
-   -97,   -97,   -97,   -97,   -25,   -97,   -27,   -28,   -30,   -97,
-   -97,   -97,   -42,   -47,   -97,   -97,   -97,   -97,   -97,   -97,
-   -97,   -97,   -97,   -97,   -97,   -97,   -46,   -62,   -63,   -64,
-   -66,   -97,   -68,   -97,   -70,   -97,   -97,   -71,   -73,   -74,
-   -97,   -97,   -83,   -89,   -91,   -94,   -95,   -96,   -34,   -35,
-   -36,   -37,   -38,    -4,   -19,   -97,   -19,   -11,   -12,   -97,
-   -97,   -97,   -26,   -97,   -17,   -39,   -40,   -41,   -48,   -50,
-   -97,   -52,   -53,   -54,   -55,   -56,   -57,   -58,   -59,   -60,
-   -61,   -49,   -97,   -87,   -97,   -85,   -97,   -84,   -97,   -97,
-   -21,   -18,   -21,   -97,   -14,   -23,   -97,   -97,   -25,   -97,
-   -88,   -86,   -79,   -90,   -92,    -8,    -9,   -97,   -97,   -10,
-   -13,   -24,   -15,   -97,   -26,   -51,   -93,   -97,   -22,   -25,
-   -20,   -97,   -97,   -16 ]
+    -4,  -215,    -1,    -2,  -215,    -3,    -5,    -6,    -7,   -10,
+  -215,    -4,  -215,  -215,  -215,  -215,  -215,  -215,   -26,  -215,
+   -49,   -30,   -45,  -215,   -48,   -50,   -56,   -58,   -61,  -215,
+   -66,   -67,   -68,  -215,  -215,  -215,  -215,  -215,   -97,  -215,
+  -215,  -100,  -215,  -108,  -215,  -116,  -215,  -215,  -125,  -128,
+  -129,  -154,  -215,  -148,  -149,  -150,  -151,  -152,  -153,  -155,
+  -156,  -157,  -158,  -159,  -160,  -161,  -162,  -163,  -215,  -215,
+  -215,  -215,  -180,  -215,  -186,  -187,  -188,  -215,  -191,  -192,
+  -215,  -215,  -215,  -215,  -215,  -215,  -215,   382,    -8,    -9,
+   -11,  -215,  -215,  -215,  -215,  -215,  -215,  -215,  -215,  -215,
+  -215,   -38,  -215,  -215,   -29,  -215,  -215,  -215,  -215,  -215,
+   -60,   -57,   -59,  -215,  -215,  -215,   -65,   -70,  -215,  -215,
+  -215,  -215,  -215,  -215,  -215,  -215,  -215,  -215,  -215,  -215,
+  -215,  -215,  -215,  -215,  -215,  -215,   -69,   -92,   -93,   -94,
+   -95,   -96,   -98,   -99,  -101,  -102,  -117,  -118,  -215,  -215,
+  -109,  -110,  -120,  -122,  -215,  -123,  -124,  -126,  -127,  -215,
+  -215,  -215,  -215,  -215,  -176,  -146,  -215,  -177,  -215,  -215,
+  -215,  -166,  -167,  -215,  -172,  -215,  -174,  -178,  -179,  -215,
+  -183,  -202,  -203,  -215,  -193,  -204,  -207,  -208,  -209,  -195,
+  -204,  -197,  -210,   -40,   -42,  -199,  -200,  -201,   -12,   -32,
+  -215,   -32,   -15,  -215,  -213,  -214,   -17,  -215,  -215,  -204,
+  -215,  -215,   -39,  -215,   -24,   -25,  -215,   -51,   -52,   -53,
+   -54,   -55,  -215,  -215,   -62,   -63,   -64,   -71,   -73,  -215,
+   -75,   -76,   -77,   -78,   -79,   -80,   -81,   -82,   -83,   -84,
+   -85,   -86,   -87,   -88,   -89,   -90,   -91,   -72,  -103,  -215,
+  -215,  -104,  -215,  -111,  -121,  -215,  -112,  -215,  -215,  -132,
+  -133,  -215,  -215,  -215,  -145,  -215,  -144,  -215,  -215,  -215,
+  -215,  -215,  -215,  -215,  -168,  -169,  -215,  -173,  -175,  -215,
+  -181,  -215,  -215,  -189,  -215,  -215,  -215,  -215,   -34,   -31,
+   -34,   -16,   -18,  -215,  -215,   -21,   -36,  -215,  -215,   -38,
+  -215,   -46,   -47,  -215,  -119,  -105,  -215,  -106,  -113,  -215,
+  -114,  -215,  -130,  -215,  -215,  -215,  -142,  -143,  -136,  -137,
+  -215,  -215,  -147,  -164,  -165,  -215,  -215,  -182,  -215,  -184,
+  -190,  -194,  -205,  -196,  -211,  -198,  -215,   -43,   -13,  -215,
+  -215,   -14,   -19,  -215,   -37,   -22,  -215,   -39,  -215,   -74,
+  -107,  -115,  -131,  -215,  -134,  -140,  -141,  -138,  -139,  -215,
+  -170,  -185,  -206,  -212,   -41,  -215,  -215,   -35,  -215,   -38,
+  -215,  -135,  -171,   -44,   -33,   -20,  -215,   -27,  -215,  -215,
+   -23,   -28 ]
 
 racc_goto_table = [
-    47,    49,    50,    51,    77,    78,    79,    80,   104,   113,
-   106,   107,   108,     2,    84,    87,   114,   110,    93,   140,
-   156,   142,   159,     1,     5,     7,    55,    17,    82,   138,
-   nil,   109,   nil,   nil,   nil,   nil,   nil,   nil,    58,   nil,
-   nil,   nil,    62,   nil,   nil,   118,   119,   120,   121,   122,
-   123,   124,   125,   126,   127,   128,   129,   130,   131,   nil,
-   nil,   nil,    91,   nil,   nil,   nil,    98,    99,   100,   101,
-   102,   144,   105,   143,   nil,   nil,   nil,   nil,   112,   nil,
-   nil,   nil,   nil,   115,   116,   117,   nil,   nil,   nil,   nil,
+    28,    92,    94,    95,    97,   210,   213,    28,   103,   104,
+   191,     5,   110,   195,   284,   155,   156,     2,    90,   285,
+     1,   184,   189,   111,   287,   164,   116,   151,    91,   145,
+   180,   214,   152,   137,   138,   139,   140,   141,   294,   142,
+   208,     7,   143,   144,   177,   150,   181,   265,    89,   268,
+   288,   338,   290,   341,   286,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   170,   173,   175,   nil,   nil,
+   nil,   nil,   nil,   193,   196,   197,   nil,   nil,   nil,   nil,
+   nil,   199,   nil,   201,   202,   nil,   206,   nil,   nil,   nil,
+   200,   193,   nil,   200,   nil,   200,   nil,   nil,   212,   nil,
+   nil,   nil,   217,   218,   219,   220,   221,   nil,   nil,   nil,
+   224,   225,   226,   293,   nil,   nil,   nil,   227,   228,   229,
+   230,   231,   232,   233,   234,   235,   236,   237,   238,   240,
+   241,   242,   243,   244,   245,   246,   247,   252,   257,   nil,
+   nil,   nil,   nil,   152,   nil,   249,   250,   248,   315,   nil,
+   nil,   255,   nil,   253,   nil,   nil,   321,   263,   nil,   267,
+   nil,   nil,   nil,   271,   nil,   272,   273,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   279,   nil,   nil,   nil,
+   282,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   203,
+   nil,   207,   291,   nil,   nil,   nil,   292,   nil,   nil,   295,
+   nil,   nil,   nil,   nil,   346,   nil,   nil,   nil,   297,   nil,
+   nil,   nil,   nil,   nil,   334,   nil,   nil,   nil,   nil,   301,
+   302,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
    nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
-   nil,   nil,   nil,   163,   160,   132,   nil,   134,   162,   nil,
-   nil,   nil,   nil,   nil,   136,   nil,   139,   154,   nil,   168,
-   nil,   nil,   nil,   nil,   171,   nil,   nil,   nil,   170,   nil,
-   nil,   165,   nil,   173,   nil,   146,   nil,   nil,   nil,   nil,
-   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   167 ]
+   nil,   nil,   251,   nil,   nil,   nil,   nil,   256,   368,   306,
+   nil,   nil,   nil,   nil,   309,   311,   nil,   nil,   314,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   320,   nil,   nil,   nil,
+   nil,   nil,   280,   326,   376,   nil,   283,   nil,   328,   nil,
+   nil,   nil,   342,   nil,   nil,   nil,   nil,   345,   nil,   nil,
+   nil,   nil,   nil,   289,   nil,   nil,   347,   nil,   nil,   nil,
+   nil,   nil,   nil,   349,   296,   298,   nil,   nil,   nil,   nil,
+   353,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   359,   nil,   nil,   364,   nil,   nil,   366,   367,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   305,   nil,   307,   nil,   nil,   308,   nil,
+   310,   312,   nil,   nil,   nil,   374,   nil,   375,   nil,   377,
+   nil,   nil,   nil,   nil,   nil,   373,   347,   380,   381,   nil,
+   nil,   nil,   327,   nil,   329,   330,   nil,   331,   333,   335,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   343,   nil,   nil,
+   344,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   350,
+   nil,   nil,   351,   nil,   352,   nil,   354,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   361,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   370,   nil,   nil,   nil,   nil,   371,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   378 ]
 
 racc_goto_check = [
-     7,     7,     7,     7,    16,    16,    16,    16,     6,    13,
-     6,     6,     6,     2,    18,    18,     6,    11,    10,     8,
-     9,     8,     9,     1,     4,     5,    14,    12,    15,    20,
-   nil,    10,   nil,   nil,   nil,   nil,   nil,   nil,    12,   nil,
-   nil,   nil,    12,   nil,   nil,    16,    16,    16,    16,    16,
-    16,    16,    16,    16,    16,    16,    16,    16,    16,   nil,
-   nil,   nil,    12,   nil,   nil,   nil,    12,    12,    12,    12,
-    12,     6,    12,    11,   nil,   nil,   nil,   nil,    12,   nil,
-   nil,   nil,   nil,    12,    12,    12,   nil,   nil,   nil,   nil,
+    16,     9,     9,     9,     9,    14,    17,    16,     8,     8,
+    28,     4,     8,    18,    15,    27,    27,     2,     4,    15,
+     1,    13,    13,    16,    19,    32,    16,    26,     2,    25,
+    34,    18,     8,    20,    20,    20,    20,    20,    15,    20,
+    13,     5,    23,    23,    32,    23,    32,    31,     5,    31,
+    10,    11,    10,    11,    35,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,    16,    16,    16,   nil,   nil,
+   nil,   nil,   nil,     8,     8,     8,   nil,   nil,   nil,   nil,
+   nil,     8,   nil,     8,     8,   nil,     8,   nil,   nil,   nil,
+    16,     8,   nil,    16,   nil,    16,   nil,   nil,    16,   nil,
+   nil,   nil,    16,    16,    16,    16,    16,   nil,   nil,   nil,
+    16,    16,    16,    14,   nil,   nil,   nil,    20,    20,    20,
+    20,    20,    20,    20,    20,    20,    20,    20,    20,    20,
+    20,    20,    20,    20,    20,    20,    20,    25,    26,   nil,
+   nil,   nil,   nil,     8,   nil,    16,    16,    23,    31,   nil,
+   nil,    16,   nil,    23,   nil,   nil,    31,    16,   nil,    16,
+   nil,   nil,   nil,    16,   nil,    16,    16,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    16,   nil,   nil,   nil,
+    16,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    12,
+   nil,    12,     8,   nil,   nil,   nil,     8,   nil,   nil,     8,
+   nil,   nil,   nil,   nil,    17,   nil,   nil,   nil,    16,   nil,
+   nil,   nil,   nil,   nil,    28,   nil,   nil,   nil,   nil,    16,
+    16,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
    nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
-   nil,   nil,   nil,    13,     6,    12,   nil,    12,     6,   nil,
-   nil,   nil,   nil,   nil,    12,   nil,     2,    10,   nil,     6,
-   nil,   nil,   nil,   nil,    13,   nil,   nil,   nil,     6,   nil,
-   nil,    16,   nil,     6,   nil,    12,   nil,   nil,   nil,   nil,
-   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,     7 ]
+   nil,   nil,    12,   nil,   nil,   nil,   nil,    12,    14,    16,
+   nil,   nil,   nil,   nil,    16,    16,   nil,   nil,    16,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,    16,   nil,   nil,   nil,
+   nil,   nil,    12,    16,    17,   nil,    12,   nil,    16,   nil,
+   nil,   nil,     8,   nil,   nil,   nil,   nil,     8,   nil,   nil,
+   nil,   nil,   nil,    12,   nil,   nil,    16,   nil,   nil,   nil,
+   nil,   nil,   nil,    20,    12,    12,   nil,   nil,   nil,   nil,
+    16,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,    16,   nil,   nil,     8,   nil,   nil,     9,     8,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,    12,   nil,    12,   nil,   nil,    12,   nil,
+    12,    12,   nil,   nil,   nil,     8,   nil,     8,   nil,     8,
+   nil,   nil,   nil,   nil,   nil,    20,    16,     8,     8,   nil,
+   nil,   nil,    12,   nil,    12,    12,   nil,    12,    12,    12,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,    12,   nil,   nil,
+    12,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    12,
+   nil,   nil,    12,   nil,    12,   nil,    12,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,    12,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,    12,   nil,   nil,   nil,   nil,    12,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,
+   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,   nil,    12 ]
 
 racc_goto_pointer = [
-   nil,    23,    13,   nil,    21,    22,   -39,    -8,   -85,  -120,
-   -21,   -36,    24,   -45,    13,     2,   -18,   nil,   -14,   nil,
-   -65 ]
+   nil,    20,    17,   nil,     8,    38,   nil,   nil,   -11,   -11,
+  -149,  -237,    93,   -59,   -95,  -171,    -3,   -95,   -71,  -170,
+     0,   nil,   nil,     2,   nil,   -12,   -16,   -31,   -72,   nil,
+   nil,  -114,   -27,   nil,   -43,  -138 ]
 
 racc_goto_default = [
-   nil,   nil,   nil,     3,   nil,   nil,   nil,   nil,   nil,   nil,
-   nil,   nil,   164,   nil,   nil,    19,    20,    21,    27,    30,
-   nil ]
+   nil,   nil,   nil,     3,   nil,   nil,     8,     9,    18,   nil,
+   nil,   nil,   nil,   332,   nil,   nil,   264,   nil,   nil,   nil,
+    31,    22,    25,    30,    32,   nil,   nil,    45,    48,    49,
+    50,   nil,   nil,    71,   nil,   nil ]
 
 racc_reduce_table = [
   0, 0, :racc_error,
-  1, 56, :_reduce_1,
-  1, 57, :_reduce_none,
-  2, 57, :_reduce_3,
-  0, 58, :_reduce_4,
-  2, 58, :_reduce_none,
-  2, 58, :_reduce_6,
-  3, 58, :_reduce_7,
-  3, 61, :_reduce_8,
-  5, 60, :_reduce_9,
-  5, 60, :_reduce_10,
-  3, 60, :_reduce_11,
-  3, 60, :_reduce_12,
-  5, 60, :_reduce_13,
-  4, 60, :_reduce_14,
-  5, 60, :_reduce_15,
-  9, 60, :_reduce_16,
-  3, 60, :_reduce_17,
-  3, 62, :_reduce_18,
-  0, 63, :_reduce_19,
-  4, 63, :_reduce_20,
-  0, 64, :_reduce_21,
-  2, 64, :_reduce_22,
-  2, 66, :_reduce_23,
-  3, 66, :_reduce_24,
-  0, 68, :_reduce_25,
-  1, 68, :_reduce_26,
-  1, 69, :_reduce_27,
-  1, 69, :_reduce_28,
-  1, 59, :_reduce_29,
-  2, 59, :_reduce_30,
-  1, 59, :_reduce_31,
-  1, 59, :_reduce_32,
-  1, 59, :_reduce_33,
-  3, 59, :_reduce_34,
-  3, 59, :_reduce_35,
-  3, 59, :_reduce_36,
-  3, 59, :_reduce_37,
-  3, 59, :_reduce_38,
-  3, 67, :_reduce_39,
-  3, 67, :_reduce_40,
-  3, 67, :_reduce_41,
-  2, 67, :_reduce_42,
-  1, 67, :_reduce_none,
-  1, 70, :_reduce_none,
-  1, 70, :_reduce_45,
-  2, 70, :_reduce_46,
-  2, 70, :_reduce_47,
-  3, 72, :_reduce_48,
-  3, 72, :_reduce_49,
-  3, 71, :_reduce_50,
-  5, 71, :_reduce_51,
-  3, 71, :_reduce_52,
-  3, 71, :_reduce_53,
-  3, 71, :_reduce_54,
-  3, 71, :_reduce_55,
-  3, 71, :_reduce_56,
-  3, 71, :_reduce_57,
-  3, 71, :_reduce_58,
-  3, 71, :_reduce_59,
-  3, 71, :_reduce_60,
-  3, 71, :_reduce_61,
-  2, 71, :_reduce_62,
-  2, 71, :_reduce_63,
-  2, 71, :_reduce_64,
-  1, 71, :_reduce_65,
-  2, 71, :_reduce_66,
-  1, 71, :_reduce_67,
-  2, 71, :_reduce_68,
-  1, 71, :_reduce_none,
-  2, 73, :_reduce_70,
-  2, 73, :_reduce_71,
-  1, 73, :_reduce_none,
-  2, 73, :_reduce_73,
-  2, 73, :_reduce_74,
-  1, 74, :_reduce_75,
-  1, 74, :_reduce_76,
-  1, 74, :_reduce_77,
-  1, 74, :_reduce_78,
-  4, 74, :_reduce_79,
-  1, 74, :_reduce_80,
-  1, 74, :_reduce_81,
-  1, 74, :_reduce_82,
-  2, 74, :_reduce_83,
-  3, 74, :_reduce_84,
-  3, 74, :_reduce_85,
-  4, 74, :_reduce_86,
-  3, 74, :_reduce_87,
-  4, 74, :_reduce_88,
-  2, 74, :_reduce_89,
-  4, 74, :_reduce_90,
-  0, 75, :_reduce_91,
-  2, 75, :_reduce_92,
-  3, 75, :_reduce_93,
-  1, 65, :_reduce_94,
-  1, 65, :_reduce_95,
-  1, 65, :_reduce_96 ]
+  1, 121, :_reduce_1,
+  1, 122, :_reduce_none,
+  2, 122, :_reduce_3,
+  0, 123, :_reduce_4,
+  2, 123, :_reduce_none,
+  2, 123, :_reduce_6,
+  1, 125, :_reduce_none,
+  2, 125, :_reduce_8,
+  2, 125, :_reduce_9,
+  1, 124, :_reduce_none,
+  2, 124, :_reduce_11,
+  3, 128, :_reduce_12,
+  5, 126, :_reduce_13,
+  5, 126, :_reduce_14,
+  3, 126, :_reduce_15,
+  4, 126, :_reduce_16,
+  3, 126, :_reduce_17,
+  4, 126, :_reduce_18,
+  5, 126, :_reduce_19,
+  7, 126, :_reduce_20,
+  4, 126, :_reduce_21,
+  5, 126, :_reduce_22,
+  9, 126, :_reduce_23,
+  3, 126, :_reduce_24,
+  3, 126, :_reduce_25,
+  1, 126, :_reduce_26,
+  7, 126, :_reduce_27,
+  9, 126, :_reduce_28,
+  2, 126, :_reduce_29,
+  1, 126, :_reduce_30,
+  3, 129, :_reduce_31,
+  0, 130, :_reduce_32,
+  4, 130, :_reduce_33,
+  0, 131, :_reduce_34,
+  2, 131, :_reduce_35,
+  2, 134, :_reduce_36,
+  3, 134, :_reduce_37,
+  0, 137, :_reduce_38,
+  1, 137, :_reduce_39,
+  1, 138, :_reduce_40,
+  4, 138, :_reduce_41,
+  0, 139, :_reduce_42,
+  2, 139, :_reduce_43,
+  4, 139, :_reduce_44,
+  1, 127, :_reduce_none,
+  4, 127, :_reduce_46,
+  4, 127, :_reduce_47,
+  1, 127, :_reduce_48,
+  1, 127, :_reduce_49,
+  1, 141, :_reduce_none,
+  3, 141, :_reduce_51,
+  3, 141, :_reduce_52,
+  3, 141, :_reduce_53,
+  3, 141, :_reduce_54,
+  3, 141, :_reduce_55,
+  1, 142, :_reduce_56,
+  2, 142, :_reduce_57,
+  1, 142, :_reduce_58,
+  2, 142, :_reduce_59,
+  2, 142, :_reduce_60,
+  1, 142, :_reduce_61,
+  3, 136, :_reduce_62,
+  3, 136, :_reduce_63,
+  3, 136, :_reduce_64,
+  2, 136, :_reduce_65,
+  1, 136, :_reduce_none,
+  1, 143, :_reduce_none,
+  1, 143, :_reduce_68,
+  2, 143, :_reduce_69,
+  2, 143, :_reduce_70,
+  3, 144, :_reduce_71,
+  3, 144, :_reduce_72,
+  3, 140, :_reduce_73,
+  5, 140, :_reduce_74,
+  3, 140, :_reduce_75,
+  3, 140, :_reduce_76,
+  3, 140, :_reduce_77,
+  3, 140, :_reduce_78,
+  3, 140, :_reduce_79,
+  3, 140, :_reduce_80,
+  3, 140, :_reduce_81,
+  3, 140, :_reduce_82,
+  3, 140, :_reduce_83,
+  3, 140, :_reduce_84,
+  3, 140, :_reduce_85,
+  3, 140, :_reduce_86,
+  3, 140, :_reduce_87,
+  3, 140, :_reduce_88,
+  3, 140, :_reduce_89,
+  3, 140, :_reduce_90,
+  3, 140, :_reduce_91,
+  2, 140, :_reduce_92,
+  2, 140, :_reduce_93,
+  2, 140, :_reduce_94,
+  2, 140, :_reduce_95,
+  2, 140, :_reduce_96,
+  1, 140, :_reduce_97,
+  2, 140, :_reduce_98,
+  2, 140, :_reduce_99,
+  1, 140, :_reduce_100,
+  2, 140, :_reduce_101,
+  2, 140, :_reduce_102,
+  3, 140, :_reduce_103,
+  3, 140, :_reduce_104,
+  4, 140, :_reduce_105,
+  4, 140, :_reduce_106,
+  5, 140, :_reduce_107,
+  1, 140, :_reduce_108,
+  2, 140, :_reduce_109,
+  2, 140, :_reduce_110,
+  3, 140, :_reduce_111,
+  3, 140, :_reduce_112,
+  4, 140, :_reduce_113,
+  4, 140, :_reduce_114,
+  5, 140, :_reduce_115,
+  1, 140, :_reduce_none,
+  1, 145, :_reduce_117,
+  1, 145, :_reduce_118,
+  3, 145, :_reduce_119,
+  1, 146, :_reduce_120,
+  2, 146, :_reduce_121,
+  1, 146, :_reduce_122,
+  2, 147, :_reduce_123,
+  2, 147, :_reduce_124,
+  1, 147, :_reduce_none,
+  2, 147, :_reduce_126,
+  2, 147, :_reduce_127,
+  1, 148, :_reduce_none,
+  1, 148, :_reduce_none,
+  4, 148, :_reduce_130,
+  5, 148, :_reduce_131,
+  3, 148, :_reduce_132,
+  3, 148, :_reduce_133,
+  5, 148, :_reduce_134,
+  6, 148, :_reduce_135,
+  4, 150, :_reduce_136,
+  4, 150, :_reduce_137,
+  5, 150, :_reduce_138,
+  5, 150, :_reduce_139,
+  5, 150, :_reduce_140,
+  5, 150, :_reduce_141,
+  4, 150, :_reduce_142,
+  4, 150, :_reduce_143,
+  1, 151, :_reduce_144,
+  1, 151, :_reduce_145,
+  1, 152, :_reduce_146,
+  3, 152, :_reduce_147,
+  1, 153, :_reduce_none,
+  1, 153, :_reduce_none,
+  1, 153, :_reduce_none,
+  1, 149, :_reduce_151,
+  1, 149, :_reduce_152,
+  1, 149, :_reduce_153,
+  1, 149, :_reduce_154,
+  1, 149, :_reduce_155,
+  1, 149, :_reduce_156,
+  1, 149, :_reduce_157,
+  1, 149, :_reduce_158,
+  1, 149, :_reduce_159,
+  1, 149, :_reduce_160,
+  1, 149, :_reduce_161,
+  1, 149, :_reduce_162,
+  1, 149, :_reduce_163,
+  4, 149, :_reduce_164,
+  4, 149, :_reduce_165,
+  2, 149, :_reduce_166,
+  2, 149, :_reduce_167,
+  3, 149, :_reduce_168,
+  3, 149, :_reduce_169,
+  5, 149, :_reduce_170,
+  6, 149, :_reduce_171,
+  2, 149, :_reduce_172,
+  3, 149, :_reduce_173,
+  2, 149, :_reduce_174,
+  3, 149, :_reduce_175,
+  2, 149, :_reduce_176,
+  2, 149, :_reduce_177,
+  2, 149, :_reduce_178,
+  2, 149, :_reduce_179,
+  1, 149, :_reduce_180,
+  3, 149, :_reduce_181,
+  4, 149, :_reduce_182,
+  2, 149, :_reduce_183,
+  4, 149, :_reduce_184,
+  5, 149, :_reduce_185,
+  1, 149, :_reduce_186,
+  1, 149, :_reduce_187,
+  1, 149, :_reduce_188,
+  3, 149, :_reduce_189,
+  4, 149, :_reduce_190,
+  1, 149, :_reduce_191,
+  1, 149, :_reduce_192,
+  2, 149, :_reduce_193,
+  4, 149, :_reduce_194,
+  2, 149, :_reduce_195,
+  4, 149, :_reduce_196,
+  2, 149, :_reduce_197,
+  4, 149, :_reduce_198,
+  2, 149, :_reduce_199,
+  2, 149, :_reduce_200,
+  2, 149, :_reduce_201,
+  1, 154, :_reduce_none,
+  1, 154, :_reduce_203,
+  0, 135, :_reduce_204,
+  2, 135, :_reduce_205,
+  3, 135, :_reduce_206,
+  1, 133, :_reduce_207,
+  1, 133, :_reduce_208,
+  1, 133, :_reduce_209,
+  0, 155, :_reduce_210,
+  2, 155, :_reduce_211,
+  3, 155, :_reduce_212,
+  1, 132, :_reduce_none,
+  1, 132, :_reduce_none ]
 
-racc_reduce_n = 97
+racc_reduce_n = 215
 
-racc_shift_n = 174
+racc_shift_n = 382
 
 racc_token_table = {
   false => 0,
   :error => 1,
-  :POW => 2,
-  "!" => 3,
-  :UNARY => 4,
-  :MULOP => 5,
-  "+" => 6,
-  "-" => 7,
-  "." => 8,
-  :NUNARY => 9,
-  :RELOP => 10,
-  :EQOP => 11,
-  :ANDAND => 12,
-  :OROR => 13,
-  :DOTDOT => 14,
-  "?" => 15,
-  :ASSIGN => 16,
-  "," => 17,
-  :WORD => 18,
-  :LISTOP => 19,
-  :NOT => 20,
-  :AND => 21,
-  :OR => 22,
-  :XOR => 23,
-  :NUM => 24,
-  :STR => 25,
-  :DSTR => 26,
-  :SCALAR => 27,
-  :ARRAY => 28,
-  :HASH => 29,
-  :ARYLEN => 30,
-  :QW => 31,
-  :CALL_LP => 32,
-  :MY => 33,
-  :SUB => 34,
-  :RETURN => 35,
-  :LAST => 36,
-  :NEXT => 37,
-  :IF => 38,
-  :UNLESS => 39,
-  :ELSIF => 40,
-  :ELSE => 41,
-  :WHILE => 42,
-  :UNTIL => 43,
-  :FOR => 44,
-  :INC => 45,
-  :DEC => 46,
-  ";" => 47,
-  "{" => 48,
-  "}" => 49,
-  "(" => 50,
-  ")" => 51,
-  ":" => 52,
-  "[" => 53,
-  "]" => 54 }
+  :ARROW => 2,
+  "[" => 3,
+  "(" => 4,
+  :POW => 5,
+  "!" => 6,
+  "~" => 7,
+  :BACKSLASH => 8,
+  :UNARY => 9,
+  :BIND => 10,
+  :MULOP => 11,
+  "+" => 12,
+  "-" => 13,
+  "." => 14,
+  :SHIFTOP => 15,
+  :NUNARY => 16,
+  :RELOP => 17,
+  :ISA => 18,
+  :EQOP => 19,
+  :BITAND => 20,
+  :BITOR => 21,
+  :ANDAND => 22,
+  :OROR => 23,
+  :DOR => 24,
+  :DOTDOT => 25,
+  "?" => 26,
+  :ASSIGN => 27,
+  "," => 28,
+  :LISTOP => 29,
+  :LOCAL => 30,
+  :NOT => 31,
+  :AND => 32,
+  :OR => 33,
+  :XOR => 34,
+  :NUM => 35,
+  :STR => 36,
+  :DSTR => 37,
+  :SCALAR => 38,
+  :DSCALAR => 39,
+  :ARRAY => 40,
+  :HASH => 41,
+  :ARYLEN => 42,
+  :QW => 43,
+  :MATCH => 44,
+  :SUBST => 45,
+  :TRANS => 46,
+  :QR => 47,
+  :READLINE => 48,
+  :WORD => 49,
+  :WORD_BARE => 50,
+  :NUNARY_BARE => 51,
+  :FUNC => 52,
+  :FATWORD => 53,
+  :CLASSWORD => 54,
+  :PKGNAME => 55,
+  :METHOD => 56,
+  :AMPCALL => 57,
+  :MY => 58,
+  :DECL => 59,
+  :LOCAL_P => 60,
+  :SUB => 61,
+  :SUBDEF => 62,
+  :SUBNAME => 63,
+  :SIG_LP => 64,
+  :SIGVAR => 65,
+  :SIGDEF => 66,
+  :DO_S => 67,
+  :DO_BLOCK => 68,
+  :DOWHILE => 69,
+  :DOUNTIL => 70,
+  :EVAL => 71,
+  :TRY => 72,
+  :CATCH => 73,
+  :FINALLY => 74,
+  :PACKAGE => 75,
+  :USE_PARENT => 76,
+  :LABEL => 77,
+  :YADA => 78,
+  :RETURN => 79,
+  :LOOPCTL => 80,
+  :LOOPLABEL => 81,
+  :PRINT => 82,
+  :PRINT_P => 83,
+  :FH_WORD => 84,
+  :FH_SCALAR => 85,
+  :FH_LB => 86,
+  :BLOCKOP => 87,
+  :BLOCKOP_P => 88,
+  :SORTNAME => 89,
+  :HKEY_LB => 90,
+  :BAREKEY => 91,
+  :HASH_LB => 92,
+  :SLICE_LB => 93,
+  :DEREF_LB => 94,
+  :DEREF_NAME => 95,
+  :DOLLAR => 96,
+  :AT => 97,
+  :PCT => 98,
+  :ARYLEN_OP => 99,
+  :AMP => 100,
+  :DSTAR => 101,
+  :REFFUNC => 102,
+  :ISAWORD => 103,
+  :RPX => 104,
+  :IF => 105,
+  :UNLESS => 106,
+  :ELSIF => 107,
+  :ELSE => 108,
+  :WHILE => 109,
+  :UNTIL => 110,
+  :FOR => 111,
+  :INC => 112,
+  :DEC => 113,
+  ";" => 114,
+  "{" => 115,
+  "}" => 116,
+  ")" => 117,
+  ":" => 118,
+  "]" => 119 }
 
-racc_nt_base = 55
+racc_nt_base = 120
 
 racc_use_result_var = true
 
@@ -556,24 +2313,35 @@ Ractor.make_shareable(Racc_arg) if defined?(Ractor)
 Racc_token_to_s_table = [
   "$end",
   "error",
+  "ARROW",
+  "\"[\"",
+  "\"(\"",
   "POW",
   "\"!\"",
+  "\"~\"",
+  "BACKSLASH",
   "UNARY",
+  "BIND",
   "MULOP",
   "\"+\"",
   "\"-\"",
   "\".\"",
+  "SHIFTOP",
   "NUNARY",
   "RELOP",
+  "ISA",
   "EQOP",
+  "BITAND",
+  "BITOR",
   "ANDAND",
   "OROR",
+  "DOR",
   "DOTDOT",
   "\"?\"",
   "ASSIGN",
   "\",\"",
-  "WORD",
   "LISTOP",
+  "LOCAL",
   "NOT",
   "AND",
   "OR",
@@ -582,16 +2350,72 @@ Racc_token_to_s_table = [
   "STR",
   "DSTR",
   "SCALAR",
+  "DSCALAR",
   "ARRAY",
   "HASH",
   "ARYLEN",
   "QW",
-  "CALL_LP",
+  "MATCH",
+  "SUBST",
+  "TRANS",
+  "QR",
+  "READLINE",
+  "WORD",
+  "WORD_BARE",
+  "NUNARY_BARE",
+  "FUNC",
+  "FATWORD",
+  "CLASSWORD",
+  "PKGNAME",
+  "METHOD",
+  "AMPCALL",
   "MY",
+  "DECL",
+  "LOCAL_P",
   "SUB",
+  "SUBDEF",
+  "SUBNAME",
+  "SIG_LP",
+  "SIGVAR",
+  "SIGDEF",
+  "DO_S",
+  "DO_BLOCK",
+  "DOWHILE",
+  "DOUNTIL",
+  "EVAL",
+  "TRY",
+  "CATCH",
+  "FINALLY",
+  "PACKAGE",
+  "USE_PARENT",
+  "LABEL",
+  "YADA",
   "RETURN",
-  "LAST",
-  "NEXT",
+  "LOOPCTL",
+  "LOOPLABEL",
+  "PRINT",
+  "PRINT_P",
+  "FH_WORD",
+  "FH_SCALAR",
+  "FH_LB",
+  "BLOCKOP",
+  "BLOCKOP_P",
+  "SORTNAME",
+  "HKEY_LB",
+  "BAREKEY",
+  "HASH_LB",
+  "SLICE_LB",
+  "DEREF_LB",
+  "DEREF_NAME",
+  "DOLLAR",
+  "AT",
+  "PCT",
+  "ARYLEN_OP",
+  "AMP",
+  "DSTAR",
+  "REFFUNC",
+  "ISAWORD",
+  "RPX",
   "IF",
   "UNLESS",
   "ELSIF",
@@ -604,32 +2428,45 @@ Racc_token_to_s_table = [
   "\";\"",
   "\"{\"",
   "\"}\"",
-  "\"(\"",
   "\")\"",
   "\":\"",
-  "\"[\"",
   "\"]\"",
   "$start",
   "program",
   "body",
   "stmts",
-  "simple",
+  "simple_end",
+  "full",
   "compound",
+  "simple",
   "block",
   "cond",
   "elsifs",
   "else_opt",
+  "rp",
   "myvar",
   "foreach_list",
+  "myvars",
   "lexpr",
   "opt_lexpr",
-  "subname",
-  "comma",
+  "subbody",
+  "sigitems",
   "e",
+  "modsimple",
+  "base",
+  "comma",
   "items",
+  "fh",
+  "fn",
   "incdec",
+  "term",
   "primary",
-  "myvars" ]
+  "subscr",
+  "hkey",
+  "deref_target",
+  "sigil",
+  "amp_target",
+  "locals" ]
 Ractor.make_shareable(Racc_token_to_s_table) if defined?(Ractor)
 
 Racc_debug_parser = false
@@ -658,97 +2495,91 @@ end
 # reduce 5 omitted
 
 def _reduce_6(val, _values, result)
- result = val[0] + [val[1]]
+ result = val[1] ? val[0] + [val[1]] : val[0]
     result
 end
 
-def _reduce_7(val, _values, result)
- result = val[0] + [val[1]]
-    result
-end
+# reduce 7 omitted
 
 def _reduce_8(val, _values, result)
- result = [:block, val[1], val[0][1]]
+ result = val[0]
     result
 end
 
 def _reduce_9(val, _values, result)
- result = [:if, [[val[1], val[2]]] + val[3], val[4], val[0][1]]
+ result = [:label, val[0][0], val[1], val[0][1]]
     result
 end
 
-def _reduce_10(val, _values, result)
- l = val[0][1]; result = [:if, [[[:not, val[1], l], val[2]]] + val[3], val[4], l]
-    result
-end
+# reduce 10 omitted
 
 def _reduce_11(val, _values, result)
- result = [:while, val[1], val[2], val[0][1]]
+ result = [:label, val[0][0], val[1], val[0][1]]
     result
 end
 
 def _reduce_12(val, _values, result)
- l = val[0][1]; result = [:while, [:not, val[1], l], val[2], l]
+ result = [:block, val[1], val[0][1]]
     result
 end
 
 def _reduce_13(val, _values, result)
- l = val[0][1]; result = [:foreach, [:my, [val[2]], l], val[3], val[4], l]
+ result = [:if, [[val[1], val[2]]] + val[3], val[4], val[0][1]]
     result
 end
 
 def _reduce_14(val, _values, result)
- result = [:foreach, [:sv, val[1][0], val[1][1]], val[2], val[3], val[0][1]]
+ l = val[0][1]; result = [:if, [[[:not, val[1], l], val[2]]] + val[3], val[4], l]
     result
 end
 
 def _reduce_15(val, _values, result)
- l = val[0][1]; result = [:foreach, [:sv, "_", l], as_list(val[2][0], l), val[4], l]
+ result = [:while, val[1], val[2], val[0][1]]
     result
 end
 
 def _reduce_16(val, _values, result)
- result = [:cfor, val[2], val[4], val[6], val[8], val[0][1]]
+ l = val[0][1]; result = [:while, [:num, 1, l], val[3], l]
     result
 end
 
 def _reduce_17(val, _values, result)
- result = [:sub, val[1], val[2], val[0][1]]
+ l = val[0][1]; result = [:while, [:not, val[1], l], val[2], l]
     result
 end
 
 def _reduce_18(val, _values, result)
- result = val[1][0]
+ l = val[0][1]; result = [:while, [:not, [:num, 1, l], l], val[3], l]
     result
 end
 
 def _reduce_19(val, _values, result)
- result = []
+ l = val[0][1]; result = [:foreach, [:my, [val[2]], l], val[3], val[4], l]
     result
 end
 
 def _reduce_20(val, _values, result)
- result = val[0] + [[val[2], val[3]]]
+ result = [:foreach, [:mylist, val[3], val[2][1]], val[5], val[6], val[0][1]]
     result
 end
 
 def _reduce_21(val, _values, result)
- result = nil
+ result = [:foreach, [:sv, val[1][0], val[1][1]], val[2], val[3], val[0][1]]
     result
 end
 
 def _reduce_22(val, _values, result)
- result = val[1]
+ l = val[0][1]; result = [:foreach, [:sv, "_", l], as_list(val[2][0], l), val[4], l]
     result
 end
 
 def _reduce_23(val, _values, result)
- result = [:list, [], val[0][1]]
+ result = [:cfor, val[2], val[4], val[6], val[8], val[0][1]]
     result
 end
 
 def _reduce_24(val, _values, result)
- result = as_list(val[1][0], val[0][1])
+ l = val[0][1]; result = [:sub, val[1][0], sub_body(val[2], l), l]
     result
 end
 
@@ -758,347 +2589,907 @@ def _reduce_25(val, _values, result)
 end
 
 def _reduce_26(val, _values, result)
- result = val[0][0]
+ result = [:bare_block, val[0], val[0][2]]
     result
 end
 
 def _reduce_27(val, _values, result)
- result = val[0][0]
+ result = [:try, val[1], [:sv, val[4][0], val[4][1]], val[6], val[0][1]]
     result
 end
 
 def _reduce_28(val, _values, result)
- result = val[0][0]
+ result = [:try, val[1], [:sv, val[4][0], val[4][1]], val[6], val[8], val[0][1]]
     result
 end
 
 def _reduce_29(val, _values, result)
- result = [:return, nil, val[0][1]]
+ result = [:package_block, val[0][0], val[1], val[0][1]]
     result
 end
 
 def _reduce_30(val, _values, result)
- result = [:return, val[1][0], val[0][1]]
+ result = [:use_parent, val[0][0], val[0][1]]
     result
 end
 
 def _reduce_31(val, _values, result)
- result = [:last, val[0][1]]
+ result = val[1][0]
     result
 end
 
 def _reduce_32(val, _values, result)
- result = [:next, val[0][1]]
-    result
-end
-
-def _reduce_33(val, _values, result)
- result = val[0][0]
-    result
-end
-
-def _reduce_34(val, _values, result)
- l = val[1][1]; result = [:if, [[val[2][0], [:block, [val[0]], l]]], nil, l]
-    result
-end
-
-def _reduce_35(val, _values, result)
- l = val[1][1]; result = [:if, [[[:not, val[2][0], l], [:block, [val[0]], l]]], nil, l]
-    result
-end
-
-def _reduce_36(val, _values, result)
- l = val[1][1]; result = [:while, val[2][0], [:block, [val[0]], l], l]
-    result
-end
-
-def _reduce_37(val, _values, result)
- l = val[1][1]; result = [:while, [:not, val[2][0], l], [:block, [val[0]], l], l]
-    result
-end
-
-def _reduce_38(val, _values, result)
- l = val[1][1]; result = [:foreach, [:sv, "_", l], as_list(val[2][0], l), [:block, [val[0]], l], l]
-    result
-end
-
-def _reduce_39(val, _values, result)
- result = [[:or, val[0][0], val[2][0], val[2][1]], val[0][1]]
-    result
-end
-
-def _reduce_40(val, _values, result)
- result = [[:binop, "xor", val[0][0], val[2][0], val[2][1]], val[0][1]]
-    result
-end
-
-def _reduce_41(val, _values, result)
- result = [[:and, val[0][0], val[2][0], val[2][1]], val[0][1]]
-    result
-end
-
-def _reduce_42(val, _values, result)
- result = [[:not, val[1][0], val[0][1]], val[0][1]]
-    result
-end
-
-# reduce 43 omitted
-
-# reduce 44 omitted
-
-def _reduce_45(val, _values, result)
- result = [[:list, val[0][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_46(val, _values, result)
- result = [[:list, val[0][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_47(val, _values, result)
- result = [[:list, [val[0][0]], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_48(val, _values, result)
- result = [[val[0][0], val[2][0]], val[0][1]]
-    result
-end
-
-def _reduce_49(val, _values, result)
- result = [val[0][0] + [val[2][0]], val[0][1]]
-    result
-end
-
-def _reduce_50(val, _values, result)
- result = [[:assign, val[1][0], val[0][0], val[2][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_51(val, _values, result)
- result = [[:cond, val[0][0], val[2][0], val[4][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_52(val, _values, result)
- result = [[:range, val[0][0], val[2][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_53(val, _values, result)
- result = [[:or, val[0][0], val[2][0], val[1][1]], val[0][1]]
-    result
-end
-
-def _reduce_54(val, _values, result)
- result = [[:and, val[0][0], val[2][0], val[1][1]], val[0][1]]
-    result
-end
-
-def _reduce_55(val, _values, result)
- result = binop(val)
-    result
-end
-
-def _reduce_56(val, _values, result)
- result = binop(val)
-    result
-end
-
-def _reduce_57(val, _values, result)
- result = binop(val)
-    result
-end
-
-def _reduce_58(val, _values, result)
- result = binop(val)
-    result
-end
-
-def _reduce_59(val, _values, result)
- result = binop(val)
-    result
-end
-
-def _reduce_60(val, _values, result)
- result = binop(val)
-    result
-end
-
-def _reduce_61(val, _values, result)
- result = [[:binop, "**", val[0][0], val[2][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_62(val, _values, result)
- result = [[:not, val[1][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_63(val, _values, result)
- result = [[:unop, "-", val[1][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_64(val, _values, result)
- result = [val[1][0], val[0][1]]
-    result
-end
-
-def _reduce_65(val, _values, result)
- result = [[:call, val[0][0], [], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_66(val, _values, result)
- result = [[:call, val[0][0], [val[1][0]], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_67(val, _values, result)
- result = [[:call, val[0][0], [], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_68(val, _values, result)
- result = [[:call, val[0][0], list_items(val[1][0]), val[0][1]], val[0][1]]
-    result
-end
-
-# reduce 69 omitted
-
-def _reduce_70(val, _values, result)
- result = [[:unop, "++", val[1][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_71(val, _values, result)
- result = [[:unop, "--", val[1][0], val[0][1]], val[0][1]]
-    result
-end
-
-# reduce 72 omitted
-
-def _reduce_73(val, _values, result)
- result = [[:postfix, "++", val[0][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_74(val, _values, result)
- result = [[:postfix, "--", val[0][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_75(val, _values, result)
- result = [[:num, val[0][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_76(val, _values, result)
- result = [[:str, val[0][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_77(val, _values, result)
- result = [Ppism::Interpolation.parse(val[0][0], val[0][1]), val[0][1]]
-    result
-end
-
-def _reduce_78(val, _values, result)
- result = [[:sv, val[0][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_79(val, _values, result)
- result = [[:elem, val[0][0], val[2][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_80(val, _values, result)
- result = [[:av, val[0][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_81(val, _values, result)
- result = [[:arylen, val[0][0], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_82(val, _values, result)
- l = val[0][1]; result = [[:list, val[0][0].map { |w| [:str, w, l] }, l], l]
-    result
-end
-
-def _reduce_83(val, _values, result)
- result = [[:list, [], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_84(val, _values, result)
- result = [paren(val[1][0], val[0][1]), val[0][1]]
-    result
-end
-
-def _reduce_85(val, _values, result)
- result = [[:call, val[0][0], [], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_86(val, _values, result)
- result = [[:call, val[0][0], list_items(val[2][0]), val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_87(val, _values, result)
- result = [[:call, val[0][0], [], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_88(val, _values, result)
- result = [[:call, val[0][0], list_items(val[2][0]), val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_89(val, _values, result)
- result = [[:my, [val[1]], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_90(val, _values, result)
- result = [[:mylist, val[2], val[0][1]], val[0][1]]
-    result
-end
-
-def _reduce_91(val, _values, result)
  result = []
     result
 end
 
+def _reduce_33(val, _values, result)
+ result = val[0] + [[val[2], val[3]]]
+    result
+end
+
+def _reduce_34(val, _values, result)
+ result = nil
+    result
+end
+
+def _reduce_35(val, _values, result)
+ result = val[1]
+    result
+end
+
+def _reduce_36(val, _values, result)
+ result = [:list, [], val[0][1]]
+    result
+end
+
+def _reduce_37(val, _values, result)
+ result = as_list(val[1][0], val[0][1])
+    result
+end
+
+def _reduce_38(val, _values, result)
+ result = nil
+    result
+end
+
+def _reduce_39(val, _values, result)
+ result = val[0][0]
+    result
+end
+
+def _reduce_40(val, _values, result)
+ result = [nil, val[0]]
+    result
+end
+
+def _reduce_41(val, _values, result)
+ result = [val[1], val[3]]
+    result
+end
+
+def _reduce_42(val, _values, result)
+ result = []
+    result
+end
+
+def _reduce_43(val, _values, result)
+ result = val[0] + [[val[1][0], nil]]
+    result
+end
+
+def _reduce_44(val, _values, result)
+ result = val[0] + [[val[1][0], val[3][0]]]
+    result
+end
+
+# reduce 45 omitted
+
+def _reduce_46(val, _values, result)
+ result = [:do_while, val[1], val[3][0], val[0][1]]
+    result
+end
+
+def _reduce_47(val, _values, result)
+ l = val[0][1]; result = [:do_while, val[1], [:not, val[3][0], l], l]
+    result
+end
+
+def _reduce_48(val, _values, result)
+ result = [:yada, val[0][1]]
+    result
+end
+
+def _reduce_49(val, _values, result)
+ result = [:package, val[0][0], val[0][1]]
+    result
+end
+
+# reduce 50 omitted
+
+def _reduce_51(val, _values, result)
+ l = val[1][1]; result = [:if, [[val[2][0], [:block, [val[0]], l]]], nil, l]
+    result
+end
+
+def _reduce_52(val, _values, result)
+ l = val[1][1]; result = [:if, [[[:not, val[2][0], l], [:block, [val[0]], l]]], nil, l]
+    result
+end
+
+def _reduce_53(val, _values, result)
+ l = val[1][1]; result = [:while, val[2][0], [:block, [val[0]], l], l]
+    result
+end
+
+def _reduce_54(val, _values, result)
+ l = val[1][1]; result = [:while, [:not, val[2][0], l], [:block, [val[0]], l], l]
+    result
+end
+
+def _reduce_55(val, _values, result)
+ l = val[1][1]; result = [:foreach, [:sv, "_", l], as_list(val[2][0], l), [:block, [val[0]], l], l]
+    result
+end
+
+def _reduce_56(val, _values, result)
+ result = [:return, nil, val[0][1]]
+    result
+end
+
+def _reduce_57(val, _values, result)
+ result = [:return, val[1][0], val[0][1]]
+    result
+end
+
+def _reduce_58(val, _values, result)
+ result = [val[0][0].to_sym, val[0][1]]
+    result
+end
+
+def _reduce_59(val, _values, result)
+ result = [val[0][0].to_sym, val[1][0], val[0][1]]
+    result
+end
+
+def _reduce_60(val, _values, result)
+ result = [:do_block, val[1], val[0][1]]
+    result
+end
+
+def _reduce_61(val, _values, result)
+ result = val[0][0]
+    result
+end
+
+def _reduce_62(val, _values, result)
+ result = [[:or, val[0][0], val[2][0], val[2][1]], val[0][1]]
+    result
+end
+
+def _reduce_63(val, _values, result)
+ result = [[:binop, "xor", val[0][0], val[2][0], val[2][1]], val[0][1]]
+    result
+end
+
+def _reduce_64(val, _values, result)
+ result = [[:and, val[0][0], val[2][0], val[2][1]], val[0][1]]
+    result
+end
+
+def _reduce_65(val, _values, result)
+ result = [[:not, val[1][0], val[0][1]], val[0][1]]
+    result
+end
+
+# reduce 66 omitted
+
+# reduce 67 omitted
+
+def _reduce_68(val, _values, result)
+ result = [[:list, val[0][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_69(val, _values, result)
+ result = [[:list, val[0][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_70(val, _values, result)
+ result = [[:list, [val[0][0]], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_71(val, _values, result)
+ result = [[val[0][0], val[2][0]], val[0][1]]
+    result
+end
+
+def _reduce_72(val, _values, result)
+ result = [val[0][0] + [val[2][0]], val[0][1]]
+    result
+end
+
+def _reduce_73(val, _values, result)
+ result = [[:assign, val[1][0], val[0][0], val[2][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_74(val, _values, result)
+ result = [[:cond, val[0][0], val[2][0], val[4][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_75(val, _values, result)
+ result = [[:range, val[0][0], val[2][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_76(val, _values, result)
+ result = [[:or, val[0][0], val[2][0], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_77(val, _values, result)
+ result = [[:or_d, val[0][0], val[2][0], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_78(val, _values, result)
+ result = [[:and, val[0][0], val[2][0], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_79(val, _values, result)
+ result = binop(val)
+    result
+end
+
+def _reduce_80(val, _values, result)
+ result = binop(val)
+    result
+end
+
+def _reduce_81(val, _values, result)
+ result = binop(val)
+    result
+end
+
+def _reduce_82(val, _values, result)
+ result = binop(val)
+    result
+end
+
+def _reduce_83(val, _values, result)
+ result = binop(val)
+    result
+end
+
+def _reduce_84(val, _values, result)
+ l = val[1][1]; result = [[:binop, "isa", val[0][0], [:str, val[2][0], l], l], val[0][1]]
+    result
+end
+
+def _reduce_85(val, _values, result)
+ result = binop(val)
+    result
+end
+
+def _reduce_86(val, _values, result)
+ result = binop(val)
+    result
+end
+
+def _reduce_87(val, _values, result)
+ result = binop(val)
+    result
+end
+
+def _reduce_88(val, _values, result)
+ result = binop(val)
+    result
+end
+
+def _reduce_89(val, _values, result)
+ result = binop(val)
+    result
+end
+
+def _reduce_90(val, _values, result)
+ result = [[:bind, val[1][0], val[0][0], val[2][0], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_91(val, _values, result)
+ result = [[:binop, "**", val[0][0], val[2][0], val[0][1]], val[0][1]]
+    result
+end
+
 def _reduce_92(val, _values, result)
- result = val[0] + [val[1]]
+ result = [[:not, val[1][0], val[0][1]], val[0][1]]
     result
 end
 
 def _reduce_93(val, _values, result)
- result = val[0] + [val[1]]
+ result = [[:unop, "~", val[1][0], val[0][1]], val[0][1]]
     result
 end
 
 def _reduce_94(val, _values, result)
- result = [:sv, val[0][0], val[0][1]]
+ result = [[:unop, "-", val[1][0], val[0][1]], val[0][1]]
     result
 end
 
 def _reduce_95(val, _values, result)
- result = [:av, val[0][0], val[0][1]]
+ result = [val[1][0], val[0][1]]
     result
 end
 
 def _reduce_96(val, _values, result)
+ result = [[:ref, val[1][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_97(val, _values, result)
+ l = val[0][1]; result = [[:ref, [:funcref, val[0][0], l], l], l]
+    result
+end
+
+def _reduce_98(val, _values, result)
+ result = [[:call, val[0][0], [val[1][0]], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_99(val, _values, result)
+ result = [[:call, val[0][0], list_items(val[1][0]), val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_100(val, _values, result)
+ result = print_call(val[0], nil, nil)
+    result
+end
+
+def _reduce_101(val, _values, result)
+ result = print_call(val[0], nil, val[1][0])
+    result
+end
+
+def _reduce_102(val, _values, result)
+ result = print_call(val[0], val[1], nil)
+    result
+end
+
+def _reduce_103(val, _values, result)
+ result = print_call(val[0], val[1], val[2][0])
+    result
+end
+
+def _reduce_104(val, _values, result)
+ result = print_call(val[0], nil, nil)
+    result
+end
+
+def _reduce_105(val, _values, result)
+ result = print_call(val[0], nil, val[2][0])
+    result
+end
+
+def _reduce_106(val, _values, result)
+ result = print_call(val[0], val[2], nil)
+    result
+end
+
+def _reduce_107(val, _values, result)
+ result = print_call(val[0], val[2], val[3][0])
+    result
+end
+
+def _reduce_108(val, _values, result)
+ result = block_call(val[0], nil, nil)
+    result
+end
+
+def _reduce_109(val, _values, result)
+ result = block_call(val[0], nil, val[1][0])
+    result
+end
+
+def _reduce_110(val, _values, result)
+ result = block_call(val[0], val[1], nil)
+    result
+end
+
+def _reduce_111(val, _values, result)
+ result = block_call(val[0], val[1], val[2][0])
+    result
+end
+
+def _reduce_112(val, _values, result)
+ result = block_call(val[0], nil, nil)
+    result
+end
+
+def _reduce_113(val, _values, result)
+ result = block_call(val[0], nil, val[2][0])
+    result
+end
+
+def _reduce_114(val, _values, result)
+ result = block_call(val[0], val[2], nil)
+    result
+end
+
+def _reduce_115(val, _values, result)
+ result = block_call(val[0], val[2], val[3][0])
+    result
+end
+
+# reduce 116 omitted
+
+def _reduce_117(val, _values, result)
+ result = val[0][0]
+    result
+end
+
+def _reduce_118(val, _values, result)
+ result = [:sv, val[0][0], val[0][1]]
+    result
+end
+
+def _reduce_119(val, _values, result)
+ result = val[1][0]
+    result
+end
+
+def _reduce_120(val, _values, result)
+ result = [:block_fn, val[0], val[0][2]]
+    result
+end
+
+def _reduce_121(val, _values, result)
+ result = [:block_fn, val[0], val[0][2]]
+    result
+end
+
+def _reduce_122(val, _values, result)
+ result = [:funcref, val[0][0], val[0][1]]
+    result
+end
+
+def _reduce_123(val, _values, result)
+ result = [[:unop, "++", val[1][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_124(val, _values, result)
+ result = [[:unop, "--", val[1][0], val[0][1]], val[0][1]]
+    result
+end
+
+# reduce 125 omitted
+
+def _reduce_126(val, _values, result)
+ result = [[:postfix, "++", val[0][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_127(val, _values, result)
+ result = [[:postfix, "--", val[0][0], val[0][1]], val[0][1]]
+    result
+end
+
+# reduce 128 omitted
+
+# reduce 129 omitted
+
+def _reduce_130(val, _values, result)
+ result = [[:call_ref, val[0][0], [], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_131(val, _values, result)
+ result = [[:call_ref, val[0][0], list_items(val[3][0]), val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_132(val, _values, result)
+ result = [[:deref, val[2][0], val[0][0], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_133(val, _values, result)
+ result = [[:method, val[0][0], val[2][0], [], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_134(val, _values, result)
+ result = [[:method, val[0][0], val[2][0], [], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_135(val, _values, result)
+ result = [[:method, val[0][0], val[2][0], list_items(val[4][0]), val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_136(val, _values, result)
+ result = [[:elem, val[0][0], val[2][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_137(val, _values, result)
+ result = [[:helem, val[0][0], val[2], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_138(val, _values, result)
+ result = [[:index, val[1], val[3][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_139(val, _values, result)
+ result = [[:hindex, val[1], val[3], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_140(val, _values, result)
+ result = [[:index, val[0][0], val[3][0], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_141(val, _values, result)
+ result = [[:hindex, val[0][0], val[3], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_142(val, _values, result)
+ result = [[:index, val[0][0], val[2][0], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_143(val, _values, result)
+ result = [[:hindex, val[0][0], val[2], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_144(val, _values, result)
+ result = [:str, val[0][0], val[0][1]]
+    result
+end
+
+def _reduce_145(val, _values, result)
+ result = val[0][0]
+    result
+end
+
+def _reduce_146(val, _values, result)
+ result = [:sv, val[0][0], val[0][1]]
+    result
+end
+
+def _reduce_147(val, _values, result)
+ result = val[1][0]
+    result
+end
+
+# reduce 148 omitted
+
+# reduce 149 omitted
+
+# reduce 150 omitted
+
+def _reduce_151(val, _values, result)
+ result = [[:num, val[0][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_152(val, _values, result)
+ result = [[:str, val[0][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_153(val, _values, result)
+ result = [Ppism::Interpolation.parse(val[0][0], val[0][1]), val[0][1]]
+    result
+end
+
+def _reduce_154(val, _values, result)
+ result = [[:sv, val[0][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_155(val, _values, result)
+ result = [[:av, val[0][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_156(val, _values, result)
+ result = [[:hv, val[0][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_157(val, _values, result)
+ result = [[:arylen, val[0][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_158(val, _values, result)
+ l = val[0][1]; result = [[:list, val[0][0].map { |w| [:str, w, l] }, l], l]
+    result
+end
+
+def _reduce_159(val, _values, result)
+ result = [match_node(:match, val[0]), val[0][1]]
+    result
+end
+
+def _reduce_160(val, _values, result)
+ result = [match_node(:qr, val[0]), val[0][1]]
+    result
+end
+
+def _reduce_161(val, _values, result)
+ result = [subst_node(val[0]), val[0][1]]
+    result
+end
+
+def _reduce_162(val, _values, result)
+ v, l = val[0]; result = [[:trans, v[0], v[1], v[2], l], l]
+    result
+end
+
+def _reduce_163(val, _values, result)
+ result = [readline_node(val[0]), val[0][1]]
+    result
+end
+
+def _reduce_164(val, _values, result)
+ l = val[0][1]; result = [[:slice, val[0][0], as_index_list(val[2][0], l), l], l]
+    result
+end
+
+def _reduce_165(val, _values, result)
+ l = val[0][1]; result = [[:hslice, val[0][0], as_index_list(val[2][0], l), l], l]
+    result
+end
+
+def _reduce_166(val, _values, result)
+ result = [[:list, [], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_167(val, _values, result)
+ result = [[:list, [], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_168(val, _values, result)
+ result = [paren(val[1][0], val[0][1], false), val[0][1]]
+    result
+end
+
+def _reduce_169(val, _values, result)
+ result = [paren(val[1][0], val[0][1], true), val[0][1]]
+    result
+end
+
+def _reduce_170(val, _values, result)
+ l = val[0][1]; result = [[:lslice, [:list, [], l], as_index_list(val[3][0], l), l], l]
+    result
+end
+
+def _reduce_171(val, _values, result)
+ l = val[0][1]; result = [[:lslice, as_index_list(val[1][0], l), as_index_list(val[4][0], l), l], l]
+    result
+end
+
+def _reduce_172(val, _values, result)
+ result = [[:anon_array, [], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_173(val, _values, result)
+ result = [[:anon_array, list_items(val[1][0]), val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_174(val, _values, result)
+ result = [[:anon_hash, [], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_175(val, _values, result)
+ result = [[:anon_hash, list_items(val[1][0]), val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_176(val, _values, result)
+ result = [[:deref, "$", val[1], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_177(val, _values, result)
+ result = [[:sv, val[1][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_178(val, _values, result)
+ result = [[:deref, val[0][0], val[1], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_179(val, _values, result)
+ result = [[:deref, val[0][0], [:ident_name, val[1][0]], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_180(val, _values, result)
+ result = [[:call, val[0][0], [], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_181(val, _values, result)
+ result = [[:call, val[0][0], [], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_182(val, _values, result)
+ result = [[:call, val[0][0], list_items(val[2][0]), val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_183(val, _values, result)
+ result = [[:call_ref, val[1], [], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_184(val, _values, result)
+ result = [[:call_ref, val[1], [], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_185(val, _values, result)
+ result = [[:call_ref, val[1], list_items(val[3][0]), val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_186(val, _values, result)
+ result = [[:str, val[0][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_187(val, _values, result)
+ result = [[:str, val[0][0], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_188(val, _values, result)
+ result = [[:package_name, val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_189(val, _values, result)
+ result = [[:call, val[0][0], [], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_190(val, _values, result)
+ result = [[:call, val[0][0], list_items(val[2][0]), val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_191(val, _values, result)
+ result = [[:call, val[0][0], [], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_192(val, _values, result)
+ result = [[:call, val[0][0], [], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_193(val, _values, result)
+ result = [[:my, [val[1]], val[1][2]], val[0][1]]
+    result
+end
+
+def _reduce_194(val, _values, result)
+ result = [[:mylist, val[2], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_195(val, _values, result)
+ result = [[val[0][0], [val[1]], val[1][2]], val[0][1]]
+    result
+end
+
+def _reduce_196(val, _values, result)
+ result = [[val[0][0], val[2], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_197(val, _values, result)
+ result = [[:local, [val[1][0]], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_198(val, _values, result)
+ result = [[:local, val[2], val[1][1]], val[0][1]]
+    result
+end
+
+def _reduce_199(val, _values, result)
+ l = val[0][1]; result = [[:anon_sub, sub_body(val[1], l), l], l]
+    result
+end
+
+def _reduce_200(val, _values, result)
+ result = [[:do_block, val[1], val[0][1]], val[0][1]]
+    result
+end
+
+def _reduce_201(val, _values, result)
+ result = [[:eval_block, val[1], val[0][1]], val[0][1]]
+    result
+end
+
+# reduce 202 omitted
+
+def _reduce_203(val, _values, result)
+ result = [:ident_name, val[0][0]]
+    result
+end
+
+def _reduce_204(val, _values, result)
+ result = []
+    result
+end
+
+def _reduce_205(val, _values, result)
+ result = val[0] + [val[1]]
+    result
+end
+
+def _reduce_206(val, _values, result)
+ result = val[0] + [val[1]]
+    result
+end
+
+def _reduce_207(val, _values, result)
+ result = [:sv, val[0][0], val[0][1]]
+    result
+end
+
+def _reduce_208(val, _values, result)
+ result = [:av, val[0][0], val[0][1]]
+    result
+end
+
+def _reduce_209(val, _values, result)
  result = [:hv, val[0][0], val[0][1]]
     result
 end
+
+def _reduce_210(val, _values, result)
+ result = []
+    result
+end
+
+def _reduce_211(val, _values, result)
+ result = val[0] + [val[1][0]]
+    result
+end
+
+def _reduce_212(val, _values, result)
+ result = val[0] + [val[1][0]]
+    result
+end
+
+# reduce 213 omitted
+
+# reduce 214 omitted
 
 def _reduce_none(val, _values, result)
   val[0]
@@ -1110,29 +3501,42 @@ end   # module Ppism
 
 module Ppism
   class RaccParser
-    NAMED_UNARY = ["shift", "pop", "scalar", "defined", "length", "lc", "uc", "int", "abs",
-                   "sqrt", "chr", "ord", "keys", "values", "exists", "delete", "reverse", "sort", "undef"]
     KEYWORDS = {
-      "my" => :MY, "sub" => :SUB, "return" => :RETURN, "last" => :LAST, "next" => :NEXT,
       "if" => :IF, "unless" => :UNLESS, "elsif" => :ELSIF, "else" => :ELSE,
       "while" => :WHILE, "until" => :UNTIL, "for" => :FOR, "foreach" => :FOR,
       "and" => :AND, "or" => :OR, "xor" => :XOR, "not" => :NOT,
+    }
+    OP_WORDS = {
       "x" => :MULOP, "eq" => :EQOP, "ne" => :EQOP, "cmp" => :EQOP,
-      "lt" => :RELOP, "gt" => :RELOP, "le" => :RELOP, "ge" => :RELOP,
+      "lt" => :RELOP, "gt" => :RELOP, "le" => :RELOP, "ge" => :RELOP, "isa" => :ISA,
     }
     OPS = {
-      "=" => :ASSIGN, "+=" => :ASSIGN, "-=" => :ASSIGN, "*=" => :ASSIGN, "/=" => :ASSIGN,
-      ".=" => :ASSIGN, "%=" => :ASSIGN, "**=" => :ASSIGN, "||=" => :ASSIGN, "&&=" => :ASSIGN,
       "==" => :EQOP, "!=" => :EQOP, "<=>" => :EQOP,
       "<" => :RELOP, ">" => :RELOP, "<=" => :RELOP, ">=" => :RELOP,
-      "*" => :MULOP, "/" => :MULOP, "%" => :MULOP,
-      "&&" => :ANDAND, "||" => :OROR, ".." => :DOTDOT, "**" => :POW,
-      "++" => :INC, "--" => :DEC, "=>" => ",",
+      "*" => :MULOP, "/" => :MULOP, "<<" => :SHIFTOP, ">>" => :SHIFTOP,
+      "&&" => :ANDAND, "||" => :OROR, "//" => :DOR, "|" => :BITOR, "^" => :BITOR,
+      ".." => :DOTDOT, "..." => :DOTDOT, "**" => :POW, "++" => :INC, "--" => :DEC,
+      "=~" => :BIND, "!~" => :BIND, "->" => :ARROW, "=>" => ",", "\\" => :BACKSLASH,
+      "$" => :DOLLAR, "@" => :AT, "$#" => :ARYLEN_OP,
     }
     TYPES = { num: :NUM, str: :STR, dstr: :DSTR, scalar: :SCALAR, array: :ARRAY,
-              hash: :HASH, arylen: :ARYLEN, qw: :QW }
-    OP_WORDS = [:MULOP, :EQOP, :RELOP]
-    VALUE_ENDS = [:NUM, :STR, :DSTR, :SCALAR, :ARRAY, :HASH, :ARYLEN, :QW, ")", "]", :INC, :DEC]
+              hash: :HASH, arylen: :ARYLEN, qw: :QW, match: :MATCH, subst: :SUBST,
+              trans: :TRANS, qr: :QR, readline: :READLINE }
+    # The operators after which descent's binop_after_word? ends a bare call.
+    BINOP_AFTER_WORD = ["==", "!=", "<", ">", "<=", ">=", "<=>", "+", "*", "/", ".", "||", "&&", "//",
+                        "?", "=~", "x", "**", "|", "^", ">>", "<<"]
+    # Terminals after which descent is looking for an operator, not a term:
+    # there `x` / `eq` are operators and `%` / `&` are binary.
+    VALUE_ENDS = [:NUM, :STR, :DSTR, :SCALAR, :DSCALAR, :ARRAY, :HASH, :ARYLEN, :QW, :MATCH,
+                  :SUBST, :TRANS, :QR, :READLINE, ")", :RPX, "]", :METHOD, :PKGNAME, :AMPCALL,
+                  :DEREF_NAME, :DSTAR, :NUNARY_BARE, :WORD_BARE, :ISAWORD, :FATWORD, :CLASSWORD]
+    # After these the `{` opens a block, whose kind @pending says.
+    BLOCK_AFTER = [")", :ELSE, :DO_S, :DO_BLOCK, :EVAL, :SUB, :SUBNAME, :TRY, :FINALLY, :PACKAGE]
+    # Brace kinds that close a value (`$h{a}{b}`, `${$r}{k}`, `do {} x 2`).
+    VALUE_BRACES = [:hkey, :hash, :slice, :deref, :expr]
+    TERM_START = [:num, :str, :dstr, :scalar, :array, :hash, :qw]
+    BLOCK_LIST_OPS = ["map", "grep", "sort"]
+    BLOCK_ONLY_OPS = ["first", "any", "all", "none", "reduce"]
 
     def initialize(tokens)
       @queue = translate(tokens)
@@ -1156,66 +3560,442 @@ module Ppism
 
     private
 
-    # Lexer tokens become [terminal, [value, line]]. Two things descent
-    # decides by looking around are decided here instead, because a grammar
-    # cannot see them:
-    # - `(` right after a word is a call's paren (CALL_LP), never a group,
-    #   so `foo (1), 2` passes (1) only, as descent does.
-    # - `use` / `no` at the start of a statement are dropped up to and
-    #   including `;`, the same tokens descent's skip_use drops. Their
-    #   arguments are not Perl expressions in the subset, so they are not
-    #   given to the grammar at all.
+    # ---- translate: lexer tokens to terminals ---------------------------
+    #
+    # Lexer tokens become [terminal, [value, line]]. translate walks them
+    # once, keeping the state descent keeps on its call stack: whether a
+    # statement starts here (@stmt), whether the previous token ended a
+    # value (@value), what each open `{` is (@braces), and whether we are
+    # inside a sub signature (@sig_depth).
     def translate(tokens)
-      out = []
-      prev = nil
-      i = 0
-      while i < tokens.size
-        type, value, line = tokens[i]
-        if type == :eof
-          out << [false, [nil, line]]
+      @toks = tokens
+      @i = 0
+      @out = []
+      @braces = []
+      @depth = 0
+      @sig_depth = nil
+      @sig_mode = nil
+      @pending = nil
+      @stmt = true
+      @value = false
+      @closed = nil
+      loop do
+        t = tok(0)
+        if t[0] == :eof
+          @out << [false, [nil, t[2]]]
           break
         end
-        if type == :ident && (value == "use" || value == "no") && statement_start?(prev)
-          i += 1 until tokens[i][0] == :eof || (tokens[i][0] == :op && tokens[i][1] == ";")
-          i += 1 if tokens[i][0] == :op
-          next
+        next if @sig_depth == @depth && signature_token(t)
+        next if @stmt && statement_token(t)
+        case t[0]
+        when :ident then word_token(t)
+        when :op then op_token(t)
+        else
+          emit(TYPES[t[0]], t[1], t[2])
+          @i += 1
         end
-        term = terminal(type, value)
-        term = :WORD if type == :ident && OP_WORDS.include?(term) && !after_value?(prev)
-        # After `sub` comes the name, whatever word it is (descent reads `sub if`).
-        term = :WORD if type == :ident && prev && prev[0] == :SUB
-        if term == "(" && prev && (prev[0] == :WORD || prev[0] == :NUNARY)
-          term = :CALL_LP
-        end
-        tok = [term, [value, line]]
-        out << tok
-        prev = tok
-        i += 1
       end
-      out
+      @out
     end
 
-    # `x`, `eq`, ... are operators only where descent looks for an operator:
-    # right after a value. Elsewhere descent reads them as a call (`x(1)`,
-    # and `foo x 3` where `x 3` is foo's argument).
-    def after_value?(prev)
-      prev && VALUE_ENDS.include?(prev[0])
+    def tok(n)
+      @toks[@i + n] || @toks[-1]
     end
 
-    def statement_start?(prev)
-      prev.nil? || prev[0] == ";" || prev[0] == "{" || prev[0] == "}"
+    def op_at?(n, v)
+      t = tok(n)
+      t[0] == :op && t[1] == v
     end
 
-    def terminal(type, value)
-      case type
-      when :ident
-        KEYWORDS[value] || (NAMED_UNARY.include?(value) ? :NUNARY : :WORD)
-      when :op
-        OPS[value] || value
+    def prev_term(n = 1)
+      t = @out[-n]
+      t ? t[0] : nil
+    end
+
+    def emit(term, value, line)
+      @out << [term, [value, line]]
+      @stmt = false
+      @closed = nil
+      @value = VALUE_ENDS.include?(term) unless term == :INC || term == :DEC
+    end
+
+    def list_end?(t)
+      return true if t[0] == :eof
+      return true if t[0] == :op && (t[1] == ";" || t[1] == ")" || t[1] == "}" || t[1] == "]" || t[1] == ":")
+      t[0] == :ident && (DescentParser::STMT_MODIFIERS.include?(t[1]) || DescentParser::LOW_OPS.include?(t[1]))
+    end
+
+    def binop_after_word?(n)
+      t = tok(n)
+      return false unless t[0] == :op
+      BINOP_AFTER_WORD.include?(t[1]) || (t[1] == "-" && tok(n + 1)[0] != :num && tok(n + 1)[0] != :scalar)
+    end
+
+    def upper_word?(w)
+      return false if w.empty?
+      w.each_char { |c| return false unless (c >= "A" && c <= "Z") || c == "_" }
+      true
+    end
+
+    # Inside `sub f (...)`, outside any default value: variables are the
+    # parameters, `=` / `//=` start a default, everything else (commas, the
+    # sigils of a prototype) is dropped, as parse_sub_body drops it.
+    def signature_token(t)
+      if @sig_mode == :default
+        return false unless t[0] == :op && t[1] == ","
+        @sig_mode = :param
+        @i += 1
+        return true
+      end
+      return false if t[0] == :op && t[1] == ")"
+      if t[0] == :scalar || t[0] == :array || t[0] == :hash
+        emit(:SIGVAR, [t[0], t[1]], t[2])
+      elsif t[0] == :op && (t[1] == "=" || t[1] == "//=")
+        emit(:SIGDEF, t[1], t[2])
+        @sig_mode = :default
+      end
+      @i += 1
+      true
+    end
+
+    # What descent's parse_statement and parse_simple_statement decide
+    # before they parse an expression.
+    def statement_token(t)
+      v = t[1]
+      l = t[2]
+      if t[0] == :op
+        return false unless v == "..."
+        emit(:YADA, v, l)
+        @i += 1
+        return true
+      end
+      return false unless t[0] == :ident
+      nxt = tok(1)
+      if nxt[0] == :op && nxt[1] == ":" && !DescentParser::BUILTIN_WORDS.include?(v)
+        emit(:LABEL, v, l)
+        @stmt = true
+        @i += 2
+        return true
+      end
+      case v
+      when "if", "unless", "while", "until", "for", "foreach"
+        emit(KEYWORDS[v], v, l)
+        @pending = :stmt
+      when "sub"
+        return false unless nxt[0] == :ident
+        emit(:SUBDEF, v, l)
+        emit(:SUBNAME, nxt[1], nxt[2])
+        @pending = :stmt
+        @i += 1
+      when "use", "no" then skip_use(l)
+      when "package" then return package_token(l)
+      when "try", "do"
+        return false unless op_at?(1, "{")
+        emit(v == "try" ? :TRY : :DO_S, v, l)
+        @pending = v == "try" ? :try : :do
+      when "return"
+        emit(:RETURN, v, l)
+      when "last", "next", "redo"
+        emit(:LOOPCTL, v, l)
+        if nxt[0] == :ident && !list_end?(nxt)
+          emit(:LOOPLABEL, nxt[1], nxt[2])
+          @i += 1
+        end
       else
-        TYPES[type]
+        return false
+      end
+      @i += 1
+      true
+    end
+
+    # use / no change nothing in the subset and leave no tokens, except
+    # use parent / use base, which set @ISA.
+    def skip_use(l)
+      parent = tok(1)[0] == :ident && (tok(1)[1] == "parent" || tok(1)[1] == "base")
+      @i += 1
+      names = []
+      until tok(0)[0] == :eof || op_at?(0, ";")
+        t = tok(0)
+        if t[0] == :str && !t[1].start_with?("-")
+          names << t[1]
+        elsif t[0] == :qw
+          t[1].each { |w| names << w unless w.start_with?("-") }
+        end
+        @i += 1
+      end
+      @i -= 1 unless op_at?(0, ";")
+      if parent
+        emit(:USE_PARENT, names, l)
+        @stmt = true
       end
     end
+
+    def package_token(l)
+      nxt = tok(1)
+      unless nxt[0] == :ident
+        emit(:BAD, nxt[1], nxt[2])
+        @i += 1
+        return true
+      end
+      @i += 2
+      @i += 1 while tok(0)[0] == :num || tok(0)[0] == :str
+      emit(:PACKAGE, nxt[1], l)
+      @pending = :stmt
+      true
+    end
+
+    # The choices of descent's parse_word, in its order.
+    def word_token(t)
+      v = t[1]
+      l = t[2]
+      @i += 1
+      if @value && OP_WORDS[v]
+        emit(OP_WORDS[v], v, l)
+        if v == "isa" && tok(0)[0] == :ident
+          emit(:ISAWORD, tok(0)[1], l)
+          @i += 1
+        end
+        return
+      end
+      if KEYWORDS[v]
+        emit(KEYWORDS[v], v, l)
+        @pending = :stmt if v == "else" || v == "elsif"
+        return
+      end
+      return emit(:FATWORD, v, l) if op_at?(0, "=>")
+      case v
+      when "my" then return emit(:MY, v, l)
+      when "our", "state"
+        # `for our $x (...)` is `for my $x (...)` in descent.
+        return emit(prev_term == :FOR ? :MY : :DECL, v.to_sym, l)
+      when "local" then return emit(op_at?(0, "(") ? :LOCAL_P : :LOCAL, v, l)
+      when "sub"
+        @pending = :expr
+        return emit(:SUB, v, l)
+      when "do", "eval"
+        if op_at?(0, "{")
+          @pending = :expr
+          return emit(v == "do" ? :DO_BLOCK : :EVAL, v, l)
+        end
+      when "print", "say", "printf" then return print_token(v, l)
+      when "__PACKAGE__" then return emit(:PKGNAME, v, l)
+      end
+      if BLOCK_LIST_OPS.include?(v) || (BLOCK_ONLY_OPS.include?(v) && op_at?(0, "{"))
+        return block_op_token(v, l)
+      end
+      return emit(:CLASSWORD, v, l) if op_at?(0, "->") && !DescentParser::BUILTIN_WORDS.include?(v)
+      return emit(:FUNC, v, l) if op_at?(0, "(")
+      nxt = tok(0)
+      if DescentParser::NAMED_UNARY.include?(v)
+        bare = list_end?(nxt) || op_at?(0, ",") || op_at?(0, "=") || op_at?(0, "?") || binop_after_word?(0)
+        return emit(bare ? :NUNARY_BARE : :NUNARY, v, l)
+      end
+      bare = list_end?(nxt) || op_at?(0, "=") || binop_after_word?(0)
+      emit(bare ? :WORD_BARE : :WORD, v, l)
+    end
+
+    # print [(] [HANDLE] LIST: the handle is a word, a scalar right before
+    # a term, or a block, as descent's parse_print sees it.
+    def print_token(v, l)
+      paren = op_at?(0, "(")
+      emit(paren ? :PRINT_P : :PRINT, v, l)
+      if paren
+        open_paren("(", tok(0)[2])
+        @i += 1
+      end
+      t = tok(0)
+      if t[0] == :ident && (DescentParser::FILEHANDLES.include?(t[1]) || upper_word?(t[1])) &&
+         !op_at?(1, "(") && !op_at?(1, ",")
+        emit(:FH_WORD, t[1], t[2])
+        @i += 1
+      elsif op_at?(0, "{")
+        emit(:FH_LB, "{", t[2])
+        @braces << :fh
+        @i += 1
+      elsif t[0] == :scalar && TERM_START.include?(tok(1)[0])
+        emit(:FH_SCALAR, t[1], t[2])
+        @i += 1
+      end
+    end
+
+    # map/grep/sort [(] {BLOCK} | sort SUBNAME: the block brace and the sub
+    # name are decided here, as descent's parse_block_list_op decides them.
+    def block_op_token(v, l)
+      paren = op_at?(0, "(")
+      emit(paren ? :BLOCKOP_P : :BLOCKOP, v, l)
+      if paren
+        open_paren("(", tok(0)[2])
+        @i += 1
+      end
+      t = tok(0)
+      if op_at?(0, "{")
+        open_brace("{", t[2], :blockop)
+        @stmt = true
+        @i += 1
+      elsif v == "sort" && t[0] == :ident && !op_at?(1, "(") && !DescentParser::BUILTIN_WORDS.include?(t[1])
+        emit(:SORTNAME, t[1], t[2])
+        @i += 1
+      end
+    end
+
+    def open_paren(term, line)
+      emit(term, "(", line)
+      @depth += 1
+    end
+
+    def open_brace(term, line, kind)
+      emit(term, "{", line)
+      @braces << kind
+    end
+
+    def op_token(t)
+      v = t[1]
+      l = t[2]
+      @i += 1
+      case v
+      when "{" then left_brace(l)
+      when "}" then right_brace(l)
+      when "("
+        if prev_term == :SUB || prev_term == :SUBNAME
+          open_paren(:SIG_LP, l)
+          @sig_depth = @depth
+          @sig_mode = :param
+        else
+          open_paren("(", l)
+        end
+      when ")"
+        if @sig_depth == @depth
+          @sig_depth = nil
+          emit(")", v, l)
+        else
+          x = tok(0)[0] == :ident && tok(0)[1] == "x"
+          emit(x ? :RPX : ")", v, l)
+        end
+        @depth -= 1
+      when ";"
+        emit(";", v, l)
+        @stmt = true
+        @pending = nil
+      when "&"
+        return emit(:BITAND, v, l) if @value
+        if tok(0)[0] == :ident
+          emit(:AMPCALL, tok(0)[1], l)
+          @i += 1
+        else
+          sigil(:AMP, v, l)
+        end
+      when "%"
+        @value ? emit(:MULOP, v, l) : sigil(:PCT, v, l)
+      when "$", "@", "$#"
+        sigil(OPS[v], v, l)
+      when "\\"
+        if op_at?(0, "&")
+          emit(:REFFUNC, tok(1)[1], l)
+          @i += 2
+        else
+          emit(:BACKSLASH, v, l)
+        end
+      when "->"
+        emit(:ARROW, v, l)
+        if tok(0)[0] == :ident
+          emit(:METHOD, tok(0)[1], tok(0)[2])
+          @i += 1
+        end
+      when "@*", "%*", "$*"
+        emit(:DSTAR, v[0, 1], l)
+      else
+        term = OPS[v] || (DescentParser::ASSIGN_OPS.include?(v) ? :ASSIGN : v)
+        emit(term, v, l)
+      end
+    end
+
+    # A deref sigil: then $name, {name} or { EXPR }.
+    def sigil(term, v, l)
+      emit(term, v, l)
+      t = tok(0)
+      if t[0] == :scalar
+        emit(:DSCALAR, t[1], t[2])
+        @i += 1
+      elsif op_at?(0, "{")
+        if tok(1)[0] == :ident && op_at?(2, "}")
+          emit(:DEREF_NAME, tok(1)[1], tok(1)[2])
+          @i += 3
+        else
+          open_brace(:DEREF_LB, t[2], :deref)
+          @i += 1
+        end
+      end
+    end
+
+    # `{` is a block where a statement starts or after the words and the `)`
+    # that take one, a subscript after a variable or a subscript, a slice
+    # after an array, and an anonymous hash anywhere else.
+    def left_brace(l)
+      prev = prev_term
+      if @stmt || BLOCK_AFTER.include?(prev)
+        kind = @pending || :stmt
+        @pending = nil
+        open_brace("{", l, kind)
+        @stmt = true
+      elsif prev == :ARROW || prev == :SCALAR || prev == :DSCALAR || prev == "]" ||
+            (prev == "}" && VALUE_BRACES.include?(@closed))
+        open_brace(:HKEY_LB, l, :hkey)
+        bare_key(l)
+      elsif prev == :ARRAY
+        open_brace(:SLICE_LB, l, :slice)
+      else
+        open_brace(:HASH_LB, l, :hash)
+      end
+    end
+
+    # {word} and {-word} are strings, as in descent's parse_hash_key.
+    def bare_key(l)
+      if tok(0)[0] == :ident && op_at?(1, "}")
+        emit(:BAREKEY, tok(0)[1], l)
+        @i += 1
+      elsif op_at?(0, "-") && tok(1)[0] == :ident && op_at?(2, "}")
+        emit(:BAREKEY, "-" + tok(1)[1], l)
+        @i += 2
+      end
+    end
+
+    def right_brace(l)
+      kind = @braces.pop
+      emit("}", "}", l)
+      nxt = tok(0)
+      case kind
+      when :hkey, :hash, :slice, :deref, :expr
+        @value = true
+        @closed = kind
+      when :fh, :blockop
+        @value = false
+      when :do
+        if nxt[0] == :ident && (nxt[1] == "while" || nxt[1] == "until")
+          emit(nxt[1] == "while" ? :DOWHILE : :DOUNTIL, nxt[1], nxt[2])
+          @i += 1
+        else
+          @value = true
+        end
+      when :try
+        if nxt[0] == :ident && nxt[1] == "catch"
+          emit(:CATCH, nxt[1], nxt[2])
+          @pending = :catch
+          @i += 1
+        end
+      when :catch
+        if nxt[0] == :ident && nxt[1] == "finally"
+          emit(:FINALLY, nxt[1], nxt[2])
+          @pending = :stmt
+          @i += 1
+        else
+          @stmt = true
+        end
+      else
+        @stmt = true
+      end
+    end
+
+    # ---- tree helpers ---------------------------------------------------
 
     def binop(val)
       [[:binop, val[1][0], val[0][0], val[2][0], val[1][1]], val[0][1]]
@@ -1225,15 +4005,79 @@ module Ppism
       expr[0] == :range ? [:list, [expr], l] : expr
     end
 
+    def as_index_list(expr, l)
+      expr[0] == :list ? expr : [:list, [expr], l]
+    end
+
     def list_items(expr)
       expr[0] == :list ? expr[1] : [expr]
     end
 
     # Parens only group, except when the inside is a list (empty, has a
-    # comma) or a range, as descent's parse_paren decides.
-    def paren(inner, l)
-      return [:list, [inner], l] if inner[0] == :range
+    # comma), a range, or is repeated with x, as descent's parse_paren decides.
+    def paren(inner, l, before_x)
+      return inner if inner[0] == :list
+      return [:list, [inner], l] if inner[0] == :range || before_x
       inner
+    end
+
+    def match_node(type, tok)
+      v, l = tok
+      [type, Interpolation.parse(v[0], l, regex: true), v[1], l]
+    end
+
+    def subst_node(tok)
+      v, l = tok
+      pat, repl, flags = v
+      repl_node = flags.include?("e") ? [:code, Interpolation.parse_code(repl, l), l] : Interpolation.parse(repl, l)
+      [:subst, Interpolation.parse(pat, l, regex: true), repl_node, flags, l]
+    end
+
+    def readline_node(tok)
+      name, l = tok
+      name.start_with?("$") ? [:readline, [:sv, name[1..-1], l], l] : [:readline, name, l]
+    end
+
+    # print/say/printf: the handle, when there is one, is the first argument.
+    def print_call(tok, fh, args_node)
+      name, l = tok
+      args = args_node ? list_items(args_node) : []
+      args = [[:fh, fh, l]] + args if fh
+      [[:call, name, args, l], l]
+    end
+
+    # map/grep/sort/first/...: the function is the first argument. Without a
+    # block, map/grep take their first argument as the block's expression.
+    def block_call(tok, fn, rest_node)
+      name, l = tok
+      rest = rest_node ? list_items(rest_node) : []
+      if fn.nil? && name != "sort"
+        first = rest.shift
+        raise ParseError.new("#{name} needs an expression", l) unless first
+        fn = [:block_fn, [:block, [first], first[-1]], first[-1]]
+      end
+      [[:call, name, fn ? [fn] + rest : rest, l], l]
+    end
+
+    # A signature becomes `my (...) = @_;` and one `if (@_ < n) { ... }`
+    # per default, stamped with the line of `sub`, as parse_sub_body does.
+    def sub_body(body, l)
+      sig, block = body
+      return block unless sig
+      pre = []
+      params = sig.map do |p|
+        kind, name = p[0]
+        [kind == :scalar ? :sv : (kind == :array ? :av : :hv), name, l]
+      end
+      unless params.empty?
+        pre << [:assign, "=", [:mylist, params, l], [:av, "_", l], l]
+        sig.each_with_index do |p, idx|
+          next unless p[1]
+          cond = [:binop, "<", [:av, "_", l], [:num, idx + 1, l], l]
+          pre << [:if, [[cond, [:block, [[:assign, "=", params[idx], p[1], l]], l]]], nil, l]
+        end
+      end
+      [:block, pre + block[1], block[2]]
     end
   end
 end
