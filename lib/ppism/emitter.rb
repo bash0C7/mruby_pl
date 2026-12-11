@@ -258,7 +258,8 @@ module Ppism
     # ---- statements ------------------------------------------------------
 
     def emit_block(block, depth)
-      emit_stmts(block[1], depth)
+      block => [:block, stmts, _]
+      emit_stmts(stmts, depth)
     end
 
     # `local` lasts to the end of the enclosing block, so the statements
@@ -270,12 +271,12 @@ module Ppism
           emit_local(s, target, stmts[(i + 1)..-1], d)
           return
         end
-        if s[0] == :defer
+        if s in [:defer, deferred, line]
           # The rest of the block runs first; the deferred block on the way out.
-          put_line(d, "begin", s[-1])
+          put_line(d, "begin", line)
           emit_stmts(stmts[(i + 1)..-1], d + 1)
           put_line(d, "ensure")
-          emit_block(s[1], d + 1)
+          emit_block(deferred, d + 1)
           put_line(d, "end")
           return
         end
@@ -288,30 +289,30 @@ module Ppism
                   :use_parent, :our, :state, :my, :mylist, :local]
 
     # A sub returns its last statement's value; in list context it is a list.
+    # [:implicit_return, stmt, line] is the Emitter's own node for it.
     def with_implicit_return(block)
-      stmts = block[1]
-      return block if stmts.empty? || NOT_VALUES.include?(stmts[-1][0]) || local_target(stmts[-1])
-      [:block, stmts[0...-1] + [[:implicit_return, stmts[-1], stmts[-1][-1]]], block[2]]
+      block => [:block, stmts, line]
+      last = stmts[-1]
+      return block if last.nil? || NOT_VALUES.include?(last.first) || local_target(last)
+      [:block, stmts[0...-1] + [[:implicit_return, last, Node.line(last)]], line]
     end
 
     def local_target(s)
-      return s[1] if s[0] == :local
-      return s[2][1] if s[0] == :assign && s[2][0] == :local
-      nil
+      case s
+      in [:local, targets, _] then targets
+      in [:assign, _, [:local, targets, _], _, _] then targets
+      else nil
+      end
     end
 
     def emit_local(s, targets, rest, d)
       saves = targets.map { |t| [t, temp] }
-      saves.each { |t, v| put_line(d, "#{v} = #{expr(t)}", s[-1]) }
+      saves.each { |t, v| put_line(d, "#{v} = #{expr(t)}", Node.line(s)) }
       put_line(d, "begin")
-      if s[0] == :assign
-        if targets.size == 1
-          put_line(d + 1, assign_op(s[1], targets[0], s[3]))
-        else
-          put_line(d + 1, list_assign(targets, s[3]))
-        end
+      if s in [:assign, op, _, value, _]
+        put_line(d + 1, targets.size == 1 ? assign_op(op, targets[0], value) : list_assign(targets, value))
       else
-        targets.each { |t| put_line(d + 1, assign_to(t, t[0] == :var && t[2] == :array ? "[]" : (t[0] == :var && t[2] == :hash ? "{}" : "nil"))) }
+        targets.each { |t| put_line(d + 1, assign_to(t, empty_value_of(t))) }
       end
       emit_stmts(rest, d + 1)
       put_line(d, "ensure")
@@ -320,92 +321,77 @@ module Ppism
     end
 
     def emit_stmt(s, d)
-      l = s[-1]
-      case s[0]
-      when :sub
-        if s[1].include?("::")
-          put_line(d, "#{R}.defsub(#{s[1].inspect}, lambda do |*_args|", l)
-        else
-          put_line(d, "def #{s[1]}(*_args)", l)
-        end
+      l = Node.line(s)
+      case s
+      in [:sub, name, block, _]
+        package_sub = name.include?("::")
+        put_line(d, package_sub ? "#{R}.defsub(#{name.inspect}, lambda do |*_args|" : "def #{name}(*_args)", l)
         was = @in_sub
         loops = @loops
         @in_sub = true
         @loops = []
-        if @alias_subs[s[1]]
+        if @alias_subs[name]
           put_line(d + 1, "begin")
-          emit_block(with_implicit_return(s[2]), d + 2)
+          emit_block(with_implicit_return(block), d + 2)
           put_line(d + 1, "ensure")
           put_line(d + 2, "#{R}.last_args = _args")
           put_line(d + 1, "end")
         else
-          emit_block(with_implicit_return(s[2]), d + 1)
+          emit_block(with_implicit_return(block), d + 1)
         end
         @in_sub = was
         @loops = loops
-        put_line(d, s[1].include?("::") ? "end)" : "end")
-      when :implicit_return
-        put_line(d, return_value(s[1]), l)
-      when :class then emit_class(s, d, l)
-      when :if
-        s[1].each_with_index do |clause, i|
-          put_line(d, "#{i == 0 ? "if" : "elsif"} #{cond(clause[0])}", i == 0 ? l : nil)
-          emit_block(clause[1], d + 1)
+        put_line(d, package_sub ? "end)" : "end")
+      in [:implicit_return, value, _] then put_line(d, return_value(value), l)
+      in [:class, *] then emit_class(s, d, l)
+      in [:if, branches, else_block, _]
+        branches.each_with_index do |(test, body), i|
+          put_line(d, "#{i == 0 ? "if" : "elsif"} #{cond(test)}", i == 0 ? l : nil)
+          emit_block(body, d + 1)
         end
-        if s[2]
+        if else_block
           put_line(d, "else")
-          emit_block(s[2], d + 1)
+          emit_block(else_block, d + 1)
         end
         put_line(d, "end")
-      when :while
-        c = s[1][0] == :readline ? "!($ppism_topic = #{readline(s[1])}).nil?" : cond(s[1])
-        loop_body(d, "while #{c}", l, s[2], [:plain])
-      when :cfor
-        put_line(d, stmt_expr(s[1]), l) if s[1]
-        step = s[3] ? stmt_expr(s[3]) : nil
-        loop_body(d, "while #{s[2] ? cond(s[2]) : "true"}", s[1] ? nil : l, s[4], step ? [:step, step] : [:plain], step)
-      when :foreach then emit_foreach(s, d, l)
-      when :label
-        @label = s[1]
-        emit_stmt(s[2], d)
+      in [:while, test, block, _]
+        c = (test in [:readline, *]) ? "!($ppism_topic = #{readline(test)}).nil?" : cond(test)
+        loop_body(d, "while #{c}", l, block, [:plain])
+      in [:cfor, init, test, step_expr, block, _]
+        put_line(d, stmt_expr(init), l) if init
+        step = step_expr ? stmt_expr(step_expr) : nil
+        loop_body(d, "while #{test ? cond(test) : "true"}", init ? nil : l, block, step ? [:step, step] : [:plain], step)
+      in [:foreach, *] then emit_foreach(s, d, l)
+      in [:label, label, stmt, _]
+        @label = label
+        emit_stmt(stmt, d)
         @label = nil
-      when :bare_block
-        loop_body(d, "1.times do", l, s[1], [:plain])
-      when :do_while
+      in [:bare_block, block, _] then loop_body(d, "1.times do", l, block, [:plain])
+      in [:do_while, block, test, _]
         put_line(d, "begin", l)
         @loops.push([:plain])
-        emit_block(s[1], d + 1)
+        emit_block(block, d + 1)
         @loops.pop
-        put_line(d, "end while #{cond(s[2])}")
-      when :or, :and
-        ctl = s[2]
-        if [:return, :last, :next, :redo].include?(ctl[0])
-          # EXPR or return / EXPR and last: a Ruby modifier, since a jump
-          # cannot be a value inside an expression.
-          code = ctl[0] == :return ? "return #{return_value(ctl[1])}" : loop_control(ctl)
-          put_line(d, "#{code} #{s[0] == :or ? "unless" : "if"} #{cond(s[1])}", l)
-        else
-          put_line(d, stmt_expr(s), l)
-        end
-      when :return
-        put_line(d, "return #{return_value(s[1])}", l)
-      when :last, :next, :redo
-        put_line(d, loop_control(s), l)
-      when :package, :package_name
-        nil
-      when :package_block
-        emit_block(s[2], d)
-      when :yada
-        put_line(d, "raise #{R}::Die.new(\"Unimplemented at - line #{l}.\\n\")", l)
-      when :try
+        put_line(d, "end while #{cond(test)}")
+      # EXPR or return / EXPR and last: a Ruby modifier, since a jump
+      # cannot be a value inside an expression.
+      in [:or | :and => kind, left, [:return | :last | :next | :redo, *] => jump, _]
+        code = (jump in [:return, value, _]) ? "return #{return_value(value)}" : loop_control(jump)
+        put_line(d, "#{code} #{kind == :or ? "unless" : "if"} #{cond(left)}", l)
+      in [:return, value, _] then put_line(d, "return #{return_value(value)}", l)
+      in [:last | :next | :redo, *] then put_line(d, loop_control(s), l)
+      in [:package | :package_name, *] then nil
+      in [:package_block, _, block, _] then emit_block(block, d)
+      in [:yada, _] then put_line(d, "raise #{R}::Die.new(\"Unimplemented at - line #{l}.\\n\")", l)
+      in [:try, block, [:var, var_name, *], handler, *finally, _]
         put_line(d, "begin", l)
-        emit_block(s[1], d + 1)
+        emit_block(block, d + 1)
         put_line(d, "rescue #{R}::Die, StandardError => _e")
-        put_line(d + 1, "#{s[2][1]} = #{R}.die_value(_e)")
-        emit_block(s[3], d + 1)
-        if s.size == 6
+        put_line(d + 1, "#{var_name} = #{R}.die_value(_e)")
+        emit_block(handler, d + 1)
+        unless finally.empty?
           put_line(d, "ensure")
-          emit_block(s[4], d + 1)
+          emit_block(finally[0], d + 1)
         end
         put_line(d, "end")
       else
@@ -416,13 +402,13 @@ module Ppism
     # class NAME { field ...; method ...; ADJUST ... } (5.38): a constructor
     # NAME::new and one sub per method. Inside them the fields are Ruby
     # locals, loaded from the object at the start and stored back at the end.
+    # Each field is [ruby_local, name, kind, attrs, default] (Resolver).
     def emit_class(s, d, l)
-      name, fields, members = s[1], s[2], s[3]
+      s => [:class, name, fields, members, _]
       put_line(d, "#{R}.defsub(#{(name + "::new").inspect}, lambda do |*_args|", l)
       put_line(d + 1, "_self = #{R}.bless(#{R}::Ref.new({}), _args.shift)")
       put_line(d + 1, "_params = #{R}.hash_from(_args)")
-      fields.each do |f|
-        local, key, kind, attrs, default = f
+      fields.each do |local, key, kind, attrs, default|
         init = default ? (kind == :scalar ? expr(default) : list(default)) : (kind == :array ? "[]" : (kind == :hash ? "{}" : "nil"))
         init = "#{R}.hash_from(#{init})" if kind == :hash && default
         if attrs.include?("param")
@@ -431,30 +417,33 @@ module Ppism
           put_line(d + 1, "#{local} = #{init}")
         end
       end
-      members.select { |m| m[0] == :adjust }.each { |m| emit_block(m[1], d + 1) }
-      fields.each { |f| put_line(d + 1, "_self.target[#{f[1].inspect}] = #{f[0]}") }
+      members.each do |m|
+        next unless m in [:adjust, block, _]
+        emit_block(block, d + 1)
+      end
+      fields.each { |local, key, *| put_line(d + 1, "_self.target[#{key.inspect}] = #{local}") }
       put_line(d + 1, "_self")
       put_line(d, "end)")
-      fields.each do |f|
-        next unless f[3].include?("reader")
-        put_line(d, "#{R}.defsub(#{(name + "::" + f[1]).inspect}, lambda { |*_args| _args[0].target[#{f[1].inspect}] })")
+      fields.each do |_, key, _, attrs, _|
+        next unless attrs.include?("reader")
+        put_line(d, "#{R}.defsub(#{(name + "::" + key).inspect}, lambda { |*_args| _args[0].target[#{key.inspect}] })")
       end
       members.each do |m|
-        next unless m[0] == :method_def
-        put_line(d, "#{R}.defsub(#{(name + "::" + m[1]).inspect}, lambda do |*_args|", m[-1])
+        next unless m in [:method_def, method_name, block, line]
+        put_line(d, "#{R}.defsub(#{(name + "::" + method_name).inspect}, lambda do |*_args|", line)
         put_line(d + 1, "_self = _args.shift")
-        fields.each { |f| put_line(d + 1, "#{f[0]} = _self.target[#{f[1].inspect}]") }
+        fields.each { |local, key, *| put_line(d + 1, "#{local} = _self.target[#{key.inspect}]") }
         put_line(d + 1, "begin")
         was = @in_sub
         @in_sub = true
-        emit_block(with_implicit_return(m[2]), d + 2)
+        emit_block(with_implicit_return(block), d + 2)
         @in_sub = was
         put_line(d + 1, "ensure")
-        fields.each { |f| put_line(d + 2, "_self.target[#{f[1].inspect}] = #{f[0]}") }
+        fields.each { |local, key, *| put_line(d + 2, "_self.target[#{key.inspect}] = #{local}") }
         put_line(d + 1, "end")
         put_line(d, "end)")
       end
-      emit_stmts(members.reject { |m| m[0] == :method_def || m[0] == :adjust }, d)
+      emit_stmts(members.reject { |m| m in [:method_def | :adjust, *] }, d)
     end
 
     # A loop whose body may be the target of `next LABEL` / `last LABEL`:
@@ -490,94 +479,95 @@ module Ppism
       end
     end
 
+    # A jump: [:last | :next | :redo, line], or with a label before the line.
+    # @loops holds the Emitter's own marks: [:plain], [:labelled, label],
+    # [:step, code], [:alias, var].
     def loop_control(s)
       loop = @loops[-1] || [:plain]
-      if s.size == 3
-        if s[0] == :redo
-          # Restarting an outer loop's body from inside an inner one has no
-          # Ruby jump to land on.
-          return "redo" if loop[0] == :labelled && loop[1] == s[1]
-          raise ParseError.new("redo #{s[1]} from an inner loop is not supported", s[-1])
-        end
-        return "throw :#{s[1]}_#{s[0] == :last ? "last" : "next"}"
-      end
+      case s
+      in [:redo, label, _]
+        # Restarting an outer loop's body from inside an inner one has no
+        # Ruby jump to land on.
+        return "redo" if loop == [:labelled, label]
+        raise ParseError.new("redo #{label} from an inner loop is not supported", Node.line(s))
+      in [kind, label, _] then "throw :#{label}_#{kind == :last ? "last" : "next"}"
       # Ruby's redo restarts the body of a while or a block just as Perl's
       # does, skipping the condition and the step.
-      return "redo" if s[0] == :redo
-      if loop[0] == :labelled
-        return s[0] == :last ? "throw :#{loop[1]}_last" : "next"
-      end
-      return "break" if s[0] == :last
-      case loop[0]
-      when :step then "#{loop[1]}; next"
-      when :alias then "next #{loop[1]}"
-      else "next"
+      in [:redo, _] then "redo"
+      in [kind, _]
+        case loop
+        in [:labelled, label] then kind == :last ? "throw :#{label}_last" : "next"
+        in _ if kind == :last then "break"
+        in [:step, step] then "#{step}; next"
+        in [:alias, var] then "next #{var}"
+        else "next"
+        end
       end
     end
 
     def emit_foreach(s, d, l)
-      if s[1][0] == :mylist
-        names = s[1][1].map { |v| v[1] }
-        loop_body(d, "#{list(s[2])}.each_slice(#{names.size}) do |#{names.join(", ")}|", l, s[3], [:plain])
+      s => [:foreach, loop_var, items, block, _]
+      if loop_var in [:mylist, vars, _]
+        names = vars.map { |(_, name)| name }
+        loop_body(d, "#{list(items)}.each_slice(#{names.size}) do |#{names.join(", ")}|", l, block, [:plain])
         return
       end
-      var = s[1][0] == :my ? s[1][1][0] : s[1]
-      if var[1] == "$ppism_topic"
+      var = (loop_var in [:my, [only], _]) ? only : loop_var
+      var => [:var, var_name, *]
+      if var_name == "$ppism_topic"
         # A global loop variable ($_): set it per element, write it back so
         # the element is aliased, and restore it afterwards (Perl localizes).
-        loop_body(d, "#{R}.each_topic(#{foreach_source(s[2])}) do", l, s[3], [:plain])
-      elsif var[1].start_with?("$")
-        g = var[1]
-        loop_body(d, "#{R}.each_global(#{foreach_source(s[2])}, lambda { #{g} }, lambda { |v| #{g} = v }) do", l, s[3], [:plain])
-      elsif s[2][0] == :var && s[2][2] == :array && writes_var?(s[3], var[1])
+        loop_body(d, "#{R}.each_topic(#{foreach_source(items)}) do", l, block, [:plain])
+      elsif var_name.start_with?("$")
+        loop_body(d, "#{R}.each_global(#{foreach_source(items)}, lambda { #{var_name} }, lambda { |v| #{var_name} = v }) do", l, block, [:plain])
+      elsif (items in [:var, array_name, :array, _]) && writes_var?(block, var_name)
         # Perl aliases the loop variable to each element; map! writes the
         # value back, so the body ends with the variable and next passes it.
-        loop_body(d, "#{s[2][1]}.map! do |#{var[1]}|", l, s[3], [:alias, var[1]], nil, var[1])
+        loop_body(d, "#{array_name}.map! do |#{var_name}|", l, block, [:alias, var_name], nil, var_name)
       else
-        loop_body(d, "#{list(s[2])}.each do |#{var[1]}|", l, s[3], [:plain])
+        loop_body(d, "#{list(items)}.each do |#{var_name}|", l, block, [:plain])
       end
     end
 
     # The array itself when there is one, so element writes go back to it.
     def foreach_source(e)
-      return e[1] if e[0] == :var && e[2] == :array
-      return "#{R}.aref(#{expr(e[2])})" if e[0] == :deref && e[1] == "@"
-      list(e)
+      case e
+      in [:var, name, :array, _] then name
+      in [:deref, "@", ref, _] then "#{R}.aref(#{expr(ref)})"
+      else list(e)
+      end
     end
 
     # An expression used as a statement: its value is dropped, which lets
     # ++ and compound assignment take their simplest Ruby form.
     def stmt_expr(e)
-      case e[0]
-      when :postfix, :unop
-        if e[1] == "++" || e[1] == "--"
-          return incdec_stmt(e[1], e[2])
-        end
-      when :my, :mylist
-        return e[1].map { |v| "#{v[1]} = #{empty_value_of(v)}" }.join("; ")
-      when :our
-        return "nil"
-      when :state
-        inits = e[1].map { |v| v[2] == :scalar ? nil : "#{v[1]} ||= #{empty_value_of(v)}" }.compact
-        return inits.empty? ? "nil" : inits.join("; ")
-      when :assign
-        return list_assign(e[2][1], e[3]) if list_lhs?(e[2])
-        # As a statement the count is not needed: keep the plain assignment.
-        return assign(e)
+      case e
+      in [:postfix | :unop, "++" | "--" => op, target, _] then incdec_stmt(op, target)
+      in [:my | :mylist, vars, _] then vars.map { |v| "#{v[1]} = #{empty_value_of(v)}" }.join("; ")
+      in [:our, *] then "nil"
+      in [:state, vars, _]
+        inits = vars.filter_map { |v| "#{v[1]} ||= #{empty_value_of(v)}" unless v in [:var, _, :scalar, _] }
+        inits.empty? ? "nil" : inits.join("; ")
+      in [:assign, _, target, value, _]
+        return assign(e) unless list_lhs?(target)
+        target => [_, targets, _]
+        list_assign(targets, value)
+      else expr(e)
       end
-      expr(e)
     end
 
     def empty_value_of(v)
-      return "[]" if v[2] == :array
-      return "{}" if v[2] == :hash
-      "nil"
+      case v
+      in [:var, _, :array, _] then "[]"
+      in [:var, _, :hash, _] then "{}"
+      else "nil"
+      end
     end
 
     def incdec_stmt(op, target)
       sign = op == "++" ? "+" : "-"
-      if target[0] == :var && int?(target)
-        "#{target[1]} #{sign}= 1"
+      if (target in [:var, name, *]) && int?(target)
+        "#{name} #{sign}= 1"
       elsif op == "++"
         assign_to(target, "#{R}.incr(#{expr(target)})")
       else
@@ -588,42 +578,48 @@ module Ppism
     # return (a, b) gives a ListValue and return @x a copy of the Array, so a
     # call in scalar context can tell "last element" from "count".
     def return_value(e)
-      return "#{R}.list_ret" if e.nil?
-      return "#{R}.list_ret(#{args(e[1])})" if e[0] == :list
-      return "(#{cond(e[1])} ? #{return_value(e[2])} : #{return_value(e[3])})" if e[0] == :cond
-      return "#{e[1]}.dup" if e[0] == :var && e[2] == :array
-      return "#{R}.hash_list(#{e[1]})" if e[0] == :var && e[2] == :hash
-      return "#{R}.list_of(#{call(e)})" if user_list_call?(e)
-      # The callee's value as it is, as `return f()` does: the caller's
-      # context decides. list() would make an Array, whose size is what a
-      # scalar caller then got (return $self->NEXTKEY gave 1).
-      return method_call(e) if e[0] == :method
-      return "#{R}.call_code(#{expr(e[1])}#{e[2].empty? ? "" : ", " + args(e[2])})" if e[0] == :call_ref
-      return list(e) if listy?(e)
-      expr(e)
+      case e
+      in nil then "#{R}.list_ret"
+      in [:list, items, _] then "#{R}.list_ret(#{args(items)})"
+      in [:cond, test, then_value, else_value, _] then "(#{cond(test)} ? #{return_value(then_value)} : #{return_value(else_value)})"
+      in [:var, name, :array, _] then "#{name}.dup"
+      in [:var, name, :hash, _] then "#{R}.hash_list(#{name})"
+      else
+        return "#{R}.list_of(#{call(e)})" if user_list_call?(e)
+        case e
+        # The callee's value as it is, as `return f()` does: the caller's
+        # context decides. list() would make an Array, whose size is what a
+        # scalar caller then got (return $self->NEXTKEY gave 1).
+        in [:method, *] then method_call(e)
+        in [:call_ref, code, call_args, _] then "#{R}.call_code(#{expr(code)}#{call_args.empty? ? "" : ", " + args(call_args)})"
+        else listy?(e) ? list(e) : expr(e)
+        end
+      end
     end
 
     def returns_list?(n)
       return false unless n.is_a?(Array)
-      return false if n[0] == :anon_sub
-      if n[0] == :return
-        v = n[1]
-        return v.nil? || v[0] == :list || (v[0] == :var && (v[2] == :array || v[2] == :hash)) || listy?(v)
+      case n
+      in [:anon_sub, *] then false
+      in [:return, v, _] then v.nil? || (v in [:list, *]) || (v in [:var, _, :array | :hash, _]) || listy?(v)
+      else n.any? { |c| returns_list?(c) }
       end
-      n.any? { |c| returns_list?(c) }
     end
 
     def implicit_list?(block)
-      last = block[1][-1]
-      last && !NOT_VALUES.include?(last[0]) && listy?(last)
+      block => [:block, stmts, _]
+      last = stmts[-1]
+      last && !NOT_VALUES.include?(last.first) && listy?(last)
     end
 
     def user_sub_call?(e)
-      e[0] == :call && @user_subs[e[1]]
+      (e in [:call, name, *]) && @user_subs[name]
     end
 
     def user_list_call?(e)
-      user_sub_call?(e) && (@list_subs[e[1]] || @list_subs[Resolver.sub_name(e[1])])
+      return false unless user_sub_call?(e)
+      e => [:call, name, *]
+      @list_subs[name] || @list_subs[Resolver.sub_name(name)]
     end
 
     def writes_var?(n, name)
