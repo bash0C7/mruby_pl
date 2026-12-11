@@ -6,7 +6,7 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 302 / 302 (100.0%) pass on all three parsers.**
+**Total: 305 / 305 (100.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
@@ -21,7 +21,7 @@ the perldoc of Perl 5.42.
 | perlre | 19 | 19 | 100 |
 | oo_and_misc | 24 | 24 | 100 |
 | modern | 15 | 15 | 100 |
-| more_core | 20 | 20 | 100 |
+| more_core | 23 | 23 | 100 |
 | programs | 10 | 10 | 100 |
 | regex_more | 20 | 20 | 100 |
 | io_misc | 15 | 15 | 100 |
@@ -342,6 +342,9 @@ the perldoc of Perl 5.42.
 | array-functions-wantarray | 5.0 | localtime in list context has 9 elements | ✅ | ✅ | ✅ |
 | sprintf-rounding | 5.0 | %.2f rounds | ✅ | ✅ | ✅ |
 | chained-method-calls | 5.0 | method chaining returns self | ✅ | ✅ | ✅ |
+| use-constant | 5.004 | use constant NAME => value, and NAME * 2 | ✅ | ✅ | ✅ |
+| use-constant-list | 5.004 | a list constant and a false one | ✅ | ✅ | ✅ |
+| use-constant-keys-and-packages | 5.004 | $h{PI} stays a string; Foo::MAX | ✅ | ✅ | ✅ |
 
 ## programs
 

@@ -9,6 +9,7 @@ unless RUBY_ENGINE == "mruby"
   require_relative "ppism/parse_result"
   require_relative "ppism/node"
   require_relative "ppism/lexer"
+  require_relative "ppism/constants"
   require_relative "ppism/interpolation"
   require_relative "ppism/descent_parser"
   require_relative "ppism/racc_runtime"
@@ -106,7 +107,7 @@ module Ppism
       raise NotImplementedError, "parser #{parser} is not built into this ppism"
     end
     begin
-      tokens = lex(src)
+      tokens = Constants.rewrite(lex(src))
       klass = const_get(STRATEGY_CLASSES[parser])
       ParseResult.new(klass.new(tokens).parse, [])
     rescue ParseError => e
