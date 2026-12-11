@@ -90,3 +90,10 @@ namespace :r2p do
     sh "bundle", "exec", "ruby", "tools/r2p.rb", "--check", R2P_RB
   end
 end
+
+namespace :r2p do
+  desc "Perl (PL=) -> Ruby (ppism) -> Perl, and compare the two Perl outputs"
+  task :round_trip do
+    sh "bundle", "exec", "ruby", "tools/r2p.rb", "--round-trip", ENV["PL"] || "test/fixtures/fib.pl"
+  end
+end

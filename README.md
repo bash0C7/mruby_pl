@@ -38,6 +38,28 @@ picorake generate:racc / generate:lrama   # 文法を変えたときに生成し
 - 正解は `/usr/bin/perl` の出力。fixture（`test/fixtures`）と coverage の probe（`test/coverage/probes`）を perl と突き合わせる。
 - 3方式が同じ木を返すことは `test/parity` で確かめる。約束事は `docs/parser-contract.md`。
 
+## Ruby → Perl（逆向き）
+
+Ruby のサブセットを Perl のソースにする。ホストの CRuby で動く（Ruby の構文解析は prism gem）。
+正解は「変換した Perl を `/usr/bin/perl` で動かした出力 == 元の Ruby の出力」。
+
+```sh
+picorake r2p RB=prog.rb                 # Perl を出す（ruby tools/r2p.rb prog.rb と同じ）
+picorake r2p:check RB=prog.rb           # ruby と perl で動かして出力を並べる
+picorake r2p:round_trip PL=prog.pl      # Perl → Ruby（ppism）→ Perl。元の Perl と出力を比べる
+```
+
+```ruby
+Ppism::RubyToPerl.convert(src)   # => Perl のソース（require "./lib/ppism/ruby_to_perl"）
+```
+
+- 型をプログラム全体で推論して、`+` と `.`、`==` と `eq` などを出し分ける。型が1つに決まらない式は、違う Perl を黙って出さずにエラーにする（行番号つき）。
+- 配列とハッシュはリファレンスで持つ（Ruby と同じく共有される）。ハッシュは挿入順を保つ tie。
+- Ruby と Perl で結果が違う所（整数の割り算、浮動小数点の表示、`puts` の改行、`inspect`）は、使った分だけ補助の sub を末尾に足す。
+- 範囲: 変数、算術、文字列、配列、ハッシュ、範囲、`if / unless / case / while / until / loop`、`each / map / select / times / upto`、トップレベルの `def`、`puts / print / p / format`。クラス、`yield`、例外、正規表現、64bit を超える整数は範囲外。
+- 往復: ppism が Perl から出した Ruby（`Ppism::Runtime.*` を呼ぶ）を Perl に戻す。`test/fixtures/*.pl` の全部で出力が元と同じになる。
+- デモの Ruby は `test/r2p/fixtures/`。設計は `docs/plans/2026-12-11-ruby-to-perl-design.md`。
+
 ## Perl のカバレッジ
 
 [docs/perl-coverage.md](docs/perl-coverage.md) に、perldoc（5.42）の分野ごとの対応表がある。

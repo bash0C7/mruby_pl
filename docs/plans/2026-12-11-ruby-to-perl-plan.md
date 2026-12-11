@@ -8,10 +8,13 @@
 ## 現在地
 
 - 最終更新: 2026-12-11
-- 終わったタスク: T0（設計と計画）
-- 次: T1
+- 終わったタスク: T0〜T11（全部）。r2p のテストは 76 本ほど、`picorake test` は全部通る。
+- 次にやるとよいこと（計画の外）:
+  - Ruby → Perl → Ruby（変換した Perl を ppism で Ruby に戻す）の往復。補助の tie や sprintf を ppism が受け付けるかは未確認。
+  - `sort_by` をハッシュに、`&:sym`、正規表現（Ruby と Perl でほぼ同じ書き方の範囲）。
 - 続きを始めるには: worktree（`~/ghq/github.com/bash0C7/wt/mruby_pl-ruby-to-perl`）で `bundle install`
   （`vendor/bundle` に入る）→ `picorake test`。別の Mac なら `git fetch && git switch feat/ruby-to-perl`。
+  速く回すなら `bundle exec ruby -Itest -e 'Dir["test/r2p_*_test.rb"].each { |f| require "./#{f}" }'`。
 
 ## タスク
 
