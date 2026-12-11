@@ -8,7 +8,10 @@ MRuby::Gem::Specification.new('picoruby-prism-ast') do |spec|
   # their C structs come from that prism's config.yml, read here at build
   # time: a prism upgrade in mruby-compiler is picked up by rebuilding.
   compiler_dir = "#{MRUBY_ROOT}/mrbgems/mruby-compiler"
-  prism_dir = "#{compiler_dir}/lib/prism"
+  # Newer mruby-compiler keeps prism's sources in vendor/prism; older ones
+  # fetch it as a git submodule into lib/prism, possibly after this is read.
+  prism_dir = ["#{compiler_dir}/vendor/prism", "#{compiler_dir}/lib/prism"]
+    .find { |d| File.exist?("#{d}/config.yml") } || "#{compiler_dir}/lib/prism"
   gen_dir = "#{build_dir}/gen"
 
   cc.include_paths << "#{compiler_dir}/include"
