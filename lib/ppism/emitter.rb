@@ -1423,7 +1423,8 @@ module Ppism
       when "time" then "#{R}.time"
       when "defined"
         case a[0]
-        in [:funcref, sub_name, _] then "#{R}.bool_val(#{@user_subs[sub_name] ? "true" : "false"})"
+        in [:funcref, sub_name, _] then sub_there(sub_name)
+        in [:ref, [:funcref, sub_name, _], _] then sub_there(sub_name)
         in [:var, _, :array, _] then "#{R}.bool_val(!#{array_place(a[0])}.empty?)"
         else "#{R}.bool_val(!(#{first_arg(a)}).nil?)"
         end
@@ -1480,8 +1481,17 @@ module Ppism
       in [:elem, name, index, _] then "#{R}.bool_val(#{R}.exists_elem(#{name}, #{expr(index)}))"
       in [:index, ref, index, _] then "#{R}.bool_val(#{R}.exists_elem(#{R}.aref(#{expr(ref)}), #{expr(index)}))"
       in [:call, name, *] then "#{R}.bool_val(#{@user_subs[name] ? "true" : "false"})"
+      in [:ref, [:funcref, name, _], _] then sub_there(name)
       else "#{R}.bool_val(!(#{expr(t)}).nil?)"
       end
+    end
+
+    # defined / exists of \&name: whether the sub is there, without calling it.
+    # A package sub is looked up when the program runs, as subs are defined then.
+    def sub_there(name)
+      name = name[6..-1] if name.start_with?("main::")
+      return "#{R}.bool_val(#{@user_subs[name] ? "true" : "false"})" unless name.include?("::")
+      "#{R}.bool_val(!#{R}.find_sub(#{name.inspect}).nil?)"
     end
 
     def delete_call(t)

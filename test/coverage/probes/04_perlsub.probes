@@ -36,3 +36,5 @@ sub n { scalar(@_) } my @a = (1, 2); my @b = (3); print n(@a, @b), "\n";
 use feature 'lexical_subs'; no warnings; my sub inner { return "in" } print inner(), "\n";
 ### return-do-block | 5.0 | return do { @r } in list and scalar context
 sub f { my @r = (1, 2); return do { @r } } sub g { my @r = (5, 6, 7); do { @r } } my @y = f(); my $c = f(); my @z = g(); my $d = g(); print "@y $c|@z $d\n";
+### defined-sub | 5.0 | defined &name asks whether the sub is there, without calling it
+sub fact { print "called\n"; 1 } package Foo; sub bar { print "called\n"; 2 } package main; print defined &fact ? 1 : 0, defined &main::fact ? 1 : 0, defined &nope ? 1 : 0, defined(&fact) ? 1 : 0, defined &Foo::bar ? 1 : 0, exists &Foo::bar ? 1 : 0, defined &Foo::none ? 1 : 0, "\n";

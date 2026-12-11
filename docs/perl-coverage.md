@@ -6,20 +6,20 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 323 / 323 (100.0%) pass on all three parsers.**
+**Total: 326 / 326 (100.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
 | perldata | 38 | 38 | 100 |
 | perlop | 26 | 26 | 100 |
 | perlsyn | 25 | 25 | 100 |
-| perlsub | 19 | 19 | 100 |
-| perlref | 19 | 19 | 100 |
+| perlsub | 20 | 20 | 100 |
+| perlref | 20 | 20 | 100 |
 | perlfunc_string | 24 | 24 | 100 |
 | perlfunc_list | 25 | 25 | 100 |
 | perlfunc_num | 13 | 13 | 100 |
 | perlre | 20 | 20 | 100 |
-| oo_and_misc | 30 | 30 | 100 |
+| oo_and_misc | 31 | 31 | 100 |
 | modern | 15 | 15 | 100 |
 | more_core | 23 | 23 | 100 |
 | programs | 10 | 10 | 100 |
@@ -153,6 +153,7 @@ the perldoc of Perl 5.42.
 | prototype-less-list-flatten | 5.0 | arrays flatten into @_ | ✅ | ✅ | ✅ |
 | lexical-subs | 5.26 | my sub foo { } | ✅ | ✅ | ✅ |
 | return-do-block | 5.0 | return do { @r } in list and scalar context | ✅ | ✅ | ✅ |
+| defined-sub | 5.0 | defined &name asks whether the sub is there, without calling it | ✅ | ✅ | ✅ |
 
 ## perlref
 
@@ -177,6 +178,7 @@ the perldoc of Perl 5.42.
 | interpolate-deref-block | 5.0 | "${$r}[0]" and "${$h}{list}->[1]" | ✅ | ✅ | ✅ |
 | interpolate-last-index | 5.0 | "$#a", "$#{$r}" and "$#$r" | ✅ | ✅ | ✅ |
 | interpolate-deref-chain | 5.0 | "$$h{list}[0]" (arrow implied) | ✅ | ✅ | ✅ |
+| slice-through-a-reference | 5.0 | @$r[1, 2], @{$r}[3], @$h{a}, @{$h}{qw(a b)}, in code and in strings | ✅ | ✅ | ✅ |
 
 ## perlfunc_string
 
@@ -314,6 +316,7 @@ the perldoc of Perl 5.42.
 | undeclared-in-a-package | 5.0 | no strict: $y in Foo is $Foo::y | ✅ | ✅ | ✅ |
 | our-array-and-hash | 5.0 | our @a / %h through the package name | ✅ | ✅ | ✅ |
 | special-names-stay-in-main | 5.0 | $_ and %ENV in a package are main's | ✅ | ✅ | ✅ |
+| main-can-and-call | 5.0 | main->can("f") and main->f(...) find main's subs | ✅ | ✅ | ✅ |
 
 ## modern
 

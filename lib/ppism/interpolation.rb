@@ -45,10 +45,12 @@ module Ppism
         elsif c == "$" && raw[i + 1] && SPECIAL.include?(raw[i + 1]) && !regex
           add(st, [:sv, raw[i + 1], line])
           i += 2
-        elsif c == "@" && raw[i + 1] == "{"
-          close = matching(raw, i + 1)
-          add(st, parse_code(raw[i..close], line))
-          i = close + 1
+        elsif c == "@" && (raw[i + 1] == "{" || (raw[i + 1] == "$" && name_start?(raw[i + 2])))
+          # @{ expr } and @$name, each maybe sliced: @{$r}[1, 2], @$h{qw(a b)}.
+          j = raw[i + 1] == "{" ? matching(raw, i + 1) + 1 : read_name(raw, i + 2)[1]
+          j = matching(raw, j) + 1 if (raw[j] == "[" || raw[j] == "{") && matching(raw, j, false)
+          add(st, parse_code(raw[i...j], line))
+          i = j
         elsif c == "@" && name_start?(raw[i + 1])
           start = i
           name, j = read_name(raw, i + 1)
@@ -212,7 +214,7 @@ module Ppism
     # Perl code inside a string or a s///e replacement, parsed as one
     # expression with the hand-written parser.
     def self.parse_code(src, line)
-      tokens = Lexer.new(src + ";").tokens.map { |t| [t[0], t[1], line] }
+      tokens = TokenRewrite.rewrite(Lexer.new(src + ";").tokens.map { |t| [t[0], t[1], line] })
       tree = DescentParser.new(tokens).parse
       tree[1][0]
     end
