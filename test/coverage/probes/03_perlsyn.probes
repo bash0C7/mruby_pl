@@ -56,3 +56,7 @@ b=2
 no warnings; my @kv = (a => 1, b => 2); foreach my ($k, $v) (@kv) { print "$k=$v\n" }
 ### or-return-and-last | 5.0 | EXPR or return / EXPR and last
 sub f { my $x = shift; $x or return "zero"; return "got $x" } print f(0), " ", f(5), "\n"; for my $i (1 .. 5) { $i > 3 and last; print $i } print "\n";
+### do-block-list-context | 5.0 | my @a = do { ...; @t }
+my @u = do { my %s; grep { !$s{$_}++ } qw(a b a c) }; my @x = do { my @t = (4, 5); @t }; my $n = do { my @t = (1, 2, 3); @t }; print "@u|@x|$n\n";
+### eval-block-list-context | 5.0 | my @a = eval { ... } and a failed eval is ()
+my @x = eval { my @t = (4, 5); @t }; my @y = eval { die "no\n"; 1 }; my $s = eval { 7 }; print "@x|", scalar(@y), "|$s\n";

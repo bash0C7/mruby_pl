@@ -206,8 +206,12 @@ module Ppism
       @capture = nil
     end
 
+    # $stderr first, so a caller that swaps it (minitest's capture_io) sees
+    # warn and die; a VM without it falls back to STDERR or stdout.
     def self.stderr_print(s)
-      if Object.const_defined?(:STDERR)
+      if $stderr
+        $stderr.print(s)
+      elsif Object.const_defined?(:STDERR)
         STDERR.print(s)
       else
         Kernel.print(s)

@@ -10,6 +10,8 @@ MRuby::Build.new do |conf|
   conf.gembox 'stdlib-io'
   conf.gembox 'metaprog'
   conf.gem core: 'mruby-math'
+  # exit: the runners in test/mruby end with the program's status.
+  conf.gem core: 'mruby-exit'
   conf.gem core: 'mruby-bin-mruby'
   conf.gem core: 'mruby-bin-mrbc'
   conf.gem File.expand_path('../picoruby-ppism', __dir__)

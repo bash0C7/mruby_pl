@@ -6,20 +6,20 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 304 / 304 (100.0%) pass on all three parsers.**
+**Total: 318 / 318 (100.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
-| perldata | 37 | 37 | 100 |
+| perldata | 38 | 38 | 100 |
 | perlop | 26 | 26 | 100 |
-| perlsyn | 23 | 23 | 100 |
-| perlsub | 18 | 18 | 100 |
-| perlref | 15 | 15 | 100 |
+| perlsyn | 25 | 25 | 100 |
+| perlsub | 19 | 19 | 100 |
+| perlref | 19 | 19 | 100 |
 | perlfunc_string | 24 | 24 | 100 |
 | perlfunc_list | 25 | 25 | 100 |
 | perlfunc_num | 13 | 13 | 100 |
 | perlre | 19 | 19 | 100 |
-| oo_and_misc | 24 | 24 | 100 |
+| oo_and_misc | 30 | 30 | 100 |
 | modern | 15 | 15 | 100 |
 | more_core | 20 | 20 | 100 |
 | programs | 10 | 10 | 100 |
@@ -67,6 +67,7 @@ the perldoc of Perl 5.42.
 | special-var-0-and-comma | 5.0 | $, and $" separators | ✅ | ✅ | ✅ |
 | array-assign-in-scalar-context | 5.0 | scalar(my @w = LIST) counts | ✅ | ✅ | ✅ |
 | multi-dimensional-key | 5.0 | $h{1, 2} joins the keys with $; | ✅ | ✅ | ✅ |
+| interpolate-ucfirst-lc | 5.0 | "\u\LfOO\E" and "\L\uFOO\E" | ✅ | ✅ | ✅ |
 
 ## perlop
 
@@ -126,6 +127,8 @@ the perldoc of Perl 5.42.
 | try-catch | 5.34 | use feature 'try' | ✅ | ✅ | ✅ |
 | for-list-multiple-vars | 5.36 | foreach my ($k, $v) (%h) | ✅ | ✅ | ✅ |
 | or-return-and-last | 5.0 | EXPR or return / EXPR and last | ✅ | ✅ | ✅ |
+| do-block-list-context | 5.0 | my @a = do { ...; @t } | ✅ | ✅ | ✅ |
+| eval-block-list-context | 5.0 | my @a = eval { ... } and a failed eval is () | ✅ | ✅ | ✅ |
 
 ## perlsub
 
@@ -149,6 +152,7 @@ the perldoc of Perl 5.42.
 | wantarray-return | 5.0 | sub returns list or count by context | ✅ | ✅ | ✅ |
 | prototype-less-list-flatten | 5.0 | arrays flatten into @_ | ✅ | ✅ | ✅ |
 | lexical-subs | 5.26 | my sub foo { } | ✅ | ✅ | ✅ |
+| return-do-block | 5.0 | return do { @r } in list and scalar context | ✅ | ✅ | ✅ |
 
 ## perlref
 
@@ -169,6 +173,10 @@ the perldoc of Perl 5.42.
 | ref-equality | 5.0 | two refs to the same thing are == | ✅ | ✅ | ✅ |
 | code-ref-in-hash | 5.0 | dispatch table | ✅ | ✅ | ✅ |
 | ref-of-my | 5.0 | \my @a, \my %h, \my $s | ✅ | ✅ | ✅ |
+| interpolate-deref-sigil | 5.0 | "$$r[1]" and "$$h{k}" | ✅ | ✅ | ✅ |
+| interpolate-deref-block | 5.0 | "${$r}[0]" and "${$h}{list}->[1]" | ✅ | ✅ | ✅ |
+| interpolate-last-index | 5.0 | "$#a", "$#{$r}" and "$#$r" | ✅ | ✅ | ✅ |
+| interpolate-deref-chain | 5.0 | "$$h{list}[0]" (arrow implied) | ✅ | ✅ | ✅ |
 
 ## perlfunc_string
 
@@ -299,6 +307,12 @@ the perldoc of Perl 5.42.
 | heredoc-in-sub-call | 5.0 | print lc(<<EOT) | ✅ | ✅ | ✅ |
 | local-time-format | 5.0 | sprintf("%02d", ...) | ✅ | ✅ | ✅ |
 | builtin-true-false | 5.36 | use builtin qw(true false) | ✅ | ✅ | ✅ |
+| our-is-the-package-var | 5.0 | our $n is $main::n and $::n | ✅ | ✅ | ✅ |
+| our-in-a-package | 5.0 | our $x in Foo is $Foo::x | ✅ | ✅ | ✅ |
+| package-var-from-a-sub | 5.0 | sub reads $Pkg::name | ✅ | ✅ | ✅ |
+| undeclared-in-a-package | 5.0 | no strict: $y in Foo is $Foo::y | ✅ | ✅ | ✅ |
+| our-array-and-hash | 5.0 | our @a / %h through the package name | ✅ | ✅ | ✅ |
+| special-names-stay-in-main | 5.0 | $_ and %ENV in a package are main's | ✅ | ✅ | ✅ |
 
 ## modern
 
