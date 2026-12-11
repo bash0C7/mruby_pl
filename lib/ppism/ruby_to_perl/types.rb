@@ -252,6 +252,7 @@ module Ppism
           case name
           when :+, :-, :*, :/, :%, :** then return binop_type(node, name, rt, at[0])
           when :-@, :+@, :abs then return rt
+          when :odd?, :even?, :zero?, :positive?, :negative? then return Type::BOOL
           when :<, :>, :<=, :>=, :==, :!= then return Type::BOOL
           when :<=> then return Type::INT
           when :to_s then return Type::STR
@@ -277,7 +278,39 @@ module Ppism
       end
 
       def block_call(node, rt, at)
+        block = node.block
+        if node.receiver.nil? && node.name == :loop
+          visit_block(block, [])
+          return Type::NIL
+        end
         raise Unsupported.new("a block on #{node.name}", node)
+      end
+
+      # Types the block's body with its parameters bound to param_types;
+      # returns the type of the body's last value.
+      def visit_block(block, param_types)
+        names = block_param_names(block)
+        names.each_with_index { |n, i| join_var(block, n, param_types[i] || Type::NIL) }
+        @scopes.push(block)
+        t = type(block.body)
+        @scopes.pop
+        t
+      end
+
+      def block_param_names(block)
+        params = block.parameters
+        return [] unless params
+        if params.is_a?(Prism::BlockParametersNode)
+          inner = params.parameters
+          return [] unless inner
+          ok = inner.optionals.empty? && inner.rest.nil? && inner.posts.empty? && inner.keywords.empty?
+          raise Unsupported.new("only plain block parameters", block) unless ok
+          return inner.requireds.map do |r|
+            raise Unsupported.new("destructuring block parameters", block) unless r.respond_to?(:name)
+            r.name
+          end
+        end
+        raise Unsupported.new("numbered or it block parameters", block)
       end
 
       # The result of an arithmetic operator; also used for x op= y.

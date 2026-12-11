@@ -154,6 +154,8 @@ module Ppism
           my = declare.empty? ? "" : "my "
           [pad + "#{my}(#{vars}) = #{list(node.value)};"]
         when Prism::LocalVariableOperatorWriteNode then [pad + op_assign(node) + ";"]
+        when Prism::LocalVariableOrWriteNode then [pad + or_assign(node).code + ";"]
+        when Prism::CaseNode then case_stmt(node, depth)
         when Prism::CallNode
           call_stmt(node, depth) || [pad + expr(node).code + ";"]
         when Prism::StatementsNode
@@ -217,7 +219,98 @@ module Ppism
         case node.name
         when :puts then [ind(depth) + puts_stmt(node)]
         when :print then [ind(depth) + print_stmt(node)]
+        when :loop
+          fail!("loop without a block", node) unless node.block.is_a?(Prism::BlockNode)
+          [ind(depth) + "while (1) {", *scope_body(node.block.body, node.block, [], depth + 1), ind(depth) + "}"]
         end
+      end
+
+      def or_assign(node)
+        t = type(node)
+        op = t.include?(:bool) || t == Type::PL ? "||=" : "//="
+        Exp.new("#{pvar(node.name)} #{op} #{paren(expr(node.value), ASSIGN)}", ASSIGN)
+      end
+
+      # ---- case / when
+
+      def case_stmt(node, depth)
+        pad = ind(depth)
+        lines = []
+        subject = case_subject(node, depth, lines)
+        node.conditions.each_with_index do |w, i|
+          lines << pad + "#{i.zero? ? "if" : "} elsif"} (#{when_cond(subject, w).code}) {"
+          lines.concat(body_lines(w.statements, depth + 1))
+        end
+        if node.else_clause
+          lines << pad + "} else {"
+          lines.concat(body_lines(node.else_clause.statements, depth + 1))
+        end
+        lines << pad + "}"
+      end
+
+      # The value under test, evaluated once: a variable or literal as is,
+      # anything else through a temporary declared just before the if.
+      def case_subject(node, depth, lines)
+        subj = node.predicate
+        return nil unless subj
+        return [expr(subj), type(subj)] if plain?(subj) || literal?(subj)
+        fail!("case on a computed value as a value", node) unless lines
+        @case_count = (@case_count || 0) + 1
+        var = "$case_#{@case_count}"
+        lines << ind(depth) + "my #{var} = #{expr(subj).code};"
+        [Exp.new(var, ATOM), type(subj)]
+      end
+
+      def when_cond(subject, w)
+        parts = w.conditions.map do |c|
+          next cond(c) unless subject
+          s, st = subject
+          ct = type(c)
+          if c.is_a?(Prism::RangeNode)
+            fail!("a range of #{Type.show(st)}", c) unless Type.numeric?(st)
+            hi = c.exclude_end? ? "<" : "<="
+            next binary("&&", binary(">=", s, expr(c.left), REL), binary(hi, s, expr(c.right), REL), AND)
+          end
+          if Type.numeric?(st) && Type.numeric?(ct)
+            binary("==", s, expr(c), EQ)
+          elsif Type.stringy?(st) && Type.stringy?(ct)
+            binary("eq", s, expr(c), EQ)
+          else
+            fail!("when #{Type.show(ct)} against #{Type.show(st)}", c)
+          end
+        end
+        parts.reduce { |a, b| binary("||", a, b, OR) }
+      end
+
+      # if / case as a value: nested ?: when every branch is one expression.
+      def branch_value(stmts, node)
+        return Exp.new("undef", ATOM) if stmts.nil?
+        body = stmts.is_a?(Prism::ElseNode) ? stmts.statements&.body : stmts.body
+        fail!("a branch with several statements, used as a value", node) unless body && body.size == 1
+        expr(body[0])
+      end
+
+      def ternary(c, a, b)
+        Exp.new("#{paren(c, COND + 1)} ? #{paren(a, COND + 1)} : #{paren(b, COND)}", COND)
+      end
+
+      def if_value(node)
+        rest = node.is_a?(Prism::IfNode) ? node.subsequent : node.else_clause
+        c = cond(node.predicate)
+        c = Exp.new("!#{paren(c, UNARY)}", UNARY) if node.is_a?(Prism::UnlessNode)
+        other = if rest.is_a?(Prism::IfNode) then if_value(rest)
+                else branch_value(rest, node)
+                end
+        ternary(c, branch_value(node.statements, node), other)
+      end
+
+      def case_value(node)
+        subject = case_subject(node, 0, nil)
+        result = branch_value(node.else_clause, node)
+        node.conditions.reverse_each do |w|
+          result = ternary(when_cond(subject, w), branch_value(w.statements, node), result)
+        end
+        result
       end
 
       def args(node) = node.arguments ? node.arguments.arguments : []
@@ -419,12 +512,9 @@ module Ppism
         when Prism::LocalVariableOperatorWriteNode then Exp.new(op_assign(node), ASSIGN)
         when Prism::CallNode then call(node)
         when Prism::AndNode, Prism::OrNode then logic(node)
-        when Prism::IfNode
-          fail!("if as a value", node) unless node.if_keyword_loc.nil?
-          c = cond(node.predicate)
-          a = expr(node.statements.body[0])
-          b = expr(node.subsequent.statements.body[0])
-          Exp.new("#{paren(c, COND + 1)} ? #{paren(a, COND + 1)} : #{paren(b, COND)}", COND)
+        when Prism::IfNode, Prism::UnlessNode then if_value(node)
+        when Prism::CaseNode then case_value(node)
+        when Prism::LocalVariableOrWriteNode then or_assign(node)
         else
           fail!("#{node.type.to_s.sub(/_node\z/, "")} as a value is not supported", node)
         end
@@ -551,6 +641,11 @@ module Ppism
           binary(name.to_s, l, r, EQ)
         when :<=> then binary("<=>", l, r, EQ)
         when :abs then Exp.new("abs(#{l.code})", ATOM)
+        when :odd? then binary("!=", binary("%", l, Exp.new("2", ATOM), MUL), Exp.new("0", ATOM), EQ)
+        when :even? then binary("==", binary("%", l, Exp.new("2", ATOM), MUL), Exp.new("0", ATOM), EQ)
+        when :zero? then binary("==", l, Exp.new("0", ATOM), EQ)
+        when :positive? then binary(">", l, Exp.new("0", ATOM), REL)
+        when :negative? then binary("<", l, Exp.new("0", ATOM), REL)
         when :to_s then to_s(node.receiver)
         when :to_i then rt == Type::INT ? l : Exp.new("int(#{l.code})", ATOM)
         when :to_f then l
