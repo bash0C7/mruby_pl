@@ -20,12 +20,12 @@ Ruby のソースを中間言語にしているので、バイトコードの生
 |---|---|---|
 | Perl → Ruby | Perl を Ruby にして PicoRuby の VM で動かす（パーサは3方式） | ホストの mruby、iPhone・iPad・Mac の REPL |
 | Perl AOT | 変換後の Ruby を spinel でネイティブにする | ホストの実行ファイル、REPL の Perl AOT（fib(32) が7倍速） |
-| Ruby → Perl | Ruby を Perl のソースにする（逆向き。往復もできる） | ホストの CRuby、ホストの mruby |
+| Ruby → Perl | Ruby を Perl のソースにする（逆向き。往復もできる） | ホストの CRuby、ホストの mruby、iPhone・iPad・Mac の REPL |
 
 - Perl の対応範囲: perldoc（5.42）の分野ごとの probe で 302/302（3方式とも）。[docs/perl-coverage.md](docs/perl-coverage.md)
 - テスト: `picorake test` で 359 runs（2026-12-11）。正解は `/usr/bin/perl` と `ruby` の出力。
 
-<img src="docs/images/ios-repl-perl-modern.png" alt="iPhone の REPL で Perl 5.40 の class を動かしたところ" width="200"> <img src="docs/images/ios-repl-perl-aot.png" alt="Perl AOT: fib(32) をインタプリタとネイティブで走らせ、出力が一致して7.2倍" width="200"> <img src="docs/images/ios-repl-rake.png" alt="Rake: アプリ内の Rakefile を picorake が走らせる" width="200">
+<img src="docs/images/ios-repl-perl-modern.png" alt="iPhone の REPL で Perl 5.40 の class を動かしたところ" width="200"> <img src="docs/images/ios-repl-perl-aot.png" alt="Perl AOT: fib(32) をインタプリタとネイティブで走らせ、出力が一致して7.2倍" width="200"> <img src="docs/images/ios-repl-rake.png" alt="Rake: アプリ内の Rakefile を picorake が走らせる" width="200"> <img src="docs/images/ios-repl-r2p.png" alt="Ruby→Perl: iPhone の上で Ruby を Perl に変換し、Ruby を実行した出力を出す" width="200">
 
 ## 使い方
 
@@ -95,13 +95,14 @@ Ppism::RubyToPerl.demo(src)      # Perl を表示してから、元の Ruby を�
 ## iPhone・iPad・Mac で動かす
 
 [R2P2-darwin](https://github.com/bash0C7/R2P2-darwin) の REPL アプリ（examples/ios/repl）に組み込んでいる。
-画面の上で4つを切り替える。
+画面の上で5つを切り替える。
 
 | 言語 | 何を見せるか |
 |---|---|
 | Ruby | PicoRuby そのもの（インタプリタ・AOT・GPU のベンチ） |
 | Perl | Perl を書いて Run。Output（プログラムが出したもの）と Ruby（Perl がなった Ruby）を分けて出す。パーサは descent / racc / lrama から選ぶ |
 | Perl AOT | アプリに焼き込んだ Perl（fib(32)）を、インタプリタとネイティブの両方で走らせ、出力の一致と速さを比べる |
+| Ruby→Perl | Ruby を書いて Run。端末の上で Perl に変換し、Output（Ruby を実行して出たもの）と Perl（Ruby がなった Perl）を分けて出す |
 | Rake | アプリ内の Rakefile を [picorake](https://github.com/bash0C7/picorake) で走らせる（タスクの一覧、実行順、実行） |
 
 Output には成否と実行時間を添える。iPad と Mac では左に編集、右に Output と Ruby が並ぶ。
