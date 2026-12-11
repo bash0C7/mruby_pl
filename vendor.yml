@@ -4,7 +4,7 @@
 # two never drift apart.
 picoruby:
   url: https://github.com/picoruby/picoruby.git
-  ref: 758c574046f079147436367bc5c06f0e469dd0d4
+  ref: 98b58096bbbbc19cc9a138cdca38f5bb195c0469
 spinel-mrbgem:
   url: https://github.com/bash0C7/spinel-mrbgem.git
   ref: 636e552de1e23546485e9b2a5daed30239507bc5

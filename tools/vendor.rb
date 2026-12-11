@@ -31,23 +31,25 @@ module Vendor
     File.read(File.join(dir("spinel-mrbgem"), "spinel.pin")).strip
   end
 
+  # A new tree takes the commit alone; one already there fetches only what it lacks.
   def self.fetch(name, ref)
     d = dir(name)
-    run "git", "init", "--quiet", d unless File.exist?(File.join(d, ".git"))
-    run "git", "-C", d, "fetch", "--quiet", "--depth", "1", PINS.fetch(name)["url"], ref
+    depth = File.exist?(File.join(d, ".git")) ? [] : ["--depth", "1"]
+    run "git", "init", "--quiet", d if depth.any?
+    run "git", "-C", d, "fetch", "--quiet", *depth, PINS.fetch(name)["url"], ref
     run "git", "-C", d, "checkout", "--quiet", "--force", "FETCH_HEAD"
   end
 
-  # Things a checkout does not carry: picoruby's submodules and the prism
-  # headers its templates generate, and spinel's binary.
+  # Things a checkout does not carry: picoruby's submodules and spinel's
+  # binary. Files the old commit left behind are cleaned away, so the tree is
+  # the commit and nothing more (mruby-compiler generates the prism headers
+  # into the build directory itself).
   def self.finish(name)
     case name
     when "picoruby"
       run "git", "-C", dir(name), "submodule", "update", "--init", "--recursive", "--depth", "1"
-      Dir[File.join(dir(name), "mrbgems", "**", "prism", "templates", "template.rb")].each do |t|
-        prism = File.dirname(t, 2)
-        run RbConfig.ruby, "templates/template.rb", chdir: prism unless File.exist?(File.join(prism, "include", "prism", "ast.h"))
-      end
+      run "git", "-C", dir(name), "submodule", "foreach", "--quiet", "--recursive", "git", "clean", "-ffdxq"
+      run "git", "-C", dir(name), "clean", "-ffdxq"
     when "spinel"
       unless File.executable?(File.join(dir(name), "bin", "spinel"))
         run "make", "-C", dir(name), "deps"
@@ -56,9 +58,16 @@ module Vendor
     end
   end
 
-  # A tree counts as there only when finished, so a failed build is retried.
+  # A tree counts as there only when finished, so a failed finish is retried.
   def self.ready?(name, want)
-    head(name) == want && (name != "spinel" || File.executable?(File.join(dir(name), "bin", "spinel")))
+    return false unless head(name) == want
+    case name
+    when "picoruby"
+      out, status = Open3.capture2("git", "-C", dir(name), "submodule", "status", "--recursive")
+      status.success? && out.each_line.all? { _1.start_with?(" ") }
+    when "spinel" then File.executable?(File.join(dir(name), "bin", "spinel"))
+    else true
+    end
   end
 
   def self.sync(names)
