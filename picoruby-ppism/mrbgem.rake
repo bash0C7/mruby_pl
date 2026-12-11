@@ -5,9 +5,11 @@ MRuby::Gem::Specification.new('picoruby-ppism') do |spec|
   # The Racc runtime (racc_runtime.rb) ends a parse with catch/throw.
   spec.add_dependency 'mruby-catch'
 
-  # The Ruby half lives in ../lib/ppism, shared with the rubygem; this gem
-  # adds the Lrama parser (src/, C) on top. Listed in files.txt because mruby
-  # would otherwise take mrblib/*.rb in name order.
-  lib = File.expand_path('../lib/ppism', __dir__)
-  spec.rbfiles = File.readlines(File.join(lib, 'files.txt'), chomp: true).map { |n| File.join(lib, "#{n}.rb") }
+  # The Ruby half is ../lib, shared with the rubygem; this gem adds the Lrama
+  # parser (src/, C) on top. PicoRuby has no require, so the files are the
+  # ones lib/ppism.rb requires, in its order, and then lib/ppism.rb itself.
+  lib = File.expand_path('../lib', __dir__)
+  entry = File.join(lib, 'ppism.rb')
+  parts = File.read(entry).scan(/^\s*require_relative "(ppism\/[\w\/]+)"/).flatten
+  spec.rbfiles = parts.map { |n| File.join(lib, "#{n}.rb") } + [entry]
 end

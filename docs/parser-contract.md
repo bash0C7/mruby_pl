@@ -16,7 +16,7 @@ Ppism::RaccParser.new(tokens).parse   # => 木（[:block, [stmt...], 1]）
 Ppism::LramaParser.new(tokens).parse  # 同上（C で定義）
 ```
 
-- クラスが定義されていれば、その方式は使える（`Ppism.available_parsers`）。`lib/ppism/base.rb` を変更する必要はない。
+- クラスが定義されていれば、その方式は使える（`Ppism.available_parsers`）。`lib/ppism.rb` を変更する必要はない。
 - 構文エラーは `Ppism::ParseError.new(message, line)` を raise する。`Ppism.parse` がこれを捕まえて `ParseResult#errors` に入れる。
 
 ## 共有するもの（各方式で作り直さない）
