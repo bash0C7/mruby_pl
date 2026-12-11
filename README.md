@@ -84,7 +84,11 @@ Ppism::RubyToPerl.demo(src)      # Perl を表示してから、元の Ruby を�
 - 型をプログラム全体で推論して、`+` と `.`、`==` と `eq` などを出し分ける。型が1つに決まらない式は、違う Perl を黙って出さずにエラーにする（行番号つき）。
 - 配列とハッシュはリファレンスで持つ（Ruby と同じく共有される）。ハッシュは挿入順を保つ tie。
 - Ruby と Perl で結果が違う所（整数の割り算、浮動小数点の表示、`puts` の改行、`inspect`）は、使った分だけ補助の sub を末尾に足す。
-- 範囲: 変数、算術、文字列、配列、ハッシュ、範囲、`if / unless / case / while / until / loop`、`each / map / select / times / upto`、トップレベルの `def`、`puts / print / p / format`。クラス、`yield`、例外、正規表現、64bit を超える整数は範囲外。
+- 範囲: 変数、算術、文字列、配列、ハッシュ、範囲、`if / unless / case / while / until / loop`、`each / map / select / times / upto`、トップレベルの `def`、`puts / print / p / format`。
+- 範囲（クラス）: `attr_reader / attr_accessor`、`initialize`、インスタンス変数、インスタンスメソッドと演算子の定義、`def self.foo`、単一継承と `super`。Perl の package と bless したハッシュリファレンスになる。
+- 範囲（ブロック）: `yield`、`block_given?`、`&block` と `block.call`。ブロックは最後の引数のコード参照になる。
+- 範囲（例外）: `raise`、`begin / rescue / else / ensure`、メソッド全体の `rescue`、`retry`、`x rescue y`、`StandardError` を継いだ独自例外。`die` する例外オブジェクトと `eval { ...; 1 }` になる。
+- モジュール、Proc / lambda、可変長・キーワード引数、正規表現、64bit を超える整数は範囲外。
 - 往復: ppism が Perl から出した Ruby（`Ppism::Runtime.*` を呼ぶ）を Perl に戻す。`test/fixtures/*.pl` の全部で出力が元と同じになる。
 - デモの Ruby は `test/r2p/fixtures/`。設計は `docs/plans/2026-12-11-ruby-to-perl-design.md`。
 

@@ -97,6 +97,7 @@ module Ppism
           fail!("#{node.name} of #{Type.show(elem)}", node) unless Type.stringy?(elem) || Type.numeric?(elem)
           Exp.new("#{list_util(fn.to_sym)}(#{list_of(recv)})", ATOM)
         when :include?
+          fail!("include? on objects (Perl would compare references)", node) unless Type.stringy?(elem) || Type.numeric?(elem)
           eq = Type.stringy?(elem) ? "eq" : "=="
           Exp.new("scalar(grep { $_ #{eq} #{paren(expr(as[0]), EQ + 1)} } #{list_of(recv)}) > 0", REL)
         when :+
@@ -150,6 +151,7 @@ module Ppism
         when :reject then "grep #{block_fn(node, :not)} #{src}"
         when :sort
           fail!("sort with a block", node) if node.block
+          fail!("sort of #{Type.show(elem)}", node) unless Type.stringy?(elem) || Type.numeric?(elem)
           Type.numeric?(elem) ? "sort { #{sort_var("a")} <=> #{sort_var("b")} } #{src}" : "sort #{src}"
         when :sort_by
           key = block_fn(node, :value)
@@ -165,7 +167,8 @@ module Ppism
       def shown_list(recv, elem)
         src = list_of(recv)
         return src if [Type::NONE, Type::INT, Type::STR, Type::SYM, Type::PL].include?(elem)
-        fail!("join of #{Type.show(elem)}", recv) unless Type.nullable?(elem) || elem == Type::FLOAT || elem == Type::BOOL
+        ok = Type.nullable?(elem) || elem == Type::FLOAT || elem == Type::BOOL || Type.obj?(elem)
+        fail!("join of #{Type.show(elem)}", recv) unless ok
         with_alias({}) do
           shown = to_s_of_value(elem, Exp.new("$_", ATOM), recv)
           "map { #{shown.code} } #{src}"
@@ -176,7 +179,8 @@ module Ppism
       # Ruby local named a or b (my $a) would hide.
       def sort_var(name)
         @lexical_ab = program_has_ab? if @lexical_ab.nil?
-        @lexical_ab ? "$::#{name}" : "$#{name}"
+        return "$#{name}" unless @lexical_ab
+        @class ? "$#{@class[:name]}::#{name}" : "$::#{name}"
       end
 
       def program_has_ab?
@@ -266,6 +270,7 @@ module Ppism
         recv = node.receiver
         return nil unless block.is_a?(Prism::BlockNode) && recv
         rt = type(recv)
+        return nil if Type.obj?(Type.without_nil(rt)) || recv.is_a?(Prism::ConstantReadNode)
         names = block_param_names(block)
         pad = ind(depth)
         case node.name
@@ -364,6 +369,7 @@ module Ppism
       def hash_literal(node)
         kt = Type.hash_key(type(node))
         fail!("hash keys of more than one type (#{Type.show(kt)})", node) if kt.size > 1
+        fail!("#{Type.show(kt)} as hash keys (Perl keys are strings)", node) if Type.obj?(kt) || Type.proc?(kt)
         items = node.elements.map do |a|
           "#{paren(expr(a.key), ASSIGN)} => #{paren(expr(a.value), ASSIGN)}"
         end
@@ -381,6 +387,8 @@ module Ppism
       end
 
       def hash_call(node, rt, as)
+        kt = Type.hash_key(rt)
+        fail!("#{Type.show(kt)} as hash keys (Perl keys are strings)", node) if Type.obj?(kt) || Type.proc?(kt)
         recv = node.receiver
         l = expr(recv)
         case node.name
@@ -460,6 +468,8 @@ module Ppism
           if Type.hash?(t)
             return hash_inspect(t, e, node)
           end
+          return obj_method(t, e, :inspect, node) if Type.obj?(t)
+          return e if t == Type::CLS
           fail!("inspect of #{Type.show(t)}", node)
         end
       end

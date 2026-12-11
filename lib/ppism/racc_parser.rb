@@ -4212,7 +4212,7 @@ module Ppism
       names = []
       until tok(0)[0] == :eof || op_at?(0, ";")
         t = tok(0)
-        if t[0] == :str && !t[1].start_with?("-")
+        if (t[0] == :str || (t[0] == :dstr && !t[1].match?(/[$@]/))) && !t[1].start_with?("-")
           names << t[1]
         elsif t[0] == :qw
           t[1].each { |w| names << w unless w.start_with?("-") }

@@ -158,3 +158,42 @@ Ruby の意味の規則で出せば Perl でも同じになる。
 上の「どこで動かすか」では、ホストの CRuby だけで動かすと決めた。その後 #3 で、mruby-compiler の prism の木を
 Ruby に渡す gem（picoruby-prism-ast）を足したので、同じ Ruby のコードが PicoRuby でも動く（picoruby-ppism-r2p）。
 計画と確かめ方は [2026-12-11-prism-ast-on-mruby.md](2026-12-11-prism-ast-on-mruby.md)。
+
+## 追記: 例外・ブロックを受けるメソッド・クラス（feat/r2p-scope）
+
+上の「範囲外」にあったクラス、`yield` とブロックを受けるメソッド定義、例外を範囲に入れた。デモで
+「普段書く Ruby」を見せるため。基準は変わらない（Perl の出力 == Ruby の出力、stderr は空）。
+
+### 増えた範囲
+
+- 例外: `raise "msg"` / `raise Klass` / `raise Klass, "msg"` / `raise Klass.new(...)` / `raise e` / 中身なしの `raise`（rescue の中）、
+  `begin / rescue（複数の節、複数のクラス、=> e）/ else / ensure / end`、メソッド全体の `rescue / ensure`、`retry`、
+  `x rescue y`、`e.message` / `e.class` / `e.is_a?`、`class FooError < StandardError` の独自例外（`initialize` と `super(msg)` も）。
+  組み込みの例外は StandardError / RuntimeError / ArgumentError / TypeError / ZeroDivisionError / IndexError / KeyError / RangeError / NameError。
+- ブロックを受けるメソッド: `yield`（値も使える）、`block_given?`、`&block` 引数と `block.call`、`foo(&block)` での受け渡し、
+  `list.each(&block)`、ブロックの中の `next 値`。トップレベルの `def` でもクラスのメソッドでもよい。
+- クラス: `attr_reader / attr_writer / attr_accessor`、`initialize`、インスタンス変数、インスタンスメソッド（括弧ありなし、`self`、
+  `?` で終わる名前、`==` `+` `*` `<=>` などの演算子）、`def self.foo` のクラスメソッド、単一継承と `super` / `super(...)`、
+  `obj.attr += 1`、`self.class`、`private`（引数なし）。
+
+### Perl の出し方の規則（追加）
+
+13. クラスは `package Klass { ... }`、オブジェクトは `bless {}, $class` したハッシュリファレンスで、インスタンス変数 `@x` は `$self->{x}`。
+    親のないクラスに `new` を出し（`initialize` を呼ぶ）、子は `use parent -norequire` でそれを継ぐ。メソッドの呼び出しは Perl の動的ディスパッチに任せる。
+14. メソッド名は、演算子を英語の名前に（`==` → `equals`、`+` → `plus`）、`x=` を `set_x` に、Perl の組み込み関数と同じ名前は `_` を足す（トップレベルの `def` と同じ規則）。
+15. 型にはオブジェクト `[:obj, クラス名]` を足した。メソッド呼び出しの型は、継承した定義と子クラスの上書きの全部を合わせる。インスタンス変数の型は継承の根のクラスごと。
+16. 例外は `die Klass->new(...)` と `eval { ...; 1 }`。Perl 自身の文字列のエラー（`rb_idiv` の `ZeroDivisionError: ...`、剰余の 0）は `rb_error` で例外オブジェクトにする。
+    eval の中から `return` / `next` / `break` で抜けると Perl では eval しか抜けないので、eval の中に来るものは Unsupported。
+    `ensure` は全体を eval で包み、ensure の部分を走らせてからエラーを投げ直す。`retry` はラベルつきの裸のブロックと `redo`。
+17. `rescue => e` の e は、何も起きなければ nil のまま読まれるので型に nil を足し、各節の中ではその節のクラスに絞る（同じ e を節ごとに使い回すのが普通の書き方なので）。
+18. ブロックはコード参照 `sub { my (...) = @_; ... }` にして最後の引数で渡し、ブロックを取るメソッドには渡さないときも `undef` を渡す。
+    sub の側は先に `my $block = pop;` で取る。既定値つき引数の `@_ < N` の判定を崩さないため。ブロックの中の `next v` は `return v`。
+
+### 範囲外のまま（Unsupported で止める）
+
+- モジュール、`include`、クラス変数 `@@x`、クラスの中の定数、クラスの再オープン、入れ子のクラス、`A::B`、Struct、`method_missing`、`respond_to?`
+- 可変長引数・キーワード引数（クラスのメソッドでも）、Proc / lambda / `->`、ブロックの中の `break` と `return`
+- オブジェクトの `include?` / `sort` / ハッシュのキー（Perl だと参照の比較や文字列になる）、`==` を定義していないオブジェクトの `==`
+- `to_s` / `inspect` を定義していないオブジェクトの表示（Ruby はアドレスを出す）、String を返さない `to_s`
+- `class` 文より前のトップレベルでのクラスの参照（Ruby は NameError、Perl の package は最初からある）
+- 捕まえなかった例外: Perl も die するが、終了コードは Ruby の 1 と違い 255、メッセージは `msg (Klass)` だけ

@@ -414,7 +414,8 @@ module Ppism
     end
 
     # use strict / use warnings / use feature ... change nothing in the subset.
-    # use parent / use base set @ISA: [:use_parent, [names], l].
+    # use parent / use base set @ISA: [:use_parent, [names], l]. A name is a
+    # string, or a double-quoted one with nothing to interpolate in it.
     def skip_use
       l = line
       on = peek[1] == "use"
@@ -429,7 +430,7 @@ module Ppism
         names = []
         until op?(";") || peek[0] == :eof
           t = advance
-          if t[0] == :str && !t[1].start_with?("-")
+          if (t[0] == :str || (t[0] == :dstr && !t[1].match?(/[$@]/))) && !t[1].start_with?("-")
             names << t[1]
           elsif t[0] == :qw
             t[1].each { |w| names << w unless w.start_with?("-") }

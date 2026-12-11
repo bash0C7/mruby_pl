@@ -1440,6 +1440,19 @@ classify_op(ppism_lrama_state *p, mrb_value v)
   return BADTOK;
 }
 
+/* A double-quoted use parent name counts when it has nothing to
+ * interpolate: no $ and no @ in it. */
+static int
+plain_dstr_has_sigil(mrb_value str)
+{
+  mrb_int i;
+  for (i = 0; i < RSTRING_LEN(str); i++) {
+    char c = RSTRING_PTR(str)[i];
+    if (c == '$' || c == '@') return 1;
+  }
+  return 0;
+}
+
 /* use/no only change pragmas, so the descent parser drops the statement;
  * use parent/base becomes [:use_parent, names, line] and use/no integer a
  * pragma. Returns USE_PARENT or PRAGMA with the node, or 0 once the
@@ -1467,7 +1480,8 @@ read_use(ppism_lrama_state *p, YYSTYPE *lval, int line, mrb_bool on)
     p->pos++;
     if (tok_op(p, t, ";")) break;
     if (mrb_nil_p(names)) continue;
-    if (tok_type(p, t, p->s_str) && !(RSTRING_LEN(tok_val(p, t)) > 0 && RSTRING_PTR(tok_val(p, t))[0] == '-')) {
+    if ((tok_type(p, t, p->s_str) || (tok_type(p, t, p->s_dstr) && !plain_dstr_has_sigil(tok_val(p, t)))) &&
+        !(RSTRING_LEN(tok_val(p, t)) > 0 && RSTRING_PTR(tok_val(p, t))[0] == '-')) {
       push(p, names, tok_val(p, t));
     }
     else if (tok_type(p, t, p->s_qw)) {

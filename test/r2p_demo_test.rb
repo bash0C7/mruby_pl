@@ -15,7 +15,7 @@ class R2PDemoTest < Minitest::Test
   end
 
   def test_demo_reports_what_it_cannot_convert_as_text
-    out, = capture_io { Ppism::RubyToPerl.demo("class Foo; end\n") }
+    out, = capture_io { Ppism::RubyToPerl.demo("module Foo; end\n") }
     assert_match(/\Anot converted: line 1: /, out)
   end
 
@@ -55,5 +55,11 @@ class R2PDemoTest < Minitest::Test
     SANDBOX_CASES.each do |src|
       assert_equal ruby_output(src), Ppism::RubyToPerl::Sandbox.run(src), src
     end
+  end
+
+  def test_sandbox_keeps_the_output_before_an_error_on_mruby
+    out, status = run_mruby_code(%(print Ppism::RubyToPerl::Sandbox.run("puts 1\\nraise ArgumentError, 'bad'\\n")))
+    assert status.success?, out
+    assert_equal "1\nArgumentError: bad\n", out
   end
 end

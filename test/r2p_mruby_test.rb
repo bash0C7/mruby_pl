@@ -33,8 +33,8 @@ class R2PMrubyTest < Minitest::Test
   end
 
   def test_unsupported_reports_the_same_line
-    e = assert_raises(Ppism::RubyToPerl::Unsupported) { Ppism::RubyToPerl.convert("x = 1\nclass Foo; end\n") }
-    out, status = mruby_convert("x = 1\nclass Foo; end\n")
+    e = assert_raises(Ppism::RubyToPerl::Unsupported) { Ppism::RubyToPerl.convert("x = 1\nmodule Foo; end\n") }
+    out, status = mruby_convert("x = 1\nmodule Foo; end\n")
     assert status.success?, out
     assert_equal "Unsupported: #{e.message}", out
   end

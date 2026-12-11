@@ -7,12 +7,20 @@ module Ppism
     class Sandbox
       def self.run(src)
         box = new
-        box.instance_eval { eval(src, binding) }
+        begin
+          box.__run(src)
+        rescue => e
+          # What it printed before the error, then the error, as a REPL shows it.
+          return box.__out + "#{e.class}: #{e.message}\n"
+        end
         box.__out
-      rescue => e
-        # What it printed before the error, then the error, as a REPL shows it.
-        box.__out + "#{e.class}: #{e.message}\n"
       end
+
+      # A string eval sees the locals where it is called, and the program's
+      # own assignments then land on them (a program's `e = ...` overwrote
+      # run's box on mruby). Here the only local is the parameter; the
+      # program's defs still go to this object alone.
+      def __run(__sandbox_src) = instance_eval(__sandbox_src)
 
       def initialize
         @__out = +""

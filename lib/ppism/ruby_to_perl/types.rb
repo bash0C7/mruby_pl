@@ -9,13 +9,16 @@ module Ppism
     class Types
       MAX_PASSES = 50
 
-      attr_reader :methods
+      attr_reader :methods, :classes
 
       def initialize(program)
         @program = program
         @vars = {}.compare_by_identity
         @node_types = {}.compare_by_identity
         @methods = {}
+        @procs = []
+        @classes = {}
+        builtin_classes
       end
 
       def infer
@@ -24,6 +27,9 @@ module Ppism
           @changed = false
           @scopes = [@program]
           @def_stack = []
+          @class_stack = []
+          @rescue_depth = 0
+          @seen_classes = []
           type(@program.statements)
           return self unless @changed
         end
@@ -35,6 +41,8 @@ module Ppism
 
       def var(scope, name)
         return Type::PL if scope == :globals && name == :$ppism_topic
+        n = @narrow && @narrow.reverse.find { |s, v, _| s.equal?(scope) && v == name }
+        return n[2] if n
         (@vars[scope] ||= {})[name] || Type::NONE
       end
 
@@ -44,9 +52,10 @@ module Ppism
 
       def collect_defs(stmts)
         stmts.body.each do |n|
+          collect_class(n) if n.is_a?(Prism::ClassNode)
           next unless n.is_a?(Prism::DefNode)
           raise Unsupported.new("def with a receiver (def self.x)", n) if n.receiver
-          @methods[n.name] = { node: n, ret: Type::NONE, called: false }
+          @methods[n.name] = new_method(n, nil, :top)
         end
       end
 
@@ -63,8 +72,7 @@ module Ppism
         table[name] = joined
       end
 
-      def join_ret(name, t)
-        m = @methods[name]
+      def join_ret(m, t)
         joined = Type.join(m[:ret], t)
         return if joined == m[:ret]
         @changed = true
@@ -160,8 +168,8 @@ module Ppism
         when Prism::ReturnNode
           raise Unsupported.new("return outside a def", node) if @def_stack.empty?
           v = node.arguments ? return_value_type(node.arguments) : Type::NIL
-          v = Type::PL if @methods[@def_stack.last.name][:perl]
-          join_ret(@def_stack.last.name, v)
+          v = Type::PL if @def_stack.last[:perl]
+          join_ret(@def_stack.last, v)
           Type::NONE
         when Prism::DefNode then define(node)
         when Prism::CallNode then call(node)
@@ -183,7 +191,7 @@ module Ppism
           widen_index(node.receiver, rt, v, kt)
           Type.join(Type.without_nil(Type.hash?(rt) ? Type.hash_value(rt) : Type.elem(rt)), v)
         else
-          raise Unsupported.new("#{node.type.to_s.sub(/_node\z/, "")} is not supported", node)
+          compute_more(node)
         end
       end
 
@@ -225,24 +233,24 @@ module Ppism
         vt
       end
 
-      def define(node)
-        m = @methods[node.name]
+      def define(node, m = nil)
+        m ||= @methods[node.name]
         raise Unsupported.new("def inside another statement", node) unless m && m[:node].equal?(node)
         params = node.parameters
-        if perl_sub?(node)
+        if m[:kind] == :top && perl_sub?(node)
           m[:perl] = true
           join_var(node, :_args, Type.array(Type::PL))
-          join_ret(node.name, Type::PL)
+          join_ret(m, Type::PL)
         elsif params
-          unsupported = params.rest || !params.posts.empty? || !params.keywords.empty? ||
-                        params.keyword_rest || params.block
+          unsupported = params.rest || !params.posts.empty? || !params.keywords.empty? || params.keyword_rest
           raise Unsupported.new("only plain and default parameters", node) if unsupported
           params.optionals.each { |o| join_var(node, o.name, type(o.value)) }
+          join_var(node, params.block.name, Type.join(Type.proc(m[:id]), Type::NIL)) if params.block
         end
         @scopes.push(node)
-        @def_stack.push(node)
+        @def_stack.push(m)
         last = type(node.body)
-        join_ret(node.name, last) unless ends_in_jump?(node.body)
+        join_ret(m, last) unless ends_in_jump?(node.body)
         @def_stack.pop
         @scopes.pop
         Type::SYM
@@ -271,6 +279,8 @@ module Ppism
       def call(node)
         recv = node.receiver
         args = arg_nodes(node)
+        t = class_call(node)
+        return t if t
         if recv.nil? && @methods.key?(node.name) && @methods[node.name][:perl]
           args.each { |a| type(a) }
           return Type::PL
@@ -281,13 +291,7 @@ module Ppism
           return RUNTIME_TYPES.fetch(node.name) { raise Unsupported.new("Ppism::Runtime.#{node.name}", node) }
         end
         if recv.nil? && @methods.key?(node.name)
-          defn = @methods[node.name][:node]
-          names = param_names(defn)
-          if args.size > names.size || args.size < (defn.parameters ? defn.parameters.requireds.size : 0)
-            raise Unsupported.new("wrong number of arguments to #{node.name}", node)
-          end
-          args.each_with_index { |a, i| join_var(defn, names[i], type(a)) }
-          return @methods[node.name][:ret]
+          return invoke(node, [@methods[node.name]], args.map { |a| type(a) })
         end
         if recv.is_a?(Prism::ConstantReadNode) && recv.name == :Math
           raise Unsupported.new("Math.#{node.name}", node) unless node.name == :sqrt
@@ -307,7 +311,7 @@ module Ppism
         if node.block.is_a?(Prism::BlockNode)
           return block_call(node, rt, at)
         end
-        raise Unsupported.new("passing a block with &", node) if node.block
+        return proc_each(node, rt) if node.block
         recv ? method_type(node, rt, at) : function_type(node, at)
       end
 
@@ -418,6 +422,8 @@ module Ppism
         case recv
         when Prism::LocalVariableReadNode
           join_var(scope_at(recv.depth), recv.name, t)
+        when Prism::InstanceVariableReadNode
+          join_var(ivar_scope(recv), recv.name, t)
         when Prism::CallNode
           return unless recv.name == :[] && recv.receiver
           outer = self[recv.receiver]
@@ -483,6 +489,11 @@ module Ppism
           return Type::NIL
         end
         name = node.name
+        # Not known yet (a def's parameter before any call is typed).
+        if rt && rt.empty?
+          visit_block(block, block_param_names(block).map { Type::NONE })
+          return Type::NONE
+        end
         if rt && (Type.array?(rt) || rt == Type::RANGE)
           elem = rt == Type::RANGE ? Type::INT : Type.elem(rt)
           case name
