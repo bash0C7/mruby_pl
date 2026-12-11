@@ -10,6 +10,7 @@ unless RUBY_ENGINE == "mruby"
   require_relative "ppism/node"
   require_relative "ppism/lexer"
   require_relative "ppism/constants"
+  require_relative "ppism/token_rewrite"
   require_relative "ppism/interpolation"
   require_relative "ppism/descent_parser"
   require_relative "ppism/racc_runtime"
@@ -79,7 +80,13 @@ module Ppism
   def self.execute(code, data = nil)
     Runtime.reset
     Runtime.set_data(data)
-    top = Object.new.instance_eval { binding }
+    obj = Object.new
+    top = obj.instance_eval { binding }
+    # main's subs are obj's methods, under the names the Resolver gives them.
+    Runtime.main_subs = lambda do |name|
+      m = Resolver.sub_name(name)
+      obj.respond_to?(m, true) ? lambda { |*a| obj.send(m, *a) } : nil
+    end
     eval(code, top)
     0
   rescue Runtime::Exit => e
@@ -115,7 +122,7 @@ module Ppism
       raise NotImplementedError, "parser #{parser} is not built into this ppism"
     end
     begin
-      tokens = Constants.rewrite(lex(src))
+      tokens = TokenRewrite.rewrite(Constants.rewrite(lex(src)))
       klass = const_get(STRATEGY_CLASSES[parser])
       ParseResult.new(klass.new(tokens).parse, [])
     rescue ParseError => e

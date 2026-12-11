@@ -36,3 +36,5 @@ my $h = { list => [1, 2, 3] }; my $r = [4, 5]; print "${$r}[0] ${$h}{list}->[1] 
 my @a = (1, 2, 3); my $r = \@a; my $h = { list => [1, 2] }; print "$#a $#{$r} $#$r $#{$h->{list}}\n";
 ### interpolate-deref-chain | 5.0 | "$$h{list}[0]" (arrow implied)
 my $h = { list => [7, 8] }; print "$$h{list}[0] $$h{list}->[1]\n";
+### slice-through-a-reference | 5.0 | @$r[1, 2], @{$r}[3], @$h{a}, @{$h}{qw(a b)}, in code and in strings
+my $r = [1..5]; my $hr = {a => 1, b => 2}; my @x = @$r[0, 1]; my @y = @{$r}[3, 4]; my @k = @$hr{b}; print "@x|@y|@k|@$r[1..2]|@{$r}[3,4]|@{$hr}{qw(a b)}|@$hr{a}|@$r\n";

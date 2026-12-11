@@ -106,6 +106,7 @@ perlsub/wantarray-return
 perlsub/prototype-less-list-flatten
 perlsub/lexical-subs
 perlsub/return-do-block
+perlsub/defined-sub
 perlref/scalar-ref
 perlref/array-ref-anon
 perlref/hash-ref-anon
@@ -125,6 +126,7 @@ perlref/interpolate-deref-sigil
 perlref/interpolate-deref-block
 perlref/interpolate-last-index
 perlref/interpolate-deref-chain
+perlref/slice-through-a-reference
 perlfunc_string/length
 perlfunc_string/substr
 perlfunc_string/substr-lvalue
@@ -237,6 +239,7 @@ oo_and_misc/package-var-from-a-sub
 oo_and_misc/undeclared-in-a-package
 oo_and_misc/our-array-and-hash
 oo_and_misc/special-names-stay-in-main
+oo_and_misc/main-can-and-call
 modern/try-catch-finally
 modern/defer
 modern/builtin-trim

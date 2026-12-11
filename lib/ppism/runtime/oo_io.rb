@@ -70,10 +70,17 @@ module Ppism
       (@isa ||= {})[package] = parents.map { |p| str(p) }
     end
 
+    # A lookup of main's subs by Perl name (Ppism.execute sets it), as those
+    # are methods of the program's top object rather than registered subs.
+    def self.main_subs=(fn)
+      @main_subs = fn
+    end
+
     def self.resolve_method(klass, name, seen = {})
       return nil if seen[klass]
       seen[klass] = true
       fn = find_sub("#{klass}::#{name}")
+      fn ||= @main_subs.call(name) if klass == "main" && @main_subs
       return fn if fn
       ((@isa ||= {})[klass] || []).each do |parent|
         fn = resolve_method(parent, name, seen)
