@@ -307,7 +307,8 @@ module Ppism
 
     # Past IV_MAX Perl keeps a UV up to 2**64 - 1 and a double beyond.
     # Without bigint, String#to_i raises there, so the digits are summed
-    # into a Runtime::Uv instead.
+    # into a Runtime::Uv instead. The literal is that value, not a token to
+    # build one later: Runtime::Uv is the one place that does UV arithmetic.
     def int_literal(text, base)
       v = text.to_i(base)
       return v if v <= IV_MAX

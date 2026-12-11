@@ -14,22 +14,6 @@ module Ppism
       @tree = tree
     end
 
-    def self.base_name(sigil, name)
-      base = name.split("::").join("__")
-      base = "v_#{base}" if base[0] >= "A" && base[0] <= "Z"
-      base = "#{base}_ary" if sigil == "@"
-      base = "#{base}_h" if sigil == "%"
-      base += "_" if Emitter::RUBY_RESERVED.include?(base)
-      base
-    end
-
-    def self.sub_name(name)
-      n = name
-      n = "v_#{n}" if n[0] >= "A" && n[0] <= "Z"
-      n += "_" if Emitter::RUBY_RESERVED.include?(n) || Emitter::RUBY_TAKEN_METHODS.include?(n)
-      n
-    end
-
     def resolve
       @globals = {}
       @fallback = {}
@@ -115,7 +99,7 @@ module Ppism
 
     def declare(key)
       sigil = key[0]
-      base = Resolver.base_name(sigil, key[1..-1])
+      base = Names.base_name(sigil, key[1..-1])
       name = if !@in_sub && @scopes.size == 1 && @globals[key]
                @declared_globals["$#{base}"] = true
                "$#{base}"
@@ -153,14 +137,14 @@ module Ppism
     # our: a lexical alias, under the name as written, of the package variable.
     def declare_our(key)
       pkey = package_key(key)
-      name = "$" + Resolver.base_name(pkey[0], pkey[1..-1])
+      name = "$" + Names.base_name(pkey[0], pkey[1..-1])
       @declared_globals[name] = true
       @scopes[-1][key] = name
       name
     end
 
     def declare_global(key, prefix = "")
-      base = Resolver.base_name(key[0], key[1..-1])
+      base = Names.base_name(key[0], key[1..-1])
       name = "$#{prefix}#{base}"
       @declared_globals[name] = true
       @scopes[-1][key] = name
@@ -181,7 +165,7 @@ module Ppism
       @scopes.reverse_each { |s| return s[key] if s[key] }
       return(@in_sub ? "_args" : "ARGV") if key == "@_"
       pkey = package_key(key)
-      base = Resolver.base_name(pkey[0], pkey[1..-1])
+      base = Names.base_name(pkey[0], pkey[1..-1])
       # Undeclared (no strict) or a file-scope variable seen from a sub.
       @fallback["$#{base}"] = true
       "$#{base}"
@@ -235,7 +219,7 @@ module Ppism
     end
 
     def hash_name(name)
-      return "#{Emitter::R}.named_caps" if name == "+"
+      return "#{Names::R}.named_caps" if name == "+"
       return "ENV" if name == "ENV"
       lookup("%" + name)
     end
@@ -303,7 +287,7 @@ module Ppism
         @in_sub = was
         @sub_name = saved_name
         name = sub_name.include?("::") || @package == "main" ? sub_name : "#{@package}::#{sub_name}"
-        [:sub, name.include?("::") ? name : Resolver.sub_name(name), body, line]
+        [:sub, name.include?("::") ? name : Names.sub_name(name), body, line]
       in [:anon_sub, block, line]
         was = @in_sub
         @in_sub = true
@@ -312,7 +296,7 @@ module Ppism
         [:anon_sub, body, line]
       in [:call, name, call_args, line]
         qualified = @package == "main" || name.include?("::") ? name : "#{@package}::#{name}"
-        name = qualified if @user_subs[qualified].is_a?(String) && !Emitter::BUILTINS.include?(name)
+        name = qualified if @user_subs[qualified].is_a?(String) && !Names::BUILTINS.include?(name)
         args = node(call_args)
         args += [[:str, @package, line]] if name == "bless" && args.size == 1
         [:call, name, args, line]

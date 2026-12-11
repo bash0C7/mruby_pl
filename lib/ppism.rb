@@ -8,6 +8,7 @@ unless RUBY_ENGINE == "mruby"
   require_relative "ppism/errors"
   require_relative "ppism/parse_result"
   require_relative "ppism/node"
+  require_relative "ppism/names"
   require_relative "ppism/lexer"
   require_relative "ppism/constants"
   require_relative "ppism/token_rewrite"
@@ -84,7 +85,7 @@ module Ppism
     top = obj.instance_eval { binding }
     # main's subs are obj's methods, under the names the Resolver gives them.
     Runtime.main_subs = lambda do |name|
-      m = Resolver.sub_name(name)
+      m = Names.sub_name(name)
       obj.respond_to?(m, true) ? lambda { |*a| obj.send(m, *a) } : nil
     end
     eval(code, top)
