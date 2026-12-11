@@ -91,6 +91,7 @@ module Ppism
         when :+
           Exp.new("[#{list_of(recv)}, #{list_of(as[0])}]", ATOM)
         when :inspect, :to_s then inspect_of(rt, l, node)
+        when :reduce, :inject then symbol_reduce(node, elem)
         else
           return Exp.new("[#{list_call(node)}]", ATOM) if LIST_METHODS.include?(node.name)
           fail!("#{Type.show(rt)}##{node.name}", node)
@@ -103,10 +104,22 @@ module Ppism
         when :to_a then Exp.new("[#{list_of(recv)}]", ATOM)
         when :sum then Exp.new("#{list_util(:sum0)}(#{list_of(recv)})", ATOM)
         when :size, :count then Exp.new("scalar(@{[#{list_of(recv)}]})", ATOM)
+        when :reduce, :inject then symbol_reduce(node, Type::INT)
         else
           return Exp.new("[#{list_call(node)}]", ATOM) if LIST_METHODS.include?(node.name)
           fail!("Range##{node.name}", node)
         end
+      end
+
+      # reduce(:+) / reduce(:*) on numbers.
+      def symbol_reduce(node, elem)
+        as = args(node)
+        op = as[0]
+        unless as.size == 1 && op.is_a?(Prism::SymbolNode) && %w[+ *].include?(op.unescaped) && Type.numeric?(elem)
+          fail!("reduce other than reduce(:+) / reduce(:*) on numbers", node)
+        end
+        fn = op.unescaped == "+" ? :sum0 : :product
+        Exp.new("#{list_util(fn)}(#{list_of(node.receiver)})", ATOM)
       end
 
       def list_util(fn)

@@ -300,7 +300,7 @@ module Ppism
         if rt == Type::RANGE
           case name
           when :to_a then return Type.array(Type::INT)
-          when :sum, :min, :max, :first, :last then return Type::INT
+          when :sum, :min, :max, :first, :last, :reduce, :inject then return Type::INT
           when :include?, :cover? then return Type::BOOL
           when :size, :count then return Type::INT
           end
@@ -333,7 +333,7 @@ module Ppism
         case node.name
         when :size, :length, :count then Type::INT
         when :empty?, :include? then Type::BOOL
-        when :first, :last, :pop, :shift, :[], :min, :max, :sum then elem
+        when :first, :last, :pop, :shift, :[], :min, :max, :sum, :reduce, :inject then elem
         when :push, :<<, :unshift
           widen(recv, Type.array(at.reduce(Type::NONE) { |a, b| Type.join(a, b) }))
           type(recv)
