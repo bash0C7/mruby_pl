@@ -17,10 +17,15 @@ module Ppism
         c = raw[i]
         if c == "\\" && i + 1 < raw.size
           i = escape(raw, i, st, regex)
+        elsif c == "$" && raw[i + 1] == "#" && (raw[i + 2] == "{" || (raw[i + 2] == "$" && name_start?(raw[i + 3])))
+          j = raw[i + 2] == "{" ? matching(raw, i + 2, true, line) + 1 : read_name(raw, i + 3)[1]
+          add(st, parse_code(raw[i...j], line))
+          i = j
         elsif c == "$" && raw[i + 1] == "#" && name_start?(raw[i + 2])
           name, i = read_name(raw, i + 2)
           add(st, [:arylen, name, line])
-        elsif c == "$" && (name_start?(raw[i + 1]) || raw[i + 1] == "{" || raw[i + 1] == ":")
+        elsif c == "$" && (name_start?(raw[i + 1]) || raw[i + 1] == "{" || raw[i + 1] == ":" ||
+                           (raw[i + 1] == "$" && name_start?(raw[i + 2])))
           node, i = scalar_part(raw, i, line)
           add(st, node)
         elsif c == "$" && raw[i + 1] == "+" && raw[i + 2] == "{" && !regex
@@ -74,13 +79,21 @@ module Ppism
         st[:buf] += "\\" + e
       elsif CASE_FNS[e]
         flush(st)
-        st[:frames] << [CASE_FNS[e], []]
+        st[:frames] << [CASE_FNS[e], [], st[:pending]]
+        st[:pending] = nil
       elsif e == "E"
         flush(st)
         close_frame(st) if st[:frames].size > 1
       elsif e == "u" || e == "l"
         flush(st)
-        st[:pending] = e == "u" ? "ucfirst" : "lcfirst"
+        fn = e == "u" ? "ucfirst" : "lcfirst"
+        frame = st[:frames][-1]
+        # perl reads \L\u as \u\L: the first letter is cased after the rest.
+        if st[:frames].size > 1 && frame[1].empty? && frame[2].nil?
+          frame[2] = fn
+        else
+          st[:pending] = fn
+        end
       elsif e == "x" && raw[i + 2] == "{"
         close = raw.index("}", i)
         st[:buf] += raw[(i + 3)...close].to_i(16).chr
@@ -116,9 +129,10 @@ module Ppism
       st[:frames][-1][1] << node
     end
 
-    # \U ... \E becomes uc(...) around the parts in between.
+    # \U ... \E becomes uc(...) around the parts in between, inside the
+    # ucfirst / lcfirst of a \u / \l next to the \U.
     def self.close_frame(st)
-      fn, parts = st[:frames].pop
+      fn, parts, outer = st[:frames].pop
       line = st[:line]
       inner = if parts.empty?
                 [:str, "", line]
@@ -127,20 +141,26 @@ module Ppism
               else
                 [:interp, parts, line]
               end
-      st[:frames][-1][1] << [:call, fn, [inner], line]
+      node = [:call, fn, [inner], line]
+      node = [:call, outer, [node], line] if outer
+      st[:frames][-1][1] << node
     end
 
-    # $x, ${x}, $x[...], $x{...} and arrow chains like $r->[0]{k}.
+    # $x, ${x}, $x[...], $x{...} and arrow chains like $r->[0]{k}; also the
+    # dereferences $$r, $$r[0], $$h{k} and ${ expr }, with subscripts after.
     def self.scalar_part(raw, i, line)
+      start = i
       if raw[i + 1] == "{"
         close = matching(raw, i + 1, true, line)
         inner = raw[(i + 2)...close]
         return [[:sv, inner, line], close + 1] if name_only?(inner)
-        return [parse_code(raw[i..close], line), close + 1]
+        j = close + 1
+        chained = true
+      else
+        deref = raw[i + 1] == "$"
+        name, j = read_name(raw, deref ? i + 2 : i + 1)
+        chained = deref
       end
-      start = i
-      name, j = read_name(raw, i + 1)
-      chained = false
       loop do
         if (raw[j] == "[" || raw[j] == "{") && matching(raw, j, false)
           j = matching(raw, j) + 1
