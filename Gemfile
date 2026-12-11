@@ -6,3 +6,5 @@ gem "minitest"
 gem "racc"
 # Generates picoruby-ppism/src/perl_lrama.c (picorake generate:lrama).
 gem "lrama"
+# Parses Ruby for the Ruby -> Perl converter (lib/ppism/ruby_to_perl.rb, host only).
+gem "prism"

@@ -76,3 +76,24 @@ namespace :aot do
     sh "env", "SPINEL=#{SPINEL}", "ruby", "tools/aot.rb", "bench", AOT_PL, AOT_OUT
   end
 end
+
+R2P_RB = ENV["RB"] || "test/r2p/fixtures/fizzbuzz.rb"
+
+desc "Convert Ruby (RB=, default #{R2P_RB}) to Perl and print it"
+task :r2p do
+  sh "bundle", "exec", "ruby", "tools/r2p.rb", R2P_RB
+end
+
+namespace :r2p do
+  desc "Run Ruby (RB=) with ruby and its Perl with /usr/bin/perl, and compare the outputs"
+  task :check do
+    sh "bundle", "exec", "ruby", "tools/r2p.rb", "--check", R2P_RB
+  end
+end
+
+namespace :r2p do
+  desc "Perl (PL=) -> Ruby (ppism) -> Perl, and compare the two Perl outputs"
+  task :round_trip do
+    sh "bundle", "exec", "ruby", "tools/r2p.rb", "--round-trip", ENV["PL"] || "test/fixtures/fib.pl"
+  end
+end
