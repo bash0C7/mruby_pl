@@ -92,6 +92,11 @@ namespace :r2p do
 end
 
 namespace :r2p do
+  desc "Convert every source of the r2p tests on host mruby too, and compare with CRuby's Perl"
+  task mruby_parity: "mruby:build" do
+    sh "bundle", "exec", "ruby", "tools/r2p_mruby_parity.rb"
+  end
+
   desc "Perl (PL=) -> Ruby (ppism) -> Perl, and compare the two Perl outputs"
   task :round_trip do
     sh "bundle", "exec", "ruby", "tools/r2p.rb", "--round-trip", ENV["PL"] || "test/fixtures/fib.pl"

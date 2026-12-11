@@ -1,8 +1,10 @@
-require "prism"
+# On PicoRuby, picoruby-ppism-r2p compiles this file and then the files it
+# requires below, in that order, and picoruby-prism-ast stands in for prism.
+require "prism" unless RUBY_ENGINE == "mruby"
 
 module Ppism
-  # Ruby (a subset) -> Perl source. Host only: it walks prism's tree, which
-  # PicoRuby cannot hand to Ruby code (docs/plans/2026-12-11-ruby-to-perl-design.md).
+  # Ruby (a subset) -> Perl source. It walks prism's tree: CRuby's prism gem,
+  # or on PicoRuby the same tree from picoruby-prism-ast.
   module RubyToPerl
     class Unsupported < StandardError
       def initialize(message, node = nil)
@@ -24,9 +26,11 @@ module Ppism
   end
 end
 
-require_relative "ruby_to_perl/type"
-require_relative "ruby_to_perl/types"
-require_relative "ruby_to_perl/prelude"
-require_relative "ruby_to_perl/emitter"
-require_relative "ruby_to_perl/emitter_collections"
-require_relative "ruby_to_perl/emitter_runtime"
+unless RUBY_ENGINE == "mruby"
+  require_relative "ruby_to_perl/type"
+  require_relative "ruby_to_perl/types"
+  require_relative "ruby_to_perl/prelude"
+  require_relative "ruby_to_perl/emitter"
+  require_relative "ruby_to_perl/emitter_collections"
+  require_relative "ruby_to_perl/emitter_runtime"
+end
