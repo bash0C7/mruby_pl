@@ -304,6 +304,17 @@ module Ppism
       [:block, stmts[0...-1] + [[:implicit_return, last, Node.line(last)]], line]
     end
 
+    # In list context a do or eval block gives its last statement's value as
+    # a list. [:list_value, expr, line] is the Emitter's own node for it; nil
+    # when the last statement is no value, or a local / defer reorders the rest.
+    def with_list_tail(block)
+      block => [:block, stmts, line]
+      last = stmts[-1]
+      return nil if last.nil? || NOT_VALUES.include?(last.first)
+      return nil if stmts.any? { |s| local_target(s) || (s in [:defer, *]) }
+      [:block, stmts[0...-1] + [[:list_value, last, Node.line(last)]], line]
+    end
+
     def local_target(s)
       case s
       in [:local, targets, _] then targets
@@ -350,6 +361,7 @@ module Ppism
         @loops = loops
         put_line(d, package_sub ? "end)" : "end")
       in [:implicit_return, value, _] then put_line(d, return_value(value), l)
+      in [:list_value, value, _] then put_line(d, list(value), l)
       in [:class, *] then emit_class(s, d, l)
       in [:if, branches, else_block, _]
         branches.each_with_index do |(test, body), i|
@@ -599,6 +611,9 @@ module Ppism
       in [:cond, test, then_value, else_value, _] then "(#{cond(test)} ? #{return_value(then_value)} : #{return_value(else_value)})"
       in [:var, name, :array, _] then "#{name}.dup"
       in [:var, name, :hash, _] then "#{R}.hash_list(#{name})"
+      # return do { ... }: the block's last statement is returned as a sub's is.
+      in [:do_block, block, _] if !(tail = with_implicit_return(block)).equal?(block)
+        "begin\n#{block_body(tail, 1)}\nend"
       else
         return "#{R}.list_of(#{call(e)})" if user_list_call?(e)
         case e
@@ -616,6 +631,7 @@ module Ppism
       return false unless n.is_a?(Array)
       case n
       in [:anon_sub, *] then false
+      in [:return, [:do_block, block, _], _] then implicit_list?(block)
       in [:return, v, _] then v.nil? || (v in [:list, *]) || (v in [:var, _, :array | :hash, _]) || listy?(v)
       else n.any? { |c| returns_list?(c) }
       end
@@ -624,6 +640,7 @@ module Ppism
     def implicit_list?(block)
       block => [:block, stmts, _]
       last = stmts[-1]
+      return implicit_list?(last[1]) if last in [:do_block, *]
       last && !NOT_VALUES.include?(last.first) && listy?(last)
     end
 
@@ -1158,6 +1175,11 @@ module Ppism
         "[#{expr(e)}]"
       in [:my | :mylist, [[:var, name, :array | :hash => kind, _]], _] then kind == :hash ? "#{R}.hash_list(#{name})" : name
       in [:cond, test, then_list, else_list, _] then "(#{cond(test)} ? #{list(then_list)} : #{list(else_list)})"
+      in [:do_block, block, _] if (tail = with_list_tail(block))
+        "begin\n#{block_body(tail, 1)}\nend"
+      # A failed eval is the empty list.
+      in [:eval_block, block, _] if (tail = with_list_tail(block))
+        "(#{R}.eval_block {\n#{block_body(tail, 1)}\n} || [])"
       in [:do_block | :eval_block, *] then "#{R}.list_of(#{expr(e)})"
       else
         "[#{expr(e)}]"

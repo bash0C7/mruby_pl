@@ -6,14 +6,14 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 313 / 313 (100.0%) pass on all three parsers.**
+**Total: 316 / 316 (100.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
 | perldata | 37 | 37 | 100 |
 | perlop | 26 | 26 | 100 |
-| perlsyn | 23 | 23 | 100 |
-| perlsub | 18 | 18 | 100 |
+| perlsyn | 25 | 25 | 100 |
+| perlsub | 19 | 19 | 100 |
 | perlref | 18 | 18 | 100 |
 | perlfunc_string | 24 | 24 | 100 |
 | perlfunc_list | 25 | 25 | 100 |
@@ -126,6 +126,8 @@ the perldoc of Perl 5.42.
 | try-catch | 5.34 | use feature 'try' | ✅ | ✅ | ✅ |
 | for-list-multiple-vars | 5.36 | foreach my ($k, $v) (%h) | ✅ | ✅ | ✅ |
 | or-return-and-last | 5.0 | EXPR or return / EXPR and last | ✅ | ✅ | ✅ |
+| do-block-list-context | 5.0 | my @a = do { ...; @t } | ✅ | ✅ | ✅ |
+| eval-block-list-context | 5.0 | my @a = eval { ... } and a failed eval is () | ✅ | ✅ | ✅ |
 
 ## perlsub
 
@@ -149,6 +151,7 @@ the perldoc of Perl 5.42.
 | wantarray-return | 5.0 | sub returns list or count by context | ✅ | ✅ | ✅ |
 | prototype-less-list-flatten | 5.0 | arrays flatten into @_ | ✅ | ✅ | ✅ |
 | lexical-subs | 5.26 | my sub foo { } | ✅ | ✅ | ✅ |
+| return-do-block | 5.0 | return do { @r } in list and scalar context | ✅ | ✅ | ✅ |
 
 ## perlref
 

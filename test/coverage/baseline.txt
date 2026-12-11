@@ -84,6 +84,8 @@ perlsyn/string-ops-in-condition
 perlsyn/try-catch
 perlsyn/for-list-multiple-vars
 perlsyn/or-return-and-last
+perlsyn/do-block-list-context
+perlsyn/eval-block-list-context
 perlsub/sub-args-shift
 perlsub/sub-args-list
 perlsub/sub-args-index
@@ -102,6 +104,7 @@ perlsub/signatures
 perlsub/wantarray-return
 perlsub/prototype-less-list-flatten
 perlsub/lexical-subs
+perlsub/return-do-block
 perlref/scalar-ref
 perlref/array-ref-anon
 perlref/hash-ref-anon
