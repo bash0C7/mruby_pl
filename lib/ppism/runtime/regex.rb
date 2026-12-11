@@ -139,6 +139,11 @@ module Ppism
       out
     end
 
+    # pos SCALAR: where the last m//g on that string left off, or undef.
+    def self.pos(s)
+      (@pos ||= {})[str(s)]
+    end
+
     # m//g in scalar context: each call goes on from where the last match
     # on the same string ended (pos), and fails once at the end.
     def self.match_g?(s, re)

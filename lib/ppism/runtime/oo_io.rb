@@ -40,6 +40,8 @@ module Ppism
       @subs = {}
       @isa = {}
       @pos = {}
+      @lines = {}
+      $ppism_lineno = nil
       @each_pos = {}
       @ends_line = true
     end
@@ -318,17 +320,43 @@ module Ppism
       nil
     end
 
+    # close also resets $. (perl prints 0 for it after a close).
     def self.close(fh)
       fh.close if fh.respond_to?(:close)
+      if @lines && @lines.key?(fh)
+        @lines.delete(fh)
+        $ppism_lineno = 0
+      end
       1
     end
 
+    # Each line read counts on its handle, and $. is the count of the handle
+    # read last.
     def self.readline(fh)
       io = handle(fh)
       return nil if io.nil?
-      io.gets
+      line = io.gets
+      if line
+        @lines ||= {}
+        @lines[fh] = (@lines[fh] || 0) + 1
+        $ppism_lineno = @lines[fh]
+      end
+      line
     rescue
       nil
+    end
+
+    # unlink LIST: how many of the files it removed.
+    def self.unlink(*files)
+      return 0 unless Object.const_defined?(:File)
+      files.flatten.count do |f|
+        begin
+          File.delete(str(f))
+          true
+        rescue
+          false
+        end
+      end
     end
 
     def self.readlines(fh)

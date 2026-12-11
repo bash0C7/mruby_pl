@@ -28,3 +28,5 @@ my %h; @h{qw(a b)} = (1, 2); print join(",", map { "$_$h{$_}" } sort keys %h), "
 my @a = (1 .. 5); print "@a[-2, -1]\n";
 ### exists-vs-defined | 5.0 | exists true for undef value
 my %h = (k => undef); print exists $h{k} ? "e" : "-", defined $h{k} ? "d" : "-", "\n";
+### line-number-and-unlink | 5.0 | "$." counts lines per handle; close resets it; unlink returns a count
+my $file = "/tmp/ppism_probe_lineno.txt"; open(my $fh, ">", $file) or die; print $fh "a\nb\nc\n"; close $fh; open($fh, "<", $file) or die; while (my $l = <$fh>) { chomp $l; print "$.:$l " } close $fh; print "[$.] ", unlink($file, "/tmp/ppism_probe_none.txt"), "\n";

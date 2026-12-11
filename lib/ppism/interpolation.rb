@@ -6,7 +6,7 @@ module Ppism
     ESCAPES = { "n" => "\n", "t" => "\t", "r" => "\r", "0" => "\0", "e" => "\e", "a" => "\a", "f" => "\f" }
     CASE_FNS = { "U" => "uc", "L" => "lc", "Q" => "quotemeta" }
     # Punctuation variables that interpolate ("$1" is handled apart).
-    SPECIAL = "&`'@!"
+    SPECIAL = "&`'@!."
 
     # regex: true keeps backslash escapes as written (the pattern engine reads
     # them) and leaves a `$` that ends the pattern or a group as an anchor.
