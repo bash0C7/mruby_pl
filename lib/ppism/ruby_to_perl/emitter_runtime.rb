@@ -14,8 +14,6 @@ module Ppism
 
       private
 
-      def runtime?(recv) = recv.is_a?(Prism::ConstantPathNode) && recv.slice == "Ppism::Runtime"
-
       def perl_sub?(name) = @types.methods[name] && @types.methods[name][:perl]
 
       # One argument of a Runtime call as Perl: *a spreads the array.

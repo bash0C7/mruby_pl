@@ -64,6 +64,7 @@ end
 unless RUBY_ENGINE == "mruby"
   require_relative "../ppism"
   require_relative "ruby_to_perl/type"
+  require_relative "ruby_to_perl/shapes"
   require_relative "ruby_to_perl/types"
   require_relative "ruby_to_perl/types_classes"
   require_relative "ruby_to_perl/prelude"
