@@ -271,6 +271,9 @@ more_core/hash-of-hashes
 more_core/array-functions-wantarray
 more_core/sprintf-rounding
 more_core/chained-method-calls
+more_core/use-constant
+more_core/use-constant-list
+more_core/use-constant-keys-and-packages
 programs/word-frequency
 programs/prime-sieve
 programs/matrix-multiply
