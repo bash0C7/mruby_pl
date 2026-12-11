@@ -1,4 +1,4 @@
-# picoruby-ppism
+# mruby-ppism
 
 Perl を PicoRuby で動かすための mrbgem。Perl を Ruby のソースに変換し、PicoRuby が持っている
 prism と mruby のコンパイラでバイトコードにして、mruby の VM で動かす。
@@ -18,7 +18,7 @@ PicoRuby には `require` が無いので、[`lib/ppism.rb`](../lib/ppism.rb) �
 build_config で gem のディレクトリを指す。
 
 ```ruby
-conf.gem gemdir: "/path/to/mruby_pl/picoruby-ppism"
+conf.gem gemdir: "/path/to/mruby_pl/mruby-ppism"
 ```
 
 - 変換した Ruby を実行時にコンパイルするので、`mruby-compiler`（prism）が入った VM が要る。

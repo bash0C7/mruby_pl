@@ -1,7 +1,7 @@
-MRuby::Gem::Specification.new('picoruby-prism-ast') do |spec|
+MRuby::Gem::Specification.new('mruby-prism-ast') do |spec|
   spec.license = 'MIT'
   spec.author  = 'bash0C7'
-  spec.summary = 'Prism.parse for mruby: the tree mruby-compiler parses, as Ruby objects'
+  spec.summary = 'PrismAST.parse for mruby: the tree mruby-compiler parses, as Ruby objects'
   spec.add_dependency 'mruby-compiler'
 
   # The tree is mruby-compiler's own prism, so the nodes, their fields and

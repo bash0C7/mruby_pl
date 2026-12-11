@@ -1,4 +1,4 @@
-# Host mruby (the one vendored in picoruby) with picoruby-ppism, to check
+# Host mruby (the one vendored in picoruby) with mruby-ppism, to check
 # that the generated Ruby runs on the mruby VM and not only on CRuby.
 # Same gems as mruby's default gembox minus mruby-bigint (and the Rational /
 # Complex that come with it): picoruby builds have no bigint, so an Integer
@@ -14,7 +14,7 @@ MRuby::Build.new do |conf|
   conf.gem core: 'mruby-exit'
   conf.gem core: 'mruby-bin-mruby'
   conf.gem core: 'mruby-bin-mrbc'
-  conf.gem File.expand_path('../picoruby-ppism', __dir__)
-  conf.gem File.expand_path('../picoruby-prism-ast', __dir__)
-  conf.gem File.expand_path('../picoruby-ppism-r2p', __dir__)
+  conf.gem File.expand_path('../mruby-ppism', __dir__)
+  conf.gem File.expand_path('../mruby-prism-ast', __dir__)
+  conf.gem File.expand_path('../mruby-ppism-r2p', __dir__)
 end

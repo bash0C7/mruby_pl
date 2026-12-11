@@ -1,6 +1,6 @@
 require_relative "test_helper"
 
-# picoruby-prism-ast: Prism.parse on mruby hands back the tree CRuby's prism gem does.
+# mruby-prism-ast: PrismAST.parse on mruby hands back the tree CRuby's prism gem does.
 class PrismAstTest < Minitest::Test
   def mruby(code)
     out, status = run_mruby_code(code)
@@ -9,16 +9,20 @@ class PrismAstTest < Minitest::Test
   end
 
   def test_parse_returns_a_program_node
-    assert_equal "Prism::ProgramNode\ntrue\n", mruby(<<~RUBY)
-      r = Prism.parse("1 + 2")
+    assert_equal "PrismAST::ProgramNode\ntrue\n", mruby(<<~RUBY)
+      r = PrismAST.parse("1 + 2")
       p r.value.class
       p r.success?
     RUBY
   end
 
+  def test_leaves_the_name_prism_free
+    assert_equal "false\n", mruby("p Object.const_defined?(:Prism)")
+  end
+
   def test_call_node_fields
-    assert_equal "Prism::CallNode\n:+\n1\n[2]\n", mruby(<<~RUBY)
-      call = Prism.parse("1 + 2").value.statements.body[0]
+    assert_equal "PrismAST::CallNode\n:+\n1\n[2]\n", mruby(<<~RUBY)
+      call = PrismAST.parse("1 + 2").value.statements.body[0]
       p call.class
       p call.name
       p call.receiver.value
@@ -28,7 +32,7 @@ class PrismAstTest < Minitest::Test
 
   def test_type_and_compact_child_nodes
     assert_equal ":call_node\n[:integer_node, :arguments_node]\n", mruby(<<~RUBY)
-      call = Prism.parse("1 + 2").value.statements.body[0]
+      call = PrismAST.parse("1 + 2").value.statements.body[0]
       p call.type
       p call.compact_child_nodes.map(&:type)
     RUBY
@@ -36,7 +40,7 @@ class PrismAstTest < Minitest::Test
 
   def test_strings_symbols_floats_and_locals
     assert_equal "\"a\\n\"\n\"b\"\n1.5\n[:x]\n", mruby(<<~RUBY)
-      body = Prism.parse("x = 1.5\\n\\"a\\\\n\\"\\n:b").value
+      body = PrismAST.parse("x = 1.5\\n\\"a\\\\n\\"\\n:b").value
       s = body.statements.body
       p s[1].unescaped
       p s[2].unescaped
@@ -47,7 +51,7 @@ class PrismAstTest < Minitest::Test
 
   def test_location_line_and_slice
     assert_equal "2\n\"foo(1)\"\n\"foo(1)\"\n", mruby(<<~RUBY)
-      call = Prism.parse("a = 1\\nfoo(1)\\n").value.statements.body[1]
+      call = PrismAST.parse("a = 1\\nfoo(1)\\n").value.statements.body[1]
       p call.location.start_line
       p call.location.slice
       p call.slice
@@ -56,7 +60,7 @@ class PrismAstTest < Minitest::Test
 
   def test_optional_location_fields
     assert_equal "nil\n\"if\"\n", mruby(<<~RUBY)
-      s = Prism.parse("y ? x : z\\nif y then x end").value.statements.body
+      s = PrismAST.parse("y ? x : z\\nif y then x end").value.statements.body
       p s[0].if_keyword_loc
       p s[1].if_keyword_loc.slice
     RUBY
@@ -64,19 +68,19 @@ class PrismAstTest < Minitest::Test
 
   def test_flag_predicates
     assert_equal "true\nfalse\n", mruby(<<~RUBY)
-      s = Prism.parse("1...2\\n1..2").value.statements.body
+      s = PrismAST.parse("1...2\\n1..2").value.statements.body
       p s[0].exclude_end?
       p s[1].exclude_end?
     RUBY
   end
 
   def test_negative_integer
-    assert_equal "-3\n", mruby('p Prism.parse("-3").value.statements.body[0].value')
+    assert_equal "-3\n", mruby('p PrismAST.parse("-3").value.statements.body[0].value')
   end
 
   def test_syntax_error
     assert_equal "false\n1\ntrue\n", mruby(<<~RUBY)
-      r = Prism.parse("def (")
+      r = PrismAST.parse("def (")
       p r.success?
       p r.errors[0].location.start_line
       p r.errors[0].message.is_a?(String)
@@ -85,7 +89,7 @@ class PrismAstTest < Minitest::Test
 
   def test_same_object_for_the_same_node
     assert_equal "true\n", mruby(<<~RUBY)
-      call = Prism.parse("1 + 2").value.statements.body[0]
+      call = PrismAST.parse("1 + 2").value.statements.body[0]
       p call.receiver.equal?(call.receiver)
     RUBY
   end
@@ -98,7 +102,7 @@ class PrismAstTest < Minitest::Test
       s = "1"
       300.times { s << "+1" }
       begin
-        Prism.parse(s)
+        PrismAST.parse(s)
       rescue => e
         p e.class
       end
@@ -109,13 +113,13 @@ class PrismAstTest < Minitest::Test
     assert_equal "201\n", mruby(<<~RUBY)
       s = "1"
       200.times { s << "+1" }
-      p eval(Prism.parse(s).value.slice)
+      p eval(PrismAST.parse(s).value.slice)
     RUBY
   end
 
   def test_start_column_counts_bytes_after_non_ascii
     assert_equal "0\n4\n", mruby(<<~RUBY)
-      s = Prism.parse("# \u3042\nfoo\nbar = 1").value.statements.body
+      s = PrismAST.parse("# \u3042\nfoo\nbar = 1").value.statements.body
       p s[0].location.start_column
       p s[1].value.location.start_column - 2
     RUBY

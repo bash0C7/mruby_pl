@@ -1,7 +1,7 @@
 # mruby.pl — Perl on PicoRuby
 
 Perl を、PicoRuby（mruby VM）のバイトコードにして動かす。
-gem の名前は **picoruby-ppism**（prism が Ruby のパーサなら、ppism は Perl のパーサ）。
+gem の名前は **mruby-ppism**（prism が Ruby のパーサなら、ppism は Perl のパーサ）。
 
 ```
 Perl ソース
@@ -44,10 +44,10 @@ Ppism.demo(src, :descent)          # 実行結果と変換後の Ruby を表示�
 | `lib/ppism.rb` | 入口。`Ppism.run` などの API と、部品の `require_relative` の並び（PicoRuby 向けの mrbgem もこの並びで組み込む） |
 | `lib/ppism/` | 部品。直下は1ファイルに1つの定数で、名前は定数に合わせる（`lexer.rb` が `Lexer`、`int_inference.rb` が `IntInference`）。`runtime/` と `ruby_to_perl/` は、大きな定数（`Runtime`、`RubyToPerl::Emitter`、`RubyToPerl::Types`）を責務ごとのファイルに分けて開き直す。CRuby と PicoRuby で同じファイルを使う |
 | `ppism.gemspec` | rubygem。`gem "ppism", path: "/path/to/mruby_pl"` で使える。Lrama のパーサは無い |
-| `lib/ppism/ruby_to_perl*` | Ruby → Perl（`require "ppism/ruby_to_perl"`。PicoRuby では picoruby-ppism-r2p） |
-| [`picoruby-ppism/`](picoruby-ppism/README.md) | PicoRuby に組み込む mrbgem。Lrama のパーサ（C）と、`lib/ppism` を irep にまとめる設定 |
-| [`picoruby-prism-ast/`](picoruby-prism-ast/README.md) | PicoRuby で `Prism.parse` を使う mrbgem。mruby-compiler の prism の木を Ruby のオブジェクトにする |
-| [`picoruby-ppism-r2p/`](picoruby-ppism-r2p/README.md) | PicoRuby で Ruby → Perl を動かす mrbgem（`lib/ppism/ruby_to_perl*` を irep にまとめる） |
+| `lib/ppism/ruby_to_perl*` | Ruby → Perl（`require "ppism/ruby_to_perl"`。PicoRuby では mruby-ppism-r2p） |
+| [`mruby-ppism/`](mruby-ppism/README.md) | PicoRuby に組み込む mrbgem。Lrama のパーサ（C）と、`lib/ppism` を irep にまとめる設定 |
+| [`mruby-prism-ast/`](mruby-prism-ast/README.md) | PicoRuby で `PrismAST.parse` を使う mrbgem（CRuby の `Prism.parse` と同じ木）。mruby-compiler の prism の木を Ruby のオブジェクトにする |
+| [`mruby-ppism-r2p/`](mruby-ppism-r2p/README.md) | PicoRuby で Ruby → Perl を動かす mrbgem（`lib/ppism/ruby_to_perl*` を irep にまとめる） |
 | `grammar/perl_racc.y` | Racc の文法（`lib/ppism/racc_parser.rb` を生成する） |
 
 ## 開発
@@ -70,7 +70,7 @@ picorake generate:racc / generate:lrama   # 文法を変えたときに生成し
 ## Ruby → Perl（逆向き）
 
 Ruby を Perl のソースにする。ホストの CRuby で動く（Ruby の構文解析は prism gem）。
-PicoRuby でも、同じコードが [picoruby-prism-ast](picoruby-prism-ast/README.md) の木で動く（[picoruby-ppism-r2p](picoruby-ppism-r2p/README.md)）。
+PicoRuby でも、同じコードが [mruby-prism-ast](mruby-prism-ast/README.md) の木で動く（[mruby-ppism-r2p](mruby-ppism-r2p/README.md)）。
 正解は「変換した Perl を `/usr/bin/perl` で動かした出力 == 元の Ruby の出力」。
 
 ```sh

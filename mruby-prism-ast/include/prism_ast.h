@@ -1,5 +1,5 @@
-#ifndef PICORUBY_PRISM_AST_H
-#define PICORUBY_PRISM_AST_H
+#ifndef MRUBY_PRISM_AST_H
+#define MRUBY_PRISM_AST_H
 
 /* Shared by src/prism_ast.c and the prism_ast_nodes.c that mrbgem.rake
    generates from prism's config.yml. */

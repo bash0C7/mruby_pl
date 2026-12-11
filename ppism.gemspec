@@ -3,7 +3,7 @@ Gem::Specification.new do |spec|
   spec.version  = "0.1.0"
   spec.authors  = ["bash0C7"]
   spec.license  = "MIT"
-  spec.summary  = "Perl on Ruby: Perl -> Ruby source, run on CRuby or (as picoruby-ppism) on PicoRuby"
+  spec.summary  = "Perl on Ruby: Perl -> Ruby source, run on CRuby or (as mruby-ppism) on PicoRuby"
   spec.homepage = "https://github.com/bash0C7/mruby_pl"
   spec.required_ruby_version = ">= 3.4"
   spec.files    = Dir["lib/**/*.rb", "README.md", "LICENSE*"]

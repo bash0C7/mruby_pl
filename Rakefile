@@ -15,7 +15,7 @@ task :vendor do
   sh "ruby", "tools/vendor.rb"
 end
 
-desc "Build host mruby with picoruby-ppism, then run every test"
+desc "Build host mruby with mruby-ppism, then run every test"
 task test: "mruby:build" do
   sh "bundle", "exec", "ruby", "-Itest", "test/run_all.rb"
 end
@@ -23,7 +23,7 @@ end
 namespace :mruby do
   # mruby's own build is a CRuby rake build; picorake only starts it. The
   # bundler variables are dropped so it does not load this project's Gemfile.
-  desc "Build host mruby with picoruby-ppism into build/mruby"
+  desc "Build host mruby with mruby-ppism into build/mruby"
   task build: "vendor" do
     sh "env", "-u", "BUNDLE_GEMFILE", "-u", "RUBYOPT", "-u", "BUNDLE_BIN_PATH",
        "MRUBY_CONFIG=#{ROOT}/build_config/host.rb",
@@ -52,10 +52,10 @@ namespace :generate do
 
   # perl_lrama.c is committed, so building the gem (also for iOS) needs no
   # lrama; run this only after editing the grammar.
-  desc "Regenerate picoruby-ppism/src/perl_lrama.c from perl_lrama.y with Lrama"
+  desc "Regenerate mruby-ppism/src/perl_lrama.c from perl_lrama.y with Lrama"
   task :lrama do
-    sh "bundle", "exec", "lrama", "-o", "picoruby-ppism/src/perl_lrama.c",
-       "picoruby-ppism/src/perl_lrama.y"
+    sh "bundle", "exec", "lrama", "-o", "mruby-ppism/src/perl_lrama.c",
+       "mruby-ppism/src/perl_lrama.y"
   end
 end
 
