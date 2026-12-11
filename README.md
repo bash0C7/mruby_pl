@@ -72,7 +72,9 @@ fib(32) の実時間（Apple Silicon の Mac、2026-12-11）:
 | 実行 | 時間 |
 |---|---:|
 | perl 5.34 | 0.57s |
-| ppism（ホストの mruby VM） | 0.74s |
-| ppism + spinel | 0.30s |
+| ppism（ホストの mruby VM） | 1.30s |
+| ppism + spinel | 0.36s |
 
 サブの引数と戻り値が整数だと分かると素の Ruby の演算で出すので、spinel の型推論もそのまま効く。
+ただし素の `+` / `-` を出すのは、片方が小さい整数リテラルのときだけ（`$i++`、`$n - 1` など）。
+変数どうしの和（fib の戻り値）は 64bit を超えうるので Runtime.add に任せ、Perl と同じく UV か浮動小数点に移る。

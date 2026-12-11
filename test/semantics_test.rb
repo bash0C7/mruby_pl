@@ -103,6 +103,13 @@ class SemanticsTest < Minitest::Test
     assert_like_perl('{ use integer; print 7 / 2, "\n"; } print 7 / 2, "\n";')
   end
 
+  def test_integers_that_outgrow_64_bits_become_floats_as_in_perl
+    assert_like_perl('my $x = 1; my $i = 0; while ($i < 70) { $x = $x + $x; $i++; } print "$x\n";')
+    assert_like_perl('sub dbl { my $v = shift; return $v + $v } my $d = 1; $d = dbl($d) for 1..66; print "$d\n";')
+    assert_like_perl('my ($a, $b) = (0, 1); for (1..100) { ($a, $b) = ($b, $a + $b) } print "$a\n";')
+    assert_like_perl('my $s = 0; $s += 4611686018427387904 for 1..3; print "$s\n";')
+  end
+
   # I4
   def test_printf_uses_perl_conversions
     assert_like_perl('printf("%s|%d|%5.2f|%x\n", 0.1 + 0.2, "42abc", 3.14159, 255);')

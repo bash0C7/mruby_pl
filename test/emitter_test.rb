@@ -20,7 +20,7 @@ class EmitterTest < Minitest::Test
   def test_sub_called_only_with_integers_gets_integer_parameters_and_result
     code = ruby(FIB)
     assert_includes code, "n < 2"
-    assert_includes code, "fib(n - 1) + fib(n - 2)"
+    assert_includes code, "fib(n - 1)"
     assert_equal "55\n", run_perl(FIB)
   end
 
@@ -40,9 +40,40 @@ class EmitterTest < Minitest::Test
   end
 
   def test_list_assignment_from_at_underscore_also_carries_integers
-    code = ruby('sub add2 { my ($a, $b) = @_; return $a + $b; } print add2(1, 2) + 3, "\n";')
-    assert_includes code, "a + b"
+    code = ruby('sub add2 { my ($a, $b) = @_; return $a - 1; } print add2(1, 2) + 3, "\n";')
+    assert_includes code, "a - 1"
     assert_includes code, "add2(1, 2) + 3"
+  end
+
+  # Integer arithmetic that can outgrow 64 bits
+  def test_sum_of_two_integer_variables_goes_through_the_runtime
+    code = ruby("my $x = 1; my $y = 2; my $z = $x + $y;")
+    assert_includes code, "Runtime.add(x, y)"
+  end
+
+  def test_a_sum_of_two_integer_variables_is_not_an_integer_afterwards
+    code = ruby('my $x = 1; my $y = $x + $x; my $z = $y + 1; print "$y\n";')
+    assert_includes code, "Runtime.add(y, 1)"
+    assert_includes code, "Runtime.str(y)"
+  end
+
+  def test_a_step_by_a_small_literal_stays_plain_ruby
+    code = ruby("my $i = 0; $i = $i + 1; $i += 2; $i -= 3; $i++; my $j = $i - 1;")
+    assert_includes code, "i = i + 1"
+    assert_includes code, "i += 2"
+    assert_includes code, "i -= 3"
+    assert_includes code, "i += 1"
+    assert_includes code, "j = i - 1"
+  end
+
+  def test_a_step_by_another_variable_goes_through_the_runtime
+    code = ruby("my $s = 0; my $n = 5; $s += $n;")
+    assert_includes code, "Runtime.add(s, n)"
+  end
+
+  def test_a_step_by_a_huge_literal_goes_through_the_runtime
+    code = ruby("my $i = 0; $i = $i + 4000000000;")
+    assert_includes code, "Runtime.add(i, 4000000000)"
   end
 
   def test_sub_with_a_non_integer_return_is_not_an_integer

@@ -24,7 +24,6 @@ module Ppism
                           "hash", "inspect", "dup", "clone", "method", "tap", "then", "display",
                           "binding", "caller", "fork", "test", "select", "sub", "first", "sum",
                           "max", "min"]
-    INT_BINOPS = ["+", "-", "%"]
     BUILTINS = ["print", "say", "printf", "sprintf", "join", "push", "unshift", "pop", "shift",
                 "scalar", "reverse", "sort", "length", "lc", "uc", "lcfirst", "ucfirst", "int",
                 "abs", "defined", "die", "warn", "undef", "map", "grep", "keys", "values", "each",
@@ -776,7 +775,7 @@ module Ppism
       return "#{R}.bool_val(#{c})" if c
       a = e[2]
       b = e[3]
-      if INT_BINOPS.include?(op) && int?(a) && int?(b)
+      if int?(e)
         return "#{paren(a)} #{op} #{paren(b)}"
       end
       case op
@@ -881,7 +880,7 @@ module Ppism
         return assign_to(lhs, scalar_value(rhs))
       end
       base = op[0...-1]
-      if lhs[0] == :var && INT_BINOPS.include?(base) && int?(lhs) && int?(rhs)
+      if lhs[0] == :var && int?([:binop, base, lhs, rhs])
         return "#{lhs[1]} #{op} #{expr(rhs)}"
       end
       current = expr(lhs)
@@ -1912,6 +1911,12 @@ module Ppism
       [:num, :str, :interp, :elem, :helem, :index, :hindex, :ref, :anon_array, :anon_hash].include?(a[0])
     end
 
+    STEP = 2147483648
+
+    def self.step?(e)
+      e[0] == :num && e[1].is_a?(Integer) && e[1] < STEP && e[1] > -STEP
+    end
+
     def self.int_expr?(e, ints)
       return false unless e.is_a?(Array)
       case e[0]
@@ -1920,7 +1925,15 @@ module Ppism
       when :num then e[1].is_a?(Integer) && e[1] < SAFE_INT && e[1] > -SAFE_INT
       when :var then e[2] == :scalar && ints[e[1]] ? true : false
       when :binop
-        ["+", "-", "%"].include?(e[1]) && int_expr?(e[2], ints) && int_expr?(e[3], ints)
+        return false unless int_expr?(e[2], ints) && int_expr?(e[3], ints)
+        # Not every sum of integers: raw + raises once it outgrows 64 bits,
+        # where Perl carries on in a UV or NV. A small literal step takes
+        # 2**32 runs to get there; two variables can double every run.
+        case e[1]
+        when "%" then true
+        when "+", "-" then step?(e[2]) || step?(e[3])
+        else false
+        end
       when :unop then (e[1] == "-" || e[1] == "++" || e[1] == "--") && int_expr?(e[2], ints)
       when :postfix then int_expr?(e[2], ints)
       when :arylen then true

@@ -17,6 +17,8 @@ module Ppism
     IV_MIN = -9223372036854775808
     UV_LIMIT = 18446744073709551616.0
 
+    HALF_IV = 4611686018427387904
+
     def self.int_fix(v)
       return v.to_f if v.is_a?(Integer) && (v >= UV_LIMIT || v < IV_MIN)
       v
@@ -187,6 +189,18 @@ module Ppism
     end
 
     def self.add(a, b)
+      # Integer + Integer first: inference hands every sum of two integer
+      # variables here, so this is the hot path (fib's return). Below 2**62
+      # each, the sum cannot overflow, and no rescue is set up: under
+      # spinel's AOT a rescue costs a setjmp per call.
+      if a.is_a?(Integer) && b.is_a?(Integer)
+        return a + b if a < HALF_IV && a > -HALF_IV && b < HALF_IV && b > -HALF_IV
+        begin
+          return int_fix(a + b)
+        rescue RangeError
+          return uv_add(a, b)
+        end
+      end
       x = int_num(a)
       y = int_num(b)
       return uv_add(x, y) if x.is_a?(Uv) || y.is_a?(Uv)
