@@ -900,7 +900,7 @@ module Ppism
         return assign_to(lhs, scalar_value(rhs))
       end
       base = op[0...-1]
-      if lhs[0] == :var && int?([:binop, base, lhs, rhs])
+      if lhs[0] == :var && int?([:binop, base, lhs, rhs, Node.line(lhs)])
         return "#{lhs[1]} #{op} #{expr(rhs)}"
       end
       current = expr(lhs)
