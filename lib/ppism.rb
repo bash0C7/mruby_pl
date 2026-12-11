@@ -41,9 +41,7 @@ module Ppism
   end
 
   def self.to_ruby(src, parser: :descent)
-    result = parse(src, parser: parser)
-    raise result.errors[0] unless result.success?
-    Emitter.new(result.value).emit
+    compile(src, parser)[0]
   end
 
   # Runs in the binding of a fresh object, so each program gets its own
@@ -52,9 +50,9 @@ module Ppism
   # Returns the exit status perl would end with: 0, the n of exit n, or 255
   # after a die that nobody catches, whose message goes to STDERR.
   def self.run(src, parser: :descent)
-    code = to_ruby(src, parser: parser)
+    code, data = compile(src, parser)
     begin
-      execute(code, data_section(src))
+      execute(code, data)
     rescue => e
       Runtime.stderr_print(Runtime.str(Runtime.die_value(e)))
       255
@@ -63,17 +61,16 @@ module Ppism
 
   # Like run, but returns what the program printed instead of printing it.
   def self.capture(src, parser: :descent)
-    code = to_ruby(src, parser: parser)
-    Runtime.capturing { execute(code, data_section(src)) }
+    code, data = compile(src, parser)
+    Runtime.capturing { execute(code, data) }
   end
 
-  # The text after __END__ / __DATA__, for <DATA>.
-  def self.data_section(src)
-    lexer = Lexer.new(src)
-    lexer.tokens
-    lexer.data
-  rescue SyntaxError
-    nil
+  # [Ruby code, the text after __END__ / __DATA__ for <DATA>]; raises the
+  # ParseError of a program that does not parse.
+  def self.compile(src, parser)
+    result, data = parse_with_data(src, parser)
+    raise result.errors[0] unless result.success?
+    [Emitter.new(result.value).emit, data]
   end
 
   # exit unwinds to here, and its code (mod 256, as the OS keeps it) is the
@@ -98,7 +95,7 @@ module Ppism
   # Problems are printed, not raised, because the caller is a UI that only
   # shows captured output.
   def self.demo(src, parser = :descent)
-    result = parse(src, parser: parser)
+    result, data = parse_with_data(src, parser)
     unless result.success?
       puts "parse error: #{result.errors[0].message}"
       return
@@ -106,7 +103,7 @@ module Ppism
     code = Emitter.new(result.value).emit
     puts "# Output"
     begin
-      execute(code, data_section(src))
+      execute(code, data)
     rescue Runtime::Die => e
       Runtime.out(Runtime.str(e.value))
     rescue => e
@@ -118,16 +115,23 @@ module Ppism
   end
 
   def self.parse(src, parser: :descent)
+    parse_with_data(src, parser)[0]
+  end
+
+  # [ParseResult, the text after __END__ / __DATA__], from one pass of the
+  # lexer: the tokens go to the parser and the lexer keeps the data.
+  def self.parse_with_data(src, parser)
     raise ArgumentError, "unknown parser: #{parser.inspect}" unless STRATEGIES.include?(parser)
     unless available_parsers.include?(parser)
       raise NotImplementedError, "parser #{parser} is not built into this ppism"
     end
+    lexer = Lexer.new(src)
     begin
-      tokens = TokenRewrite.rewrite(Constants.rewrite(lex(src)))
+      tokens = TokenRewrite.rewrite(Constants.rewrite(lexer.tokens))
       klass = const_get(STRATEGY_CLASSES[parser])
-      ParseResult.new(klass.new(tokens).parse, [])
+      [ParseResult.new(klass.new(tokens).parse, []), lexer.data]
     rescue ParseError => e
-      ParseResult.new(nil, [e])
+      [ParseResult.new(nil, [e]), nil]
     end
   end
 end
