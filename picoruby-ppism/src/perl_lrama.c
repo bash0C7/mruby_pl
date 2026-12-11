@@ -5059,7 +5059,8 @@ static const char *const NAMED_UNARY[] = {
   "shift", "pop", "scalar", "defined", "length", "lc", "uc", "lcfirst", "ucfirst",
   "int", "abs", "sqrt", "chr", "ord", "keys", "values", "each", "exists", "delete",
   "undef", "hex", "oct", "exp", "log", "sin", "cos", "rand", "srand", "chomp", "chop",
-  "ref", "close", "exit", "chdir", "rmdir", "readline", "quotemeta", "fc", "lock", NULL
+  "ref", "close", "exit", "chdir", "rmdir", "readline", "quotemeta", "fc", "lock",
+  "-e", "-f", "-d", "-s", "-z", "-r", "-w", "-x", "-l", NULL
 };
 static const char *const OTHER_BUILTINS[] = {
   "my", "our", "local", "state", "sub", "do", "eval", "__PACKAGE__", "__SUB__", NULL

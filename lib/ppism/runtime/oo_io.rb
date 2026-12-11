@@ -353,6 +353,25 @@ module Ppism
       nil
     end
 
+    # -e -f -d -s -z -r -w -x -l: 1 or "" as perl's tests answer, -s the size
+    # ("" when empty), and undef when the file is not there.
+    def self.filetest(op, path)
+      return nil unless Object.const_defined?(:File)
+      p = str(path)
+      return nil unless File.exist?(p) || (op == "l" && File.symlink?(p))
+      case op
+      when "e" then 1
+      when "f" then bool_val(File.file?(p))
+      when "d" then bool_val(File.directory?(p))
+      when "s" then (n = File.size(p)) > 0 ? n : ""
+      when "z" then bool_val(File.size(p) == 0)
+      when "r" then bool_val(File.readable?(p))
+      when "w" then bool_val(File.writable?(p))
+      when "x" then bool_val(File.executable?(p))
+      when "l" then bool_val(File.symlink?(p))
+      end
+    end
+
     # unlink LIST: how many of the files it removed.
     def self.unlink(*files)
       return 0 unless Object.const_defined?(:File)

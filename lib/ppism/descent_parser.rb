@@ -9,7 +9,8 @@ module Ppism
     NAMED_UNARY = ["shift", "pop", "scalar", "defined", "length", "lc", "uc", "lcfirst", "ucfirst",
                    "int", "abs", "sqrt", "chr", "ord", "keys", "values", "each", "exists", "delete",
                    "undef", "hex", "oct", "exp", "log", "sin", "cos", "rand", "srand", "chomp", "chop",
-                   "ref", "close", "exit", "chdir", "rmdir", "readline", "quotemeta", "fc", "lock"]
+                   "ref", "close", "exit", "chdir", "rmdir", "readline", "quotemeta", "fc", "lock",
+                   "-e", "-f", "-d", "-s", "-z", "-r", "-w", "-x", "-l"]
     STMT_MODIFIERS = ["if", "unless", "while", "until", "for", "foreach"]
     LOW_OPS = ["or", "and", "not", "xor"]
     ASSIGN_OPS = ["=", "+=", "-=", "*=", "/=", ".=", "%=", "**=", "||=", "&&=", "//=",

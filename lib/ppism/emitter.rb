@@ -1424,6 +1424,8 @@ module Ppism
         pre = (a[0] in [:assign, *]) ? "#{expr(a[0])}; " : ""
         "(#{pre}#{t} = #{R}.#{name}_split(#{expr(target)}); #{assign_to(target, "#{t}[0]")}; #{t}[1])"
       when "exit" then "#{R}.exit(#{a.empty? ? "0" : expr(a[0])})"
+      when "-e", "-f", "-d", "-s", "-z", "-r", "-w", "-x", "-l"
+        "#{R}.filetest(#{name[1].inspect}, #{a.empty? ? "$ppism_topic" : expr(a[0])})"
       when "pos" then "#{R}.pos(#{a.empty? ? "$ppism_topic" : expr(a[0])})"
       when "unlink" then "#{R}.unlink(#{a.empty? ? "$ppism_topic" : args(a)})"
       when "wantarray" then "#{R}.wantarray"
