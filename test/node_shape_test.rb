@@ -132,6 +132,24 @@ class NodeShapeTest < Minitest::Test
     end
   end
 
+  # The Resolver's tree, which the Emitter reads, has the RESOLVED shapes.
+  def test_resolved_trees_have_the_resolved_shapes_and_use_every_kind
+    kinds = {}
+    (sources + RESOLVED_EXTRAS).each do |src|
+      result = Ppism.parse(src)
+      next unless result.success?
+      NodeShapeTest.nodes(Ppism::Resolver.new(result.value).resolve).each do |n|
+        kinds[n[0]] = true
+        problem = Ppism::Node.mismatch(n, Ppism::Node::RESOLVED, Ppism::Node::RESOLVED_OPTIONAL)
+        assert_nil problem, "resolved: #{problem} in #{n.inspect[0, 200]}\nfor: #{src}"
+      end
+    end
+    assert_equal Ppism::Node::RESOLVED.keys.sort, kinds.keys.sort
+  end
+
+  # Kinds only the Resolver makes, from Perl the examples above lack.
+  RESOLVED_EXTRAS = ['$x =~ /(a)/; print $1, $&, $`, $\';', "our @ISA = ('A');"]
+
   def test_every_example_makes_its_kind
     EXAMPLES.each do |kind, src|
       assert_includes NodeShapeTest.nodes(Ppism.parse(src).value).map(&:first), kind, src

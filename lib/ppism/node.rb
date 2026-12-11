@@ -89,15 +89,30 @@ module Ppism
     # last / next / redo without a label; try without finally.
     OPTIONAL = { last: 1, next: 1, redo: 1, try: 1 }
 
+    # The tree the Resolver hands the Emitter: Perl variables have become
+    # [:var, ruby_name, :scalar|:array|:hash, line] or [:special, ...], a
+    # pragma has taken effect and gone, use parent is a compile-time @ISA,
+    # and a class carries its fields ([ruby_local, name, kind, attrs,
+    # default]) apart from its other members.
+    RESOLVED = FIELDS.reject { |k, _| [:sv, :av, :hv, :pragma, :use_parent, :field].include?(k) }.merge(
+      var: [:name, :kind],
+      special: [:what, :index],
+      isa_assign: [:package, :parents],
+      use_isa: [:package, :parents],
+      class: [:name, :fields, :members],
+    )
+    # [:special, "prematch" | "postmatch", line]; "cap" has its group.
+    RESOLVED_OPTIONAL = OPTIONAL.merge(special: 1)
+
     def self.line(node) = node[-1]
 
     # Why a node does not have its kind's shape, or nil when it does.
-    def self.mismatch(node)
-      fields = FIELDS[node[0]]
+    def self.mismatch(node, table = FIELDS, optional = OPTIONAL)
+      fields = table[node[0]]
       return "unknown kind #{node[0].inspect}" unless fields
       return "no line at the end" unless node[-1].is_a?(Integer)
       given = node.size - 2
-      least = fields.size - (OPTIONAL[node[0]] || 0)
+      least = fields.size - (optional[node[0]] || 0)
       return nil if given >= least && given <= fields.size
       "#{node[0]} has #{given} fields, wants #{least == fields.size ? least : "#{least}..#{fields.size}"} (#{fields.join(", ")})"
     end
