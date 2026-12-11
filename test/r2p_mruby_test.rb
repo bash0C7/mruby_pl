@@ -1,6 +1,6 @@
 require_relative "r2p/helper"
 
-# picoruby-ppism-r2p: Ruby -> Perl on mruby gives the Perl CRuby gives.
+# mruby-ppism-r2p: Ruby -> Perl on mruby gives the Perl CRuby gives.
 class R2PMrubyTest < Minitest::Test
   def mruby_convert(src)
     Tempfile.create(["r2p", ".rb"]) do |f|

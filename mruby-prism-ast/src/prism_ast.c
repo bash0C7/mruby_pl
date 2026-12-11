@@ -1,5 +1,5 @@
 /*
- * Prism.parse for mruby: runs mruby-compiler's prism over a String and
+ * PrismAST.parse for mruby: runs mruby-compiler's prism over a String and
  * copies the tree into Ruby objects of the classes in mrblib/ and the
  * generated prism_ast_nodes.rb, then frees prism's arena.
  */
@@ -13,11 +13,11 @@
 #include "prism_ast.h"
 
 #if MRB_INT_BIT < 64
-# error "picoruby-prism-ast packs a position (start << 32 | length) into one mrb_int, so it needs MRB_INT64"
+# error "mruby-prism-ast packs a position (start << 32 | length) into one mrb_int, so it needs MRB_INT64"
 #endif
 
 /* Set by mruby-compiler's ccontext; prism's allocator (prism_xallocator.h)
-   allocates through it, and Prism.parse can run before any compile has. */
+   allocates through it, and PrismAST.parse can run before any compile has. */
 extern MRC_THREAD_LOCAL mrb_state *global_mrb;
 
 mrb_value
@@ -174,14 +174,14 @@ pa_s_parse(mrb_state *mrb, mrb_value self)
 }
 
 void
-mrb_picoruby_prism_ast_gem_init(mrb_state *mrb)
+mrb_mruby_prism_ast_gem_init(mrb_state *mrb)
 {
-  struct RClass *prism = mrb_define_module(mrb, "Prism");
+  struct RClass *prism = mrb_define_module(mrb, "PrismAST");
   mrb_define_module_function(mrb, prism, "parse", pa_s_parse, MRB_ARGS_REQ(1));
 }
 
 void
-mrb_picoruby_prism_ast_gem_final(mrb_state *mrb)
+mrb_mruby_prism_ast_gem_final(mrb_state *mrb)
 {
   (void) mrb;
 }

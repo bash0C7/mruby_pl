@@ -1,4 +1,4 @@
-MRuby::Gem::Specification.new('picoruby-ppism') do |spec|
+MRuby::Gem::Specification.new('mruby-ppism') do |spec|
   spec.license = 'MIT'
   spec.author  = 'bash0C7'
   spec.summary = 'Perl front end for PicoRuby: Perl -> Ruby source -> prism -> irep'

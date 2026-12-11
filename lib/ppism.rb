@@ -1,6 +1,6 @@
-# ppism: Perl -> Ruby source, run on CRuby or, as picoruby-ppism, on PicoRuby.
+# ppism: Perl -> Ruby source, run on CRuby or, as mruby-ppism, on PicoRuby.
 #
-# PicoRuby has no require: picoruby-ppism/mrbgem.rake reads the
+# PicoRuby has no require: mruby-ppism/mrbgem.rake reads the
 # require_relative lines below and compiles those files, then this one, into
 # one irep. So these lines stay one per file, in an order that loads (only
 # racc_parser needs racc_runtime first).

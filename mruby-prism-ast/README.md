@@ -1,13 +1,14 @@
-# picoruby-prism-ast
+# mruby-prism-ast
 
-PicoRuby（mruby）で `Prism.parse` を使えるようにする mrbgem。
+PicoRuby（mruby）で `PrismAST.parse` を使えるようにする mrbgem。
 mruby-compiler が内部で使っている prism で Ruby のソースを構文解析し、その木を Ruby のオブジェクトに写して返す。
-CRuby の prism gem と同じクラス名と読み出しなので、prism の木を歩く Ruby のコードを、そのまま mruby で動かせる。
+一番上のモジュールは `PrismAST`。その下のクラス名と読み出しは CRuby の prism gem と同じなので、prism の木を歩く Ruby のコードは、
+`Prism` をどちらかに向けるだけで CRuby でも mruby でも動く（例: mruby-ppism-r2p の `Ppism::RubyToPerl::Prism`）。
 
 ```ruby
-r = Prism.parse("puts 1 + 2")
+r = PrismAST.parse("puts 1 + 2")
 r.success?                                  # => true
-call = r.value.statements.body[0]           # Prism::CallNode
+call = r.value.statements.body[0]           # PrismAST::CallNode
 call.name                                   # => :puts
 call.arguments.arguments[0].receiver.value  # => 1
 call.location.start_line                    # => 1
@@ -16,14 +17,16 @@ call.slice                                  # => "puts 1 + 2"
 
 ## 何がそろっているか
 
-- ノードのクラス: prism のすべてのノード（`Prism::CallNode`、`Prism::IfNode` …）。`Prism::Node` の子クラス。
-- フィールドの読み出し: CRuby と同じ名前。位置のフィールド（`if_keyword_loc` など）は `Prism::Location` を返す。
+- ノードのクラス: prism のすべてのノード（`PrismAST::CallNode`、`PrismAST::IfNode` …）。`PrismAST::Node` の子クラス。
+- フィールドの読み出し: CRuby と同じ名前。位置のフィールド（`if_keyword_loc` など）は `PrismAST::Location` を返す。
   `_loc` を外した名前（`if_keyword`）は、その位置の文字列を返す。
 - `type`（`:call_node`）、`child_nodes`、`compact_child_nodes`、`location`、`slice`、フラグの述語（`exclude_end?`、`safe_navigation?` …）。
-- `Prism::Location`: `start_offset`、`length`、`end_offset`、`start_line`、`end_line`、`start_column`、`slice`。
-- `Prism::ParseResult`: `value`、`errors`、`warnings`、`success?`、`failure?`。エラーは `message` と `location` を持つ。
+- `PrismAST::Location`: `start_offset`、`length`、`end_offset`、`start_line`、`end_line`、`start_column`、`slice`。
+- `PrismAST::ParseResult`: `value`、`errors`、`warnings`、`success?`、`failure?`。エラーは `message` と `location` を持つ。
 
-無いもの: コメント、マジックコメント、トークン列（`Prism.lex`）、`Visitor`、`node_id`。
+`Prism` を名乗らないのは、PicoRuby の picoruby-prism（mruby/c 向け、`class Prism`）と同じビルドに入れてもぶつからないため。
+
+無いもの: コメント、マジックコメント、トークン列（`PrismAST.lex`）、`Visitor`、`node_id`。
 
 ## 作り
 
@@ -41,7 +44,7 @@ call.slice                                  # => "puts 1 + 2"
 
 ```ruby
 conf.gem core: "mruby-compiler"
-conf.gem gemdir: "/path/to/mruby_pl/picoruby-prism-ast"
+conf.gem gemdir: "/path/to/mruby_pl/mruby-prism-ast"
 ```
 
 ## 大きさ

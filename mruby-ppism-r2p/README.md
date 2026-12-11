@@ -1,4 +1,4 @@
-# picoruby-ppism-r2p
+# mruby-ppism-r2p
 
 Ruby → Perl の逆変換（`Ppism::RubyToPerl`）を PicoRuby で動かす mrbgem。
 
@@ -8,17 +8,17 @@ Ppism::RubyToPerl.demo(src)   # "# Perl (ruby_to_perl)" と Perl、"# Output" �
 ```
 
 Ruby の本体は、リポジトリの [`lib/ppism/ruby_to_perl.rb`](../lib/ppism/ruby_to_perl.rb) と `lib/ppism/ruby_to_perl/`。
-CRuby と同じファイルを使う。CRuby では prism gem の木を歩き、PicoRuby では [picoruby-prism-ast](../picoruby-prism-ast/README.md) の木を歩く。
+CRuby と同じファイルを使う。CRuby では prism gem の木を歩き、PicoRuby では [mruby-prism-ast](../mruby-prism-ast/README.md) の木を歩く。
 PicoRuby には `require` が無いので、`ruby_to_perl.rb` と、それが `require_relative` するファイルを、その順に irep にまとめる。
 
-Perl → Ruby の [picoruby-ppism](../picoruby-ppism/README.md) とは別の gem にしてある。Perl → Ruby だけを使う組み込みに、prism-ast を背負わせないためだ。
+Perl → Ruby の [mruby-ppism](../mruby-ppism/README.md) とは別の gem にしてある。Perl → Ruby だけを使う組み込みに、prism-ast を背負わせないためだ。
 
 ## 組み込み方
 
 ```ruby
 conf.gem core: "mruby-compiler"
-conf.gem gemdir: "/path/to/mruby_pl/picoruby-prism-ast"
-conf.gem gemdir: "/path/to/mruby_pl/picoruby-ppism-r2p"
+conf.gem gemdir: "/path/to/mruby_pl/mruby-prism-ast"
+conf.gem gemdir: "/path/to/mruby_pl/mruby-ppism-r2p"
 ```
 
 `Regexp` を使うので、`mruby-regexp`（mruby の stdlib の gembox に入っている）が要る。

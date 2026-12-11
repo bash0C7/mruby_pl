@@ -174,7 +174,7 @@ lrama_parse(mrb_state *mrb, mrb_value self)
 }
 
 void
-mrb_picoruby_ppism_gem_init(mrb_state *mrb)
+mrb_mruby_ppism_gem_init(mrb_state *mrb)
 {
   /* The C part loads before the Ruby part (lib/ppism), so Ppism may not
    * exist yet; the Ruby part's `module Ppism` reopens this one. */
@@ -185,7 +185,7 @@ mrb_picoruby_ppism_gem_init(mrb_state *mrb)
 }
 
 void
-mrb_picoruby_ppism_gem_final(mrb_state *mrb)
+mrb_mruby_ppism_gem_final(mrb_state *mrb)
 {
   (void)mrb;
 }

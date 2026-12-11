@@ -1,7 +1,7 @@
 require_relative "test_helper"
 
 # lib/ppism.rb's require_relative lines are the one list of the Ruby files:
-# CRuby requires them, and picoruby-ppism/mrbgem.rake compiles them for
+# CRuby requires them, and mruby-ppism/mrbgem.rake compiles them for
 # PicoRuby, which has no require.
 class LayoutTest < Minitest::Test
   LIB = File.expand_path("../lib", __dir__)

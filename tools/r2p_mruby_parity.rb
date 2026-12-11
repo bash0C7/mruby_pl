@@ -1,5 +1,5 @@
 # Every Ruby source the r2p tests convert, converted again on host mruby
-# (picoruby-ppism-r2p over picoruby-prism-ast) in one mruby process, and
+# (mruby-ppism-r2p over mruby-prism-ast) in one mruby process, and
 # compared with CRuby's Perl, Unsupported messages included.
 #   bundle exec ruby tools/r2p_mruby_parity.rb
 $LOAD_PATH.unshift File.expand_path("../test", __dir__)

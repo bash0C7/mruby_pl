@@ -1,7 +1,7 @@
 # The hand-written half of Prism on mruby; the node classes are generated
 # (templates/nodes.rb.erb). A position is one Integer, start << 32 | length,
 # and becomes a Location only when it is asked for.
-module Prism
+module PrismAST
   class Location
     attr_reader :start_offset, :length
 
@@ -23,7 +23,7 @@ module Prism
       nl ? head.bytesize - nl - 1 : head.bytesize
     end
 
-    def inspect = "#<Prism::Location @start_offset=#{@start_offset} @length=#{@length}>"
+    def inspect = "#<PrismAST::Location @start_offset=#{@start_offset} @length=#{@length}>"
   end
 
   class Node
@@ -46,7 +46,7 @@ module Prism
     attr_reader :message
 
     def location = Location.new(@source, @location)
-    def inspect = "#<Prism::ParseError #{@message.inspect}>"
+    def inspect = "#<PrismAST::ParseError #{@message.inspect}>"
   end
 
   class ParseWarning < ParseError
