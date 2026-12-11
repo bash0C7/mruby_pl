@@ -209,7 +209,9 @@ module Ppism
         @cur_sub, @cur_sub_name = saved
         return
       in [:funcref, name, _] then @no_infer[name] = true
-      in [:method, _, name, _, _] then @no_infer[name] = true
+      in [:method, _, name, args, _]
+        @no_infer[name] = true
+        args.each { |a| poison_target(a) } if @alias_call && @alias_call.call(n)
       in [:assign, *]
         record_assign(n)
         return

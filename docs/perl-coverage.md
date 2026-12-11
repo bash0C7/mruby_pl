@@ -6,14 +6,14 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 326 / 326 (100.0%) pass on all three parsers.**
+**Total: 327 / 327 (100.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
 | perldata | 38 | 38 | 100 |
 | perlop | 26 | 26 | 100 |
 | perlsyn | 25 | 25 | 100 |
-| perlsub | 20 | 20 | 100 |
+| perlsub | 21 | 21 | 100 |
 | perlref | 20 | 20 | 100 |
 | perlfunc_string | 24 | 24 | 100 |
 | perlfunc_list | 25 | 25 | 100 |
@@ -154,6 +154,7 @@ the perldoc of Perl 5.42.
 | lexical-subs | 5.26 | my sub foo { } | ✅ | ✅ | ✅ |
 | return-do-block | 5.0 | return do { @r } in list and scalar context | ✅ | ✅ | ✅ |
 | defined-sub | 5.0 | defined &name asks whether the sub is there, without calling it | ✅ | ✅ | ✅ |
+| method-call-writes-args | 5.0 | a method that sets $_[1] changes the caller's variable, integer or not | ✅ | ✅ | ✅ |
 
 ## perlref
 

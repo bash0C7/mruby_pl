@@ -107,6 +107,7 @@ perlsub/prototype-less-list-flatten
 perlsub/lexical-subs
 perlsub/return-do-block
 perlsub/defined-sub
+perlsub/method-call-writes-args
 perlref/scalar-ref
 perlref/array-ref-anon
 perlref/hash-ref-anon
