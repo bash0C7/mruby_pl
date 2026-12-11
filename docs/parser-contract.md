@@ -24,7 +24,8 @@ Ppism::LramaParser.new(tokens).parse  # 同上（C で定義）
 - **トークン列**: `Ppism::Lexer`（`lib/ppism/lexer.rb`）。トークンは `[type, value, line]`。type は `:num :str :dstr :scalar :array :hash :arylen :qw :ident :op :eof`。`and or not x eq lt ...` のような単語の演算子は `:ident` で来る。
 - **文字列の展開**: `:dstr` トークンの値は、`Ppism::Interpolation.parse(raw, line)` に渡して木にする。
 - **`my` の2つの形**: 括弧つきの `my ($a, $b)` / `my ($x)` は `[:mylist, [vars], line]`、括弧なしの `my $x` は `[:my, [var], line]`。Perl ではリスト代入とスカラー代入で意味が違うため（`my ($x) = @_` は最初の要素、`my $x = @a` は要素数）。
-- **木の形**: `test/descent_expr_test.rb` と `test/descent_stmt_test.rb` が、木の形を実行できる仕様として示している。迷ったら `Ppism.parse(src).value`（`:descent`）の出力が正解。
+- **木の形**: ノードは `[kind, フィールド..., 行番号]` の配列。種類ごとのフィールドの名前と数は `lib/ppism/node.rb` の `Ppism::Node::FIELDS`（末尾を省ける種類は `OPTIONAL`）。`test/node_shape_test.rb` が、3方式の木がこの表どおりであることと、表の種類がすべて実際に出てくることを確かめる。種類やフィールドを足すときは、表も足す。
+  `test/descent_expr_test.rb` と `test/descent_stmt_test.rb` は、入力ごとの木の形を実行できる仕様として示している。迷ったら `Ppism.parse(src).value`（`:descent`）の出力が正解。
 
 ## 正解の確かめ方
 

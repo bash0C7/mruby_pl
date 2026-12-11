@@ -23,7 +23,7 @@ Ruby のソースを中間言語にしているので、バイトコードの生
 | Ruby → Perl | Ruby を Perl のソースにする（逆向き。往復もできる） | ホストの CRuby、ホストの mruby、iPhone・iPad・Mac の REPL |
 
 - Perl の対応範囲: perldoc（5.42）の分野ごとの probe で 302/302（3方式とも）。[docs/perl-coverage.md](docs/perl-coverage.md)
-- テスト: `picorake test` で 359 runs（2026-12-11）。正解は `/usr/bin/perl` と `ruby` の出力。
+- テスト: `picorake test`。正解は `/usr/bin/perl` と `ruby` の出力。
 
 <img src="docs/images/ios-repl-perl-modern.png" alt="iPhone の REPL で Perl 5.40 の class を動かしたところ" width="200"> <img src="docs/images/ios-repl-perl-aot.png" alt="Perl AOT: fib(32) をインタプリタとネイティブで走らせ、出力が一致して7.2倍" width="200"> <img src="docs/images/ios-repl-rake.png" alt="Rake: アプリ内の Rakefile を picorake が走らせる" width="200"> <img src="docs/images/ios-repl-r2p.png" alt="Ruby→Perl: iPhone の上で Ruby を Perl に変換し、Ruby を実行した出力を出す" width="200">
 
@@ -42,7 +42,7 @@ Ppism.demo(src, :descent)          # 実行結果と変換後の Ruby を表示�
 | 場所 | 中身 |
 |---|---|
 | `lib/ppism.rb` | 入口。`Ppism.run` などの API と、部品の `require_relative` の並び（PicoRuby 向けの mrbgem もこの並びで組み込む） |
-| `lib/ppism/` | 部品。1ファイルに1つの定数で、名前は定数に合わせる（`lexer.rb` が `Lexer`、`int_inference.rb` が `IntInference`）。CRuby と PicoRuby で同じファイルを使う |
+| `lib/ppism/` | 部品。直下は1ファイルに1つの定数で、名前は定数に合わせる（`lexer.rb` が `Lexer`、`int_inference.rb` が `IntInference`）。`runtime/` と `ruby_to_perl/` は、大きな定数（`Runtime`、`RubyToPerl::Emitter`、`RubyToPerl::Types`）を責務ごとのファイルに分けて開き直す。CRuby と PicoRuby で同じファイルを使う |
 | `ppism.gemspec` | rubygem。`gem "ppism", path: "/path/to/mruby_pl"` で使える。Lrama のパーサは無い |
 | `lib/ppism/ruby_to_perl*` | Ruby → Perl（`require "ppism/ruby_to_perl"`。PicoRuby では picoruby-ppism-r2p） |
 | [`picoruby-ppism/`](picoruby-ppism/README.md) | PicoRuby に組み込む mrbgem。Lrama のパーサ（C）と、`lib/ppism` を irep にまとめる設定 |
