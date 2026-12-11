@@ -62,48 +62,45 @@ module Ppism
     # would shift the later positions).
     def single_value?(a, ints)
       return true if IntInference.int_expr?(a, ints)
-      return a[2] == :scalar if a[0] == :var
-      [:num, :str, :interp, :elem, :helem, :index, :hindex, :ref, :anon_array, :anon_hash].include?(a[0])
+      case a
+      in [:var, _, kind, _] then kind == :scalar
+      in [:num | :str | :interp | :elem | :helem | :index | :hindex | :ref | :anon_array | :anon_hash, *] then true
+      else false
+      end
     end
 
     STEP = 2147483648
 
     def self.step?(e)
-      e[0] == :num && e[1].is_a?(Integer) && e[1] < STEP && e[1] > -STEP
+      (e in [:num, Integer => v, _]) && v < STEP && v > -STEP
     end
 
     def self.int_expr?(e, ints)
-      return false unless e.is_a?(Array)
-      case e[0]
+      case e
       # A literal near the 64-bit edge could overflow Ruby's raw +, which
       # raises without bigint; leave those to Runtime.add.
-      when :num then e[1].is_a?(Integer) && e[1] < SAFE_INT && e[1] > -SAFE_INT
-      when :var then e[2] == :scalar && ints[e[1]] ? true : false
-      when :binop
-        return false unless int_expr?(e[2], ints) && int_expr?(e[3], ints)
+      in [:num, Integer => v, _] then v < SAFE_INT && v > -SAFE_INT
+      in [:var, name, :scalar, _] then ints[name] ? true : false
+      in [:binop, op, left, right, _]
+        return false unless int_expr?(left, ints) && int_expr?(right, ints)
         # Not every sum of integers: raw + raises once it outgrows 64 bits,
         # where Perl carries on in a UV or NV. A small literal step takes
         # 2**32 runs to get there; two variables can double every run.
-        case e[1]
+        case op
         when "%" then true
-        when "+", "-" then step?(e[2]) || step?(e[3])
+        when "+", "-" then step?(left) || step?(right)
         else false
         end
-      when :unop then (e[1] == "-" || e[1] == "++" || e[1] == "--") && int_expr?(e[2], ints)
-      when :postfix then int_expr?(e[2], ints)
-      when :arylen then true
-      when :assign then e[2][0] == :var && int_expr?(e[2], ints) && (e[1] == "=" ? int_expr?(e[3], ints) : true)
-      when :param then ints["param #{e[1]} #{e[2]}"] ? true : false
-      when :cond then int_expr?(e[2], ints) && int_expr?(e[3], ints)
-      when :call
-        if e[1] == "scalar"
-          a = e[2][0]
-          a && a[0] == :var && (a[2] == :array || a[2] == :hash)
-        elsif e[1] == "length"
-          !e[2].empty?
-        else
-          ints["ret #{e[1]}"] ? true : false
-        end
+      in [:unop, "-" | "++" | "--", operand, _] then int_expr?(operand, ints)
+      in [:postfix, _, target, _] then int_expr?(target, ints)
+      in [:arylen, *] then true
+      in [:assign, op, [:var, *] => target, value, _] then int_expr?(target, ints) && (op == "=" ? int_expr?(value, ints) : true)
+      # [:param, sub, k]: argument k of sub, made by record_assign (no line).
+      in [:param, sub, k] then ints["param #{sub} #{k}"] ? true : false
+      in [:cond, _, then_part, else_part, _] then int_expr?(then_part, ints) && int_expr?(else_part, ints)
+      in [:call, "scalar", args, _] then (args in [[:var, _, :array | :hash, _], *])
+      in [:call, "length", args, _] then !args.empty?
+      in [:call, name, _, _] then ints["ret #{name}"] ? true : false
       else false
       end
     end
@@ -116,9 +113,8 @@ module Ppism
     # would no longer be known.
     def find_subs(n)
       return unless n.is_a?(Array)
-      if n[0] == :sub && !n[1].include?("::")
-        @no_infer[n[1]] = true if @subs[n[1]]
-        stmts = n[2][1]
+      if (n in [:sub, name, [:block, stmts, _], _]) && !name.include?("::")
+        @no_infer[name] = true if @subs[name]
         params = []
         i = 0
         while i < stmts.size && (v = shift_param(stmts[i]))
@@ -130,30 +126,35 @@ module Ppism
           i = 1
         end
         params = [] if stmts[i..-1].any? { |st| uses_args?(st) }
-        @subs[n[1]] = { params: params, returns: sub_returns(stmts) }
+        @subs[name] = { params: params, returns: sub_returns(stmts) }
         return
       end
       n.each { |c| find_subs(c) }
     end
 
+    # my $x = shift;
     def shift_param(st)
-      return nil unless st[0] == :assign && st[1] == "=" && st[2][0] == :my && st[2][1].size == 1
-      v = st[2][1][0]
-      v[2] == :scalar && st[3][0] == :call && st[3][1] == "shift" && st[3][2].empty? ? v[1] : nil
+      # Only when the whole pattern matches: a failed match can leave name
+      # bound by the part that did.
+      return nil unless st in [:assign, "=", [:my, [[:var, name, :scalar, _]], _], [:call, "shift", [], _], _]
+      name
     end
 
+    # my ($x, $y) = @_;
     def list_params(st)
-      return nil unless st[0] == :assign && st[1] == "=" && st[2][0] == :mylist
-      return nil unless st[3][0] == :var && st[3][1] == "_args"
-      st[2][1].all? { |v| v[2] == :scalar } ? st[2][1].map { |v| v[1] } : nil
+      return nil unless st in [:assign, "=", [:mylist, vars, _], [:var, "_args", *], _]
+      vars.all? { |v| v in [:var, _, :scalar, _] } ? vars.map { |(_, name, _, _)| name } : nil
     end
 
     def uses_args?(n)
       return false unless n.is_a?(Array)
-      return false if n[0] == :sub || n[0] == :anon_sub
-      return true if n[1] == "_args"
-      return true if n[0] == :call && ["shift", "pop"].include?(n[1]) && n[2].empty?
-      n.any? { |c| uses_args?(c) }
+      case n
+      in [:sub | :anon_sub, *] then false
+      # Any node that names @_ itself: [:var, "_args", ...], [:elem, "_args", ...].
+      in [_, "_args", *] then true
+      in [:call, "shift" | "pop", [], _] then true
+      else n.any? { |c| uses_args?(c) }
+      end
     end
 
     # nil when some return is not a plain value (a bare return, or the last
@@ -163,7 +164,7 @@ module Ppism
       return nil unless collect_returns(stmts, values)
       last = stmts[-1]
       return nil if last.nil?
-      if last[0] != :return
+      unless last in [:return, *]
         return nil if Emitter::NOT_VALUES.include?(last[0])
         values << last
       end
@@ -172,10 +173,11 @@ module Ppism
 
     def collect_returns(n, values)
       return true unless n.is_a?(Array)
-      return true if n[0] == :sub || n[0] == :anon_sub
-      if n[0] == :return
-        return false if n[1].nil?
-        values << n[1]
+      case n
+      in [:sub | :anon_sub, *] then return true
+      in [:return, nil, _] then return false
+      in [:return, value, _] then values << value
+      else nil
       end
       n.all? { |c| collect_returns(c, values) }
     end
@@ -186,85 +188,80 @@ module Ppism
 
     def poison_target(t)
       return unless t.is_a?(Array)
-      t = t[2] if t[0] == :assign
-      if [:my, :our, :local, :state, :mylist].include?(t[0])
-        t[1].each { |v| poison_target(v) }
-      elsif t[0] == :var
-        @poisoned[t[1]] = true
+      if t in [:assign, _, target, _, _]
+        t = target
+      end
+      case t
+      in [:my | :our | :local | :state | :mylist, vars, _] then vars.each { |v| poison_target(v) }
+      in [:var, name, *] then @poisoned[name] = true
+      else nil
       end
     end
 
     def collect(n)
       return unless n.is_a?(Array)
-      case n[0]
-      when :sub
+      case n
+      in [:sub, name, *]
         saved = [@cur_sub, @cur_sub_name]
-        @cur_sub = @subs[n[1]]
-        @cur_sub_name = n[1]
+        @cur_sub = @subs[name]
+        @cur_sub_name = name
         n.each { |c| collect(c) }
         @cur_sub, @cur_sub_name = saved
         return
-      when :funcref then @no_infer[n[1]] = true
-      when :method then @no_infer[n[2]] = true
-      when :assign
+      in [:funcref, name, _] then @no_infer[name] = true
+      in [:method, _, name, _, _] then @no_infer[name] = true
+      in [:assign, *]
         record_assign(n)
         return
-      when :my, :mylist
-        n[1].each { |v| @poisoned[v[1]] = true if v[2] == :scalar } if n.size == 3 && !@in_assign
-      when :our, :state, :local
-        n[1].each { |v| poison_target(v) }
-      when :bind
-        poison_target(n[2])
-      when :ref
-        poison_target(n[1])
-      when :call
-        (@calls[n[1]] ||= []) << n[2] if @subs[n[1]]
-        if ["chomp", "chop", "open", "undef", "substr", "read"].include?(n[1]) && n[2][0]
-          poison_target(n[2][0])
-        end
-        n[2].each { |a| poison_target(a) } if @alias_call && @alias_call.call(n)
-      when :method
-        n[3].each { |a| poison_target(a) } if @alias_call && @alias_call.call(n)
-      when :foreach
-        var = n[1][0] == :my ? n[1][1][0] : n[1]
-        if n[1][0] == :mylist
-          n[1][1].each { |v| poison_target(v) }
-        else
-          list = n[2]
-          range = list[0] == :list && list[1].size == 1 && list[1][0][0] == :range ? list[1][0] : nil
-          if range
-            add(var[1], range[1])
-            add(var[1], range[2])
-          else
-            @poisoned[var[1]] = true
+      in [:my | :mylist, vars, _]
+        unless @in_assign
+          vars.each do |v|
+            next unless v in [:var, name, :scalar, _]
+            @poisoned[name] = true
           end
         end
-      when :try
-        poison_target(n[2])
+      in [:our | :state | :local, vars, _] then vars.each { |v| poison_target(v) }
+      in [:bind, _, target, _, _] then poison_target(target)
+      in [:ref, target, _] then poison_target(target)
+      in [:call, name, args, _]
+        (@calls[name] ||= []) << args if @subs[name]
+        if ["chomp", "chop", "open", "undef", "substr", "read"].include?(name) && args[0]
+          poison_target(args[0])
+        end
+        args.each { |a| poison_target(a) } if @alias_call && @alias_call.call(n)
+      in [:foreach, [:mylist, vars, _], *] then vars.each { |v| poison_target(v) }
+      in [:foreach, loop_var, list, _, _]
+        var = (loop_var in [:my, [only], _]) ? only : loop_var
+        var => [_, var_name, *]
+        if list in [:list, [[:range, from, to, _]], _]
+          add(var_name, from)
+          add(var_name, to)
+        else
+          @poisoned[var_name] = true
+        end
+      in [:try, _, var, *] then poison_target(var)
+      else nil
       end
       n.each { |c| collect(c) }
     end
 
     def record_assign(n)
-      op = n[1]
-      lhs = n[2]
-      rhs = n[3]
-      targets = [:my, :mylist, :list, :our, :local, :state].include?(lhs[0]) ? lhs[1] : [lhs]
-      single = lhs[0] != :mylist && lhs[0] != :list && targets.size == 1
+      n => [:assign, op, lhs, rhs, line]
+      targets = (lhs in [:my | :mylist | :list | :our | :local | :state, listed, _]) ? listed : [lhs]
+      single = !(lhs in [:mylist | :list, *]) && targets.size == 1
       params = @cur_sub ? @cur_sub[:params] : []
-      if lhs[0] == :mylist && rhs[0] == :var && rhs[1] == "_args" && !params.empty? &&
-         targets.map { |t| t[1] } == params
+      if (lhs in [:mylist, *]) && (rhs in [:var, "_args", *]) && !params.empty? &&
+         targets.map { |(_, name)| name } == params
         params.each_with_index { |v, k| add(v, [:param, @cur_sub_name, k]) }
         return
       end
-      if single && targets[0][0] == :var && targets[0][2] == :scalar && lhs[0] != :local && lhs[0] != :state
-        name = targets[0][1]
-        if op == "=" && rhs[0] == :call && rhs[1] == "shift" && rhs[2].empty? && params.include?(name)
+      if single && (targets[0] in [:var, name, :scalar, _]) && !(lhs in [:local | :state, *])
+        if op == "=" && (rhs in [:call, "shift", [], _]) && params.include?(name)
           add(name, [:param, @cur_sub_name, params.index(name)])
         elsif op == "="
           add(name, rhs)
         elsif ["+=", "-=", "*=", "%="].include?(op)
-          add(name, [:binop, op[0...-1], targets[0], rhs, n[4]])
+          add(name, [:binop, op[0...-1], targets[0], rhs, line])
         else
           @poisoned[name] = true
         end
@@ -273,7 +270,7 @@ module Ppism
       end
       @in_assign = true
       collect(rhs)
-      collect(lhs) unless lhs[0] == :my || lhs[0] == :mylist
+      collect(lhs) unless lhs in [:my | :mylist, *]
       @in_assign = false
     end
   end
