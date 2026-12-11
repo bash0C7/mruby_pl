@@ -37,7 +37,12 @@ module Ppism
             return list_call(node)
           end
           fail!("#{Type.show(t)} used as a list", node) unless Type.array?(t)
-          deref(expr(node))
+          e = expr(node)
+          # [split ...] / [keys ...] are built from a list: use the list.
+          if node.is_a?(Prism::CallNode) && %i[split chars keys values].include?(node.name) && e.code =~ /\A\[(.*)\]\z/m
+            return "(#{$1})"
+          end
+          deref(e)
         end
       end
 

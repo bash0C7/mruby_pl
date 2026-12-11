@@ -396,7 +396,8 @@ module Ppism
         case node.name
         when :size, :length, :count then Type::INT
         when :empty?, :include? then Type::BOOL
-        when :first, :last, :pop, :shift, :[], :min, :max, :sum, :reduce, :inject then elem
+        when :[] then Type.join(elem, Type::NIL)
+        when :first, :last, :pop, :shift, :min, :max, :sum, :reduce, :inject then elem
         when :push, :<<, :unshift
           widen(recv, Type.array(at.reduce(Type::NONE) { |a, b| Type.join(a, b) }))
           type(recv)
@@ -486,6 +487,9 @@ module Ppism
 
       # The result of an arithmetic operator; also used for x op= y.
       def binop_type(node, op, l, r)
+        # nil in an operand only means Ruby would raise there.
+        l = Type.without_nil(l) if Type.nullable?(l)
+        r = Type.without_nil(r) if Type.nullable?(r)
         return Type::NONE if l.empty? || r.empty?
         if Type.numeric?(l) && Type.numeric?(r)
           t = Type::NONE

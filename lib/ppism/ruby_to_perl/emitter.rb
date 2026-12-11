@@ -641,6 +641,14 @@ module Ppism
 
       # Ruby's truth: only nil and false are false.
       def cond(node)
+        # Only the truth of && / || matters here, so each side is a condition.
+        case node
+        when Prism::AndNode then return binary("&&", cond(node.left), cond(node.right), AND)
+        when Prism::OrNode then return binary("||", cond(node.left), cond(node.right), OR)
+        when Prism::ParenthesesNode
+          body = node.body
+          return cond(body.body[0]) if body.is_a?(Prism::StatementsNode) && body.body.size == 1
+        end
         t = type(node)
         return Exp.new("0", ATOM) if t == Type::NIL
         return expr(node) if t == Type::PL || (!t.empty? && t.all? { |a| a == :bool || a == :nil })
@@ -714,6 +722,7 @@ module Ppism
         l = expr(node.receiver)
         r = as[0] && expr(as[0])
         at = as[0] && type(as[0])
+        at = Type.without_nil(at) if at && Type.nullable?(at) && !%i[== !=].include?(node.name)
         if r && at && !Type.numeric?(at) && !%i[== !=].include?(name)
           fail!("#{Type.show(rt)} #{name} #{Type.show(at)}", node)
         end
@@ -793,7 +802,7 @@ module Ppism
         when :+ then binary(".", l, r, ADD)
         when :* then repeat(l, r)
         when :==, :!=, :<, :>, :<=, :>=, :<=>
-          at = type(as[0])
+          at = Type.without_nil(type(as[0]))
           fail!("comparing #{Type.show(rt)} with #{Type.show(at)}", node) unless Type.stringy?(at)
           binary(STR_REL_OPS[name], l, r, %i[== != <=>].include?(name) ? EQ : REL)
         when :<<
