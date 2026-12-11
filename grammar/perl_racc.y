@@ -1,6 +1,6 @@
 # Racc grammar for the Perl subset. It must give the trees DescentParser
 # gives (docs/parser-contract.md), so the shapes below follow
-# 20_descent_parser.rb rather than perly.y.
+# lib/ppism/descent_parser.rb rather than perly.y.
 #
 # Values: a terminal is [value, line]. An expression nonterminal is
 # [node, first_line], where first_line is the line of its first token.
@@ -14,7 +14,7 @@
 # (in the footer) makes the same decisions and hands the grammar distinct
 # terminals: WORD vs WORD_BARE, '{' vs HASH_LB vs HKEY_LB, and so on.
 #
-# Regenerate 31_racc_parser.rb with `picorake generate:racc`.
+# Regenerate lib/ppism/racc_parser.rb with `picorake generate:racc`.
 
 class Ppism::RaccParser < Ppism::RaccRuntime::Parser
   prechigh

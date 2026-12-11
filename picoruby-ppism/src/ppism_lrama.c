@@ -176,8 +176,8 @@ lrama_parse(mrb_state *mrb, mrb_value self)
 void
 mrb_picoruby_ppism_gem_init(mrb_state *mrb)
 {
-  /* The C part loads before mrblib, so Ppism may not exist yet; mrblib's
-   * `module Ppism` reopens this one. */
+  /* The C part loads before the Ruby part (lib/ppism), so Ppism may not
+   * exist yet; the Ruby part's `module Ppism` reopens this one. */
   struct RClass *ppism = mrb_define_module(mrb, "Ppism");
   struct RClass *cls = mrb_define_class_under(mrb, ppism, "LramaParser", mrb->object_class);
   mrb_define_method(mrb, cls, "initialize", lrama_initialize, MRB_ARGS_REQ(1));

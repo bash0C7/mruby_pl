@@ -23,7 +23,7 @@ path = ARGV[0] or abort "usage: ruby tools/r2p.rb [--check | --round-trip] FILE"
 src = File.read(path)
 
 if mode == :round_trip
-  Dir[File.expand_path("../picoruby-ppism/mrblib/*.rb", __dir__)].sort.each { |f| load f }
+  require_relative "../lib/ppism"
   ruby = Ppism.to_ruby(src)
   perl = Ppism::RubyToPerl.convert(ruby)
   puts "--- Ruby (ppism)", ruby, "--- Perl again", perl

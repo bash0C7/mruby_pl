@@ -16,12 +16,12 @@ Ppism::RaccParser.new(tokens).parse   # => 木（[:block, [stmt...], 1]）
 Ppism::LramaParser.new(tokens).parse  # 同上（C で定義）
 ```
 
-- クラスが定義されていれば、その方式は使える（`Ppism.available_parsers`）。`00_ppism.rb` を変更する必要はない。
+- クラスが定義されていれば、その方式は使える（`Ppism.available_parsers`）。`lib/ppism/base.rb` を変更する必要はない。
 - 構文エラーは `Ppism::ParseError.new(message, line)` を raise する。`Ppism.parse` がこれを捕まえて `ParseResult#errors` に入れる。
 
 ## 共有するもの（各方式で作り直さない）
 
-- **トークン列**: `Ppism::Lexer`（`10_lexer.rb`）。トークンは `[type, value, line]`。type は `:num :str :dstr :scalar :array :hash :arylen :qw :ident :op :eof`。`and or not x eq lt ...` のような単語の演算子は `:ident` で来る。
+- **トークン列**: `Ppism::Lexer`（`lib/ppism/lexer.rb`）。トークンは `[type, value, line]`。type は `:num :str :dstr :scalar :array :hash :arylen :qw :ident :op :eof`。`and or not x eq lt ...` のような単語の演算子は `:ident` で来る。
 - **文字列の展開**: `:dstr` トークンの値は、`Ppism::Interpolation.parse(raw, line)` に渡して木にする。
 - **`my` の2つの形**: 括弧つきの `my ($a, $b)` / `my ($x)` は `[:mylist, [vars], line]`、括弧なしの `my $x` は `[:my, [var], line]`。Perl ではリスト代入とスカラー代入で意味が違うため（`my ($x) = @_` は最初の要素、`my $x = @a` は要素数）。
 - **木の形**: `test/descent_expr_test.rb` と `test/descent_stmt_test.rb` が、木の形を実行できる仕様として示している。迷ったら `Ppism.parse(src).value`（`:descent`）の出力が正解。

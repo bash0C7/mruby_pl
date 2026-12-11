@@ -14,7 +14,7 @@
 # license or the 2-clause BSDL (see COPYING and BSDL in the racc gem).
 #
 # Changes from the original, so that it loads in PicoRuby:
-# - No `require`: mrblib files are concatenated into one irep.
+# - No `require`: picoruby-ppism compiles the files of lib/ppism into one irep.
 # - No cparse (C extension) and no JRuby branch: only the pure Ruby core.
 #   do_parse / yyparse call the Ruby core directly instead of being built
 #   with class_eval on a string, because PicoRuby has no string eval.
