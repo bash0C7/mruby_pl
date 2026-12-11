@@ -23,6 +23,26 @@ module Ppism
       types.infer
       Emitter.new(result.value, types, src).emit
     end
+
+    # The REPL front: the Perl first, then what the Ruby itself prints, so
+    # the output can run to the end with no marker after it. Problems are
+    # printed, not raised, because the caller is a UI that shows only output.
+    def self.demo(src)
+      begin
+        perl = convert(src)
+      rescue Unsupported => e
+        puts "not converted: #{e.message}"
+        return
+      end
+      puts "# Perl (ruby_to_perl)"
+      print perl
+      puts "# Output"
+      begin
+        Object.new.instance_eval { eval(src, binding) }
+      rescue => e
+        puts "#{e.class}: #{e.message}"
+      end
+    end
   end
 end
 

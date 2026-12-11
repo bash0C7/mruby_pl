@@ -4,6 +4,7 @@ Ruby → Perl の逆変換（`Ppism::RubyToPerl`）を PicoRuby で動かす mrb
 
 ```ruby
 Ppism::RubyToPerl.convert('puts "Hello" if 1 < 2')   # => Perl のソース
+Ppism::RubyToPerl.demo(src)   # "# Perl (ruby_to_perl)" と Perl、"# Output" と Ruby を実行した出力を表示する
 ```
 
 Ruby の本体は、リポジトリの [`lib/ppism/ruby_to_perl.rb`](../lib/ppism/ruby_to_perl.rb) と `lib/ppism/ruby_to_perl/`。

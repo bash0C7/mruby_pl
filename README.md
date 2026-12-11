@@ -78,6 +78,7 @@ picorake r2p:mruby_parity               # r2p のテストの Ruby を全部 mru
 
 ```ruby
 Ppism::RubyToPerl.convert(src)   # => Perl のソース（require "./lib/ppism/ruby_to_perl"）
+Ppism::RubyToPerl.demo(src)      # Perl を表示してから、元の Ruby を実行した出力を表示（iOS の REPL 用）
 ```
 
 - 型をプログラム全体で推論して、`+` と `.`、`==` と `eq` などを出し分ける。型が1つに決まらない式は、違う Perl を黙って出さずにエラーにする（行番号つき）。
