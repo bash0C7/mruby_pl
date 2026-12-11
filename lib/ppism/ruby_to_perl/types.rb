@@ -159,6 +159,20 @@ module Ppism
         when Prism::ArgumentsNode
           node.arguments.reduce(Type::NONE) { |_, a| type(a) }
         when Prism::SplatNode then type(node.expression)
+        when Prism::IndexOperatorWriteNode
+          rt = type(node.receiver)
+          arg_nodes(node).each { |a| type(a) }
+          v = type(node.value)
+          cur = Type.array?(rt) ? Type.elem(rt) : Type.hash_value(rt)
+          res = binop_type(node, node.binary_operator, Type.without_nil(cur), v)
+          widen_index(node.receiver, rt, res)
+          res
+        when Prism::IndexOrWriteNode
+          rt = type(node.receiver)
+          arg_nodes(node).each { |a| type(a) }
+          v = type(node.value)
+          widen_index(node.receiver, rt, v)
+          v
         else
           raise Unsupported.new("#{node.type.to_s.sub(/_node\z/, "")} is not supported", node)
         end
@@ -247,6 +261,7 @@ module Ppism
       def function_type(node, at)
         case node.name
         when :puts, :print then Type::NIL
+        when :p then at.size == 1 ? at[0] : Type::NIL
         else
           raise Unsupported.new("unknown method #{node.name}", node)
         end
@@ -278,11 +293,57 @@ module Ppism
           when :size, :length then return Type::INT
           end
         end
+        if Type.array?(rt)
+          t = array_type(node, rt, at)
+          return t if t
+        end
+        if rt == Type::RANGE
+          case name
+          when :to_a then return Type.array(Type::INT)
+          when :sum, :min, :max, :first, :last then return Type::INT
+          when :include?, :cover? then return Type::BOOL
+          when :size, :count then return Type::INT
+          end
+        end
         case name
         when :! then return Type::BOOL
         when :==, :!= then return Type::BOOL
+        when :inspect then return Type::STR
         end
         raise Unsupported.new("#{Type.show(rt)}##{name} is not supported", node)
+      end
+
+      # Mutating an array held in a variable widens that variable's type.
+      def widen(recv, t)
+        return unless recv.is_a?(Prism::LocalVariableReadNode)
+        join_var(scope_at(recv.depth), recv.name, t)
+      end
+
+      def widen_index(recv, rt, v)
+        if Type.array?(rt)
+          widen(recv, Type.array(v))
+        elsif Type.hash?(rt)
+          widen(recv, Type.hash(Type.hash_key(rt), v))
+        end
+      end
+
+      def array_type(node, rt, at)
+        elem = Type.elem(rt)
+        recv = node.receiver
+        case node.name
+        when :size, :length, :count then Type::INT
+        when :empty?, :include? then Type::BOOL
+        when :first, :last, :pop, :shift, :[], :min, :max, :sum then elem
+        when :push, :<<, :unshift
+          widen(recv, Type.array(at.reduce(Type::NONE) { |a, b| Type.join(a, b) }))
+          type(recv)
+        when :[]=
+          widen(recv, Type.array(at[1]))
+          at[1]
+        when :join, :inspect, :to_s then Type::STR
+        when :sort, :reverse, :dup, :uniq, :to_a then rt
+        when :+ then Type.join(rt, at[0])
+        end
       end
 
       def block_call(node, rt, at)
@@ -291,7 +352,42 @@ module Ppism
           visit_block(block, [])
           return Type::NIL
         end
-        raise Unsupported.new("a block on #{node.name}", node)
+        name = node.name
+        if rt && (Type.array?(rt) || rt == Type::RANGE)
+          elem = rt == Type::RANGE ? Type::INT : Type.elem(rt)
+          case name
+          when :each
+            visit_block(block, [elem])
+            return rt
+          when :each_with_index
+            visit_block(block, [elem, Type::INT])
+            return rt
+          when :map, :collect then return Type.array(visit_block(block, [elem]))
+          when :select, :filter, :reject
+            visit_block(block, [elem])
+            return Type.array(elem)
+          when :count
+            visit_block(block, [elem])
+            return Type::INT
+          when :any?, :all?, :none?
+            visit_block(block, [elem])
+            return Type::BOOL
+          when :sum then return visit_block(block, [elem])
+          when :sort_by, :max_by, :min_by
+            visit_block(block, [elem])
+            return name == :sort_by ? Type.array(elem) : elem
+          when :inject, :reduce
+            acc = at[0] || elem
+            acc = Type.join(acc, visit_block(block, [acc, elem]))
+            visit_block(block, [acc, elem])
+            return acc
+          end
+        end
+        if rt == Type::INT && %i[times upto downto step].include?(name)
+          visit_block(block, [Type::INT])
+          return Type::INT
+        end
+        raise Unsupported.new("a block on #{name}", node)
       end
 
       # Types the block's body with its parameters bound to param_types;

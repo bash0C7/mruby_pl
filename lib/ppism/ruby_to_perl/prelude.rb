@@ -44,6 +44,19 @@ module Ppism
               return $q;
           }
         PERL
+        # String#inspect: double quotes, backslash escapes, \#{ kept literal.
+        rb_qstr: <<~'PERL',
+          sub rb_qstr {
+              my ($s) = @_;
+              my %esc = ("\n" => '\n', "\t" => '\t', "\r" => '\r', "\e" => '\e', "\f" => '\f',
+                         "\x0b" => '\v', "\a" => '\a', "\b" => '\b', '"' => '\"', "\\" => '\\');
+              $s =~ s/(["\\\n\t\r\e\f\x0b\a\b])/$esc{$1}/g;
+              $s =~ s/#(?=[{\$\@])/\\#/g;
+              $s =~ s/([\x00-\x1f])/sprintf("\\u%04X", ord($1))/ge;
+              $s =~ s/\x7f/\\x7F/g;
+              return "\"$s\"";
+          }
+        PERL
         # puts adds a newline only when the string does not end with one.
         rb_line: <<~'PERL',
           sub rb_line {

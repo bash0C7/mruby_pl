@@ -43,6 +43,7 @@ module Ppism
         lines = scope_body(@program.statements, @program, [], 0)
         out = +"use strict;\nuse warnings;\n"
         out << "use utf8;\nbinmode(STDOUT, \":encoding(UTF-8)\");\n" unless @src.ascii_only?
+        out << "use List::Util ();\n" if @list_util
         out << "\n" << lines.join("\n") << "\n"
         out << "\n" << Prelude.render(@helpers) unless @helpers.empty?
         out
@@ -62,6 +63,7 @@ module Ppism
       # ---- names
 
       def pvar(name)
+        return @alias[name] if @alias && @alias.key?(name)
         n = name.to_s
         n = "_unused" if n == "_"
         "$#{n}"
@@ -158,12 +160,19 @@ module Ppism
         when Prism::LocalVariableOrWriteNode then [pad + or_assign(node).code + ";"]
         when Prism::CaseNode then case_stmt(node, depth)
         when Prism::CallNode
-          call_stmt(node, depth) || [pad + expr(node).code + ";"]
+          call_stmt(node, depth) || block_stmt(node, depth) || [pad + bare_call(expr(node).code) + ";"]
+        when Prism::IndexOperatorWriteNode, Prism::IndexOrWriteNode
+          [pad + expr(node).code + ";"]
         when Prism::StatementsNode
           node.body.flat_map { |s| stmt(s, depth) }
         else
           [pad + expr(node).code + ";"]
         end
+      end
+
+      # push(@$a, 1) reads better as a statement without the parentheses.
+      def bare_call(code)
+        code.sub(/\A(push|unshift)\((.*)\)\z/m, '\1 \2')
       end
 
       def body_lines(stmts_node, depth, ret: false)
@@ -227,6 +236,7 @@ module Ppism
         case node.name
         when :puts then [ind(depth) + puts_stmt(node)]
         when :print then [ind(depth) + print_stmt(node)]
+        when :p then args(node).empty? ? [] : [ind(depth) + p_stmt(node)]
         when :loop
           fail!("loop without a block", node) unless node.block.is_a?(Prism::BlockNode)
           [ind(depth) + "while (1) {", *scope_body(node.block.body, node.block, [], depth + 1), ind(depth) + "}"]
@@ -349,17 +359,27 @@ module Ppism
           end
           return [[:exp, Exp.new(helper(:rb_line) + "(" + expr(a).code + ")", ATOM)]]
         end
-        if t == Type::STR || t == Type::PL
+        if (t == Type::STR || t == Type::PL) && !joined_numbers?(a)
           return [[:exp, Exp.new(helper(:rb_line) + "(" + expr(a).code + ")", ATOM)]]
         end
+        return [[:exp, puts_array(a)]] if Type.array?(t)
         [[:exp, to_s(a)], [:text, "\n"]]
+      end
+
+      # numbers.join(sep) cannot end with a newline unless sep does.
+      def joined_numbers?(a)
+        return false unless a.is_a?(Prism::CallNode) && a.name == :join && a.receiver
+        rt = type(a.receiver)
+        elem = rt == Type::RANGE ? Type::INT : Type.elem(rt)
+        sep = args(a)[0]
+        Type.numeric?(elem) && (sep.nil? || (sep.is_a?(Prism::StringNode) && !sep.unescaped.end_with?("\n")))
       end
 
       # Whether an embedded #{} could end the string with a newline.
       def line_ending_possible?(part)
         return true unless part.is_a?(Prism::EmbeddedStatementsNode)
         t = type(part.statements)
-        !(Type.numeric?(t) || t == Type::BOOL || t == Type::SYM || t == Type::NIL)
+        !(Type.numeric?(t) || t == Type::BOOL || t == Type::SYM || t == Type::NIL || Type.array?(t) || Type.hash?(t))
       end
 
       def print_stmt(node)
@@ -385,7 +405,11 @@ module Ppism
             merged << [kind, kind == :text ? v.dup : v]
           end
         end
-        out = merged.map { |kind, v| kind == :text ? perl_str(v) : v.code }.join(", ")
+        out = merged.each_with_index.map do |(kind, v), i|
+          next perl_str(v) if kind == :text
+          # map / grep would take the rest of the list as their input.
+          v.prec < ASSIGN && i < merged.size - 1 ? "(#{v.code})" : v.code
+        end.join(", ")
         # `print (1 + 2) * 3` would print 3 and multiply the result.
         out.start_with?("(") ? "(#{out})" : out
       end
@@ -480,6 +504,7 @@ module Ppism
         when Type::BOOL then Exp.new("#{paren(e, COND + 1)} ? \"true\" : \"false\"", COND)
         when Type::NIL then Exp.new('""', ATOM)
         else
+          return inspect_of(t, e, node) if Type.array?(t) || Type.hash?(t)
           fail!("#{Type.show(t)} shown as text", node)
         end
       end
@@ -509,6 +534,9 @@ module Ppism
         when Prism::StringNode then Exp.new(perl_str(node.unescaped), ATOM)
         when Prism::SymbolNode then Exp.new(perl_str(node.unescaped), ATOM)
         when Prism::InterpolatedStringNode then interp_string(node)
+        when Prism::ArrayNode
+          fail!("a splat in an array literal", node) if node.elements.any? { |e| e.is_a?(Prism::SplatNode) }
+          Exp.new("[" + node.elements.map { |e| paren(expr(e), ASSIGN) }.join(", ") + "]", ATOM)
         when Prism::TrueNode then Exp.new("1", ATOM)
         when Prism::FalseNode then Exp.new("0", ATOM)
         when Prism::NilNode then Exp.new("undef", ATOM)
@@ -525,6 +553,8 @@ module Ppism
         when Prism::IfNode, Prism::UnlessNode then if_value(node)
         when Prism::CaseNode then case_value(node)
         when Prism::LocalVariableOrWriteNode then or_assign(node)
+        when Prism::IndexOperatorWriteNode then index_op_assign(node)
+        when Prism::IndexOrWriteNode then index_or_assign(node)
         else
           fail!("#{node.type.to_s.sub(/_node\z/, "")} as a value is not supported", node)
         end
@@ -559,6 +589,34 @@ module Ppism
           return "#{var} #{op}= #{paren(rhs, ASSIGN)}"
         end
         fail!("#{op}= on #{Type.show(lt)}", node)
+      end
+
+      def index_target(node)
+        rt = type(node.receiver)
+        key = expr(args(node)[0]).code
+        if Type.array?(rt)
+          [subscript(expr(node.receiver), "[", key, "]"), Type.elem(rt)]
+        elsif Type.hash?(rt)
+          [subscript(expr(node.receiver), "{", key, "}"), Type.hash_value(rt)]
+        else
+          fail!("[] on #{Type.show(rt)}", node)
+        end
+      end
+
+      def index_op_assign(node)
+        target, t = index_target(node)
+        op = node.binary_operator
+        rhs = paren(expr(node.value), ASSIGN)
+        t = Type.without_nil(t)
+        return Exp.new("#{target.code} .= #{rhs}", ASSIGN) if Type.stringy?(t) && op == :+
+        fail!("#{op}= on #{Type.show(t)}", node) unless Type.numeric?(t) && %i[+ - *].include?(op)
+        Exp.new("#{target.code} #{op}= #{rhs}", ASSIGN)
+      end
+
+      def index_or_assign(node)
+        target, t = index_target(node)
+        op = t.include?(:bool) ? "||=" : "//="
+        Exp.new("#{target.code} #{op} #{paren(expr(node.value), ASSIGN)}", ASSIGN)
       end
 
       def logic(node)
@@ -613,6 +671,10 @@ module Ppism
         if name == :!
           return Exp.new("!#{paren(cond(recv), UNARY)}", UNARY)
         end
+        return block_value_call(node, rt) if node.block.is_a?(Prism::BlockNode)
+        return inspect_of(rt, expr(recv), node) if name == :inspect
+        return array_call(node, rt, as) if Type.array?(rt)
+        return range_call(node, as) if rt == Type::RANGE
         if Type.numeric?(rt)
           return numeric_call(node, rt, as)
         end
