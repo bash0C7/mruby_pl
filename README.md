@@ -20,12 +20,12 @@ Ruby のソースを中間言語にしているので、バイトコードの生
 |---|---|---|
 | Perl → Ruby | Perl を Ruby にして PicoRuby の VM で動かす（パーサは3方式） | ホストの mruby、iPhone・iPad・Mac の REPL |
 | Perl AOT | 変換後の Ruby を spinel でネイティブにする | ホストの実行ファイル、REPL の Perl AOT（fib(32) が7倍速） |
-| Ruby → Perl | Ruby を Perl のソースにする（逆向き。往復もできる） | ホストの CRuby |
+| Ruby → Perl | Ruby を Perl のソースにする（逆向き。往復もできる） | ホストの CRuby、ホストの mruby、iPhone・iPad・Mac の REPL |
 
 - Perl の対応範囲: perldoc（5.42）の分野ごとの probe で 302/302（3方式とも）。[docs/perl-coverage.md](docs/perl-coverage.md)
-- テスト: `picorake test` で 338 runs（2026-12-11）。正解は `/usr/bin/perl` と `ruby` の出力。
+- テスト: `picorake test` で 359 runs（2026-12-11）。正解は `/usr/bin/perl` と `ruby` の出力。
 
-<img src="docs/images/ios-repl-perl-modern.png" alt="iPhone の REPL で Perl 5.40 の class を動かしたところ" width="200"> <img src="docs/images/ios-repl-perl-aot.png" alt="Perl AOT: fib(32) をインタプリタとネイティブで走らせ、出力が一致して7.2倍" width="200"> <img src="docs/images/ios-repl-rake.png" alt="Rake: アプリ内の Rakefile を picorake が走らせる" width="200">
+<img src="docs/images/ios-repl-perl-modern.png" alt="iPhone の REPL で Perl 5.40 の class を動かしたところ" width="200"> <img src="docs/images/ios-repl-perl-aot.png" alt="Perl AOT: fib(32) をインタプリタとネイティブで走らせ、出力が一致して7.2倍" width="200"> <img src="docs/images/ios-repl-rake.png" alt="Rake: アプリ内の Rakefile を picorake が走らせる" width="200"> <img src="docs/images/ios-repl-r2p.png" alt="Ruby→Perl: iPhone の上で Ruby を Perl に変換し、Ruby を実行した出力を出す" width="200">
 
 ## 使い方
 
@@ -44,8 +44,10 @@ Ppism.demo(src, :descent)          # 実行結果と変換後の Ruby を表示�
 | `lib/ppism.rb` | 入口。`Ppism.run` などの API と、部品の `require_relative` の並び（PicoRuby 向けの mrbgem もこの並びで組み込む） |
 | `lib/ppism/` | 部品。1ファイルに1つの定数で、名前は定数に合わせる（`lexer.rb` が `Lexer`、`int_inference.rb` が `IntInference`）。CRuby と PicoRuby で同じファイルを使う |
 | `ppism.gemspec` | rubygem。`gem "ppism", path: "/path/to/mruby_pl"` で使える。Lrama のパーサは無い |
-| `lib/ppism/ruby_to_perl*` | Ruby → Perl（CRuby だけ。`require "ppism/ruby_to_perl"`） |
+| `lib/ppism/ruby_to_perl*` | Ruby → Perl（`require "ppism/ruby_to_perl"`。PicoRuby では picoruby-ppism-r2p） |
 | [`picoruby-ppism/`](picoruby-ppism/README.md) | PicoRuby に組み込む mrbgem。Lrama のパーサ（C）と、`lib/ppism` を irep にまとめる設定 |
+| [`picoruby-prism-ast/`](picoruby-prism-ast/README.md) | PicoRuby で `Prism.parse` を使う mrbgem。mruby-compiler の prism の木を Ruby のオブジェクトにする |
+| [`picoruby-ppism-r2p/`](picoruby-ppism-r2p/README.md) | PicoRuby で Ruby → Perl を動かす mrbgem（`lib/ppism/ruby_to_perl*` を irep にまとめる） |
 | `grammar/perl_racc.y` | Racc の文法（`lib/ppism/racc_parser.rb` を生成する） |
 
 ## 開発
@@ -64,16 +66,19 @@ picorake generate:racc / generate:lrama   # 文法を変えたときに生成し
 ## Ruby → Perl（逆向き）
 
 Ruby を Perl のソースにする。ホストの CRuby で動く（Ruby の構文解析は prism gem）。
+PicoRuby でも、同じコードが [picoruby-prism-ast](picoruby-prism-ast/README.md) の木で動く（[picoruby-ppism-r2p](picoruby-ppism-r2p/README.md)）。
 正解は「変換した Perl を `/usr/bin/perl` で動かした出力 == 元の Ruby の出力」。
 
 ```sh
 picorake r2p RB=prog.rb                 # Perl を出す（ruby tools/r2p.rb prog.rb と同じ）
 picorake r2p:check RB=prog.rb           # ruby と perl で動かして出力を並べる
 picorake r2p:round_trip PL=prog.pl      # Perl → Ruby（ppism）→ Perl。元の Perl と出力を比べる
+picorake r2p:mruby_parity               # r2p のテストの Ruby を全部 mruby でも変換し、CRuby と同じ Perl になるか比べる
 ```
 
 ```ruby
 Ppism::RubyToPerl.convert(src)   # => Perl のソース（require "./lib/ppism/ruby_to_perl"）
+Ppism::RubyToPerl.demo(src)      # Perl を表示してから、元の Ruby を実行した出力を表示（iOS の REPL 用）
 ```
 
 - 型をプログラム全体で推論して、`+` と `.`、`==` と `eq` などを出し分ける。型が1つに決まらない式は、違う Perl を黙って出さずにエラーにする（行番号つき）。
@@ -90,13 +95,14 @@ Ppism::RubyToPerl.convert(src)   # => Perl のソース（require "./lib/ppism/r
 ## iPhone・iPad・Mac で動かす
 
 [R2P2-darwin](https://github.com/bash0C7/R2P2-darwin) の REPL アプリ（examples/ios/repl）に組み込んでいる。
-画面の上で4つを切り替える。
+画面の上で5つを切り替える。
 
 | 言語 | 何を見せるか |
 |---|---|
 | Ruby | PicoRuby そのもの（インタプリタ・AOT・GPU のベンチ） |
 | Perl | Perl を書いて Run。Output（プログラムが出したもの）と Ruby（Perl がなった Ruby）を分けて出す。パーサは descent / racc / lrama から選ぶ |
 | Perl AOT | アプリに焼き込んだ Perl（fib(32)）を、インタプリタとネイティブの両方で走らせ、出力の一致と速さを比べる |
+| Ruby→Perl | Ruby を書いて Run。端末の上で Perl に変換し、Output（Ruby を実行して出たもの）と Perl（Ruby がなった Perl）を分けて出す |
 | Rake | アプリ内の Rakefile を [picorake](https://github.com/bash0C7/picorake) で走らせる（タスクの一覧、実行順、実行） |
 
 Output には成否と実行時間を添える。iPad と Mac では左に編集、右に Output と Ruby が並ぶ。

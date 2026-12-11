@@ -13,4 +13,6 @@ MRuby::Build.new do |conf|
   conf.gem core: 'mruby-bin-mruby'
   conf.gem core: 'mruby-bin-mrbc'
   conf.gem File.expand_path('../picoruby-ppism', __dir__)
+  conf.gem File.expand_path('../picoruby-prism-ast', __dir__)
+  conf.gem File.expand_path('../picoruby-ppism-r2p', __dir__)
 end

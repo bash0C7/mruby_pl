@@ -152,3 +152,9 @@ Ruby の意味の規則で出せば Perl でも同じになる。
 11. 条件の中の `&&` / `||` は両辺を条件として出す。値として使う `&&` は、左が真偽値のときだけ受け付ける。
 12. 往復の Ruby の `def f(*_args)` は、Perl の sub の呼び出し規約のまま戻す（`_args` → `@_`、配列は `return @$x` でリストのまま返す）。
     `Runtime.scalar_of(f())` は `scalar(f())` にする。Perl が文脈で決める値（リストの最後か個数か）を、Perl 自身に決めさせるため。
+
+## 追記: PicoRuby でも動くようにした（#3）
+
+上の「どこで動かすか」では、ホストの CRuby だけで動かすと決めた。その後 #3 で、mruby-compiler の prism の木を
+Ruby に渡す gem（picoruby-prism-ast）を足したので、同じ Ruby のコードが PicoRuby でも動く（picoruby-ppism-r2p）。
+計画と確かめ方は [2026-12-11-prism-ast-on-mruby.md](2026-12-11-prism-ast-on-mruby.md)。

@@ -240,11 +240,17 @@ module Ppism
           !(node.is_a?(Prism::IfNode) && node.if_keyword_loc.nil?)
       end
 
+      # Not one name: prism 1.x (CRuby's gem) calls the `end` of a while /
+      # until closing_loc, prism 2.x (mruby-compiler's) end_keyword_loc.
+      def loop_end_loc(node)
+        node.respond_to?(:end_keyword_loc) ? node.end_keyword_loc : node.closing_loc
+      end
+
       def while_stmt(node, depth)
         pad = ind(depth)
         keyword = node.is_a?(Prism::WhileNode) ? "while" : "until"
         fail!("begin ... end #{keyword}", node) if node.begin_modifier?
-        if node.closing_loc.nil? && node.statements&.body&.size == 1
+        if loop_end_loc(node).nil? && node.statements&.body&.size == 1
           inner = stmt(node.statements.body[0], 0)
           return [pad + inner[0].chomp(";") + " #{keyword} #{cond(node.predicate).code};"] if inner.size == 1
         end
