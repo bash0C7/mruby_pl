@@ -16,13 +16,18 @@
 # Changes from the original, so that it loads in PicoRuby:
 # - No `require`: picoruby-ppism compiles the files of lib/ppism into one irep.
 # - No cparse (C extension) and no JRuby branch: only the pure Ruby core.
-#   do_parse / yyparse call the Ruby core directly instead of being built
+#   do_parse calls the Ruby core directly instead of it being built
 #   with class_eval on a string, because PicoRuby has no string eval.
 # - Lives in Ppism::RaccRuntime, not Racc, so that under CRuby the tests load
 #   this very file and do not pick up the racc gem's Racc::Parser.
 # - `defined?(@ivar)` and `sprintf` are replaced by nil checks and string
 #   interpolation, so neither `defined?` support nor mruby-sprintf is needed.
 # - The toplevel ::ParseError alias is not made: it would leak into Object.
+# - Only what RaccParser reaches is kept. Gone: the yyparse entry point, the
+#   debug output (the parser is generated with Racc_debug_parser = false, so
+#   @yydebug is never set), yyerror / yyaccept / yyerrok (no grammar action
+#   calls them) and the runtime version and type constants. The parsing core
+#   is left as it is, so a newer racc's can be compared line by line.
 # Uses catch/throw, which comes from mruby-catch (see mrbgem.rake).
 
 module Ppism
@@ -33,23 +38,7 @@ module Ppism
 
     class Parser
 
-      Racc_Runtime_Version = VERSION
-      Racc_Runtime_Core_Version_R = VERSION
-      Racc_Main_Parsing_Routine    = :_racc_do_parse_rb
-      Racc_YY_Parse_Method         = :_racc_yyparse_rb
-      Racc_Runtime_Core_Version    = Racc_Runtime_Core_Version_R
-      Racc_Runtime_Type            = 'ruby'
-
-      def Parser.racc_runtime_type # :nodoc:
-        Racc_Runtime_Type
-      end
-
       def _racc_setup
-        @yydebug = false unless self.class::Racc_debug_parser
-        @yydebug = false if @yydebug.nil?
-        if @yydebug
-          @racc_debug_out ||= $stderr
-        end
         arg = self.class::Racc_arg
         arg[13] = true if arg.size < 14
         arg
@@ -98,7 +87,6 @@ module Ppism
                   else
                     @racc_t = (token_table[tok] or 1)   # error token
                   end
-                  racc_read_token(@racc_t, tok, @racc_val) if @yydebug
                   @racc_read_next = false
                 end
               end
@@ -113,64 +101,6 @@ module Ppism
             end
             while act = _racc_evalact(act, arg)
               ;
-            end
-          end
-        }
-      end
-
-      # Another entry point for the parser.
-      # If you use this method, you must implement RECEIVER#METHOD_ID method.
-      #
-      # RECEIVER#METHOD_ID is a method to get next token.
-      # It must 'yield' the token, which format is [TOKEN-SYMBOL, VALUE].
-      def yyparse(recv, mid)
-        _racc_yyparse_rb(recv, mid, _racc_setup(), false)
-      end
-
-      def _racc_yyparse_rb(recv, mid, arg, c_debug)
-        action_table, action_check, action_default, action_pointer,
-        _,            _,            _,              _,
-        _,            _,            token_table,    * = arg
-
-        _racc_init_sysvars
-
-        catch(:racc_end_parse) {
-          until i = action_pointer[@racc_state[-1]]
-            while act = _racc_evalact(action_default[@racc_state[-1]], arg)
-              ;
-            end
-          end
-          recv.__send__(mid) do |tok, val|
-            unless tok
-              @racc_t = 0
-            else
-              @racc_t = (token_table[tok] or 1)   # error token
-            end
-            @racc_val = val
-            @racc_read_next = false
-
-            i += @racc_t
-            unless i >= 0 and
-                   act = action_table[i] and
-                   action_check[i] == @racc_state[-1]
-              act = action_default[@racc_state[-1]]
-            end
-            while act = _racc_evalact(act, arg)
-              ;
-            end
-
-            while !(i = action_pointer[@racc_state[-1]]) ||
-                  ! @racc_read_next ||
-                  @racc_t == 0  # $
-              unless i and i += @racc_t and
-                     i >= 0 and
-                     act = action_table[i] and
-                     action_check[i] == @racc_state[-1]
-                act = action_default[@racc_state[-1]]
-              end
-              while act = _racc_evalact(act, arg)
-                ;
-              end
             end
           end
         }
@@ -197,10 +127,6 @@ module Ppism
           @racc_vstack.push @racc_val
           @racc_state.push act
           @racc_read_next = true
-          if @yydebug
-            @racc_tstack.push @racc_t
-            racc_shift @racc_t, @racc_tstack, @racc_vstack
-          end
 
         elsif act < 0 and act > -reduce_n
           #
@@ -226,7 +152,6 @@ module Ppism
           #
           # accept
           #
-          racc_accept if @yydebug
           throw :racc_end_parse, @racc_vstack[0]
 
         elsif act == -reduce_n
@@ -261,18 +186,12 @@ module Ppism
             throw :racc_end_parse, nil if @racc_state.size <= 1
             @racc_state.pop
             @racc_vstack.pop
-            if @yydebug
-              @racc_tstack.pop
-              racc_e_pop @racc_state, @racc_tstack, @racc_vstack
-            end
           end
           return act
 
         else
           raise "[Racc Bug] unknown action #{act.inspect}"
         end
-
-        racc_next_state(@racc_state[-1], @racc_state) if @yydebug
 
         nil
       end
@@ -293,9 +212,7 @@ module Ppism
         method_id = reduce_table[i+2]
         void_array = []
 
-        tmp_t = tstack[-len, len] if @yydebug
         tmp_v = vstack[-len, len]
-        tstack[-len, len] = void_array if @yydebug
         vstack[-len, len] = void_array
         state[-len, len]  = void_array
 
@@ -306,8 +223,6 @@ module Ppism
           vstack.push __send__(method_id, tmp_v, vstack)
         end
         tstack.push reduce_to
-
-        racc_reduce(tmp_t, reduce_to, tstack, vstack) if @yydebug
 
         k1 = reduce_to - nt_base
         if i = goto_pointer[k1]
@@ -335,89 +250,6 @@ module Ppism
       # If this method returns, parsers enter "error recovering mode".
       def on_error(t, val, vstack)
         raise ParseError, "parse error on value #{val.inspect} (#{token_to_str(t) || '?'})"
-      end
-
-      # Enter error recovering mode.
-      # This method does not call #on_error.
-      def yyerror
-        throw :racc_jump, 1
-      end
-
-      # Exit parser.
-      # Return value is +Symbol_Value_Stack[0]+.
-      def yyaccept
-        throw :racc_jump, 2
-      end
-
-      # Leave error recovering mode.
-      def yyerrok
-        @racc_error_status = 0
-      end
-
-      # For debugging output
-      def racc_read_token(t, tok, val)
-        @racc_debug_out.print 'read    '
-        @racc_debug_out.print tok.inspect, '(', racc_token2str(t), ') '
-        @racc_debug_out.puts val.inspect
-        @racc_debug_out.puts
-      end
-
-      def racc_shift(tok, tstack, vstack)
-        @racc_debug_out.puts "shift   #{racc_token2str tok}"
-        racc_print_stacks tstack, vstack
-        @racc_debug_out.puts
-      end
-
-      def racc_reduce(toks, sim, tstack, vstack)
-        out = @racc_debug_out
-        out.print 'reduce '
-        if toks.empty?
-          out.print ' <none>'
-        else
-          toks.each {|t| out.print ' ', racc_token2str(t) }
-        end
-        out.puts " --> #{racc_token2str(sim)}"
-        racc_print_stacks tstack, vstack
-        @racc_debug_out.puts
-      end
-
-      def racc_accept
-        @racc_debug_out.puts 'accept'
-        @racc_debug_out.puts
-      end
-
-      def racc_e_pop(state, tstack, vstack)
-        @racc_debug_out.puts 'error recovering mode: pop token'
-        racc_print_states state
-        racc_print_stacks tstack, vstack
-        @racc_debug_out.puts
-      end
-
-      def racc_next_state(curstate, state)
-        @racc_debug_out.puts  "goto    #{curstate}"
-        racc_print_states state
-        @racc_debug_out.puts
-      end
-
-      def racc_print_stacks(t, v)
-        out = @racc_debug_out
-        out.print '        ['
-        t.each_index do |i|
-          out.print ' (', racc_token2str(t[i]), ' ', v[i].inspect, ')'
-        end
-        out.puts ' ]'
-      end
-
-      def racc_print_states(s)
-        out = @racc_debug_out
-        out.print '        ['
-        s.each {|st| out.print ' ', st }
-        out.puts ' ]'
-      end
-
-      def racc_token2str(tok)
-        self.class::Racc_token_to_s_table[tok] or
-            raise "[Racc Bug] can't convert token #{tok} to string"
       end
 
       # Convert internal ID of token symbol to the string.
