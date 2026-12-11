@@ -1,4 +1,5 @@
 require_relative "test_helper"
+require "tmpdir"
 require_relative "../tools/aot"
 
 # tools/aot.rb turns a Perl program into one Ruby file that needs nothing
@@ -59,5 +60,85 @@ class CaptureTest < Minitest::Test
     RUBY
     assert status.success?, out
     assert_equal "2", out
+  end
+end
+
+# Aot.kernel makes the input of suppify, which exports public top-level
+# methods to a picoruby mrbgem and runs the file's top-level statements once
+# when the VM opens. So the Perl program must run only when called, and only
+# the two entry points may be public.
+class AotKernelTest < Minitest::Test
+  FIXTURES = %w[fib.pl fizzbuzz.pl strings.pl]
+
+  def fixture(name) = File.expand_path("fixtures/#{name}", __dir__)
+
+  def perl_out(path)
+    out, status = Open3.capture2("/usr/bin/perl", path)
+    raise "perl failed" unless status.success?
+    out
+  end
+
+  def run_kernel(pl, call)
+    rb, = Aot.kernel(File.read(pl), "prog_pl")
+    run_mruby_code(rb + "\n" + call)
+  end
+
+  def test_loading_the_kernel_runs_nothing
+    out, status = run_kernel(fixture("fib.pl"), "")
+    assert status.success?, out
+    assert_equal "", out
+  end
+
+  def test_calling_it_returns_what_perl_prints_each_time
+    FIXTURES.each do |name|
+      out, status = run_kernel(fixture(name), "print prog_pl\nprint prog_pl\n")
+      assert status.success?, out
+      assert_equal perl_out(fixture(name)) * 2, out, name
+    end
+  end
+
+  def test_source_entry_returns_the_perl_text
+    pl = fixture("strings.pl")
+    out, status = run_kernel(pl, "print prog_pl_source\n")
+    assert status.success?, out
+    assert_equal File.read(pl), out
+  end
+
+  # Counted the way suppify counts: bare private/public flip the default.
+  def test_only_the_two_entry_points_are_public
+    require "prism"
+    rb, = Aot.kernel(File.read(fixture("fib.pl")), "prog_pl")
+    public_defs = []
+    visibility = :public
+    Prism.parse(rb).value.statements.body.each do |node|
+      case node
+      when Prism::CallNode
+        visibility = node.name if %i[private public].include?(node.name) && node.arguments.nil?
+      when Prism::DefNode
+        public_defs << node.name.to_s if visibility == :public
+      end
+    end
+    assert_equal %w[prog_pl prog_pl_source], public_defs
+  end
+
+  def test_rbs_types_both_entry_points_as_returning_a_string
+    _, rbs = Aot.kernel("print 1;", "prog_pl")
+    assert_equal "class Object\n  def prog_pl: () -> String\n  def prog_pl_source: () -> String\nend\n", rbs
+  end
+end
+
+# R2P2-darwin's build calls the CLI with a Perl file and a directory; the
+# name it exports is the file's basename with _pl, so `sub fib` in fib.pl
+# does not collide with the exported fib_pl.
+class AotKernelCliTest < Minitest::Test
+  def test_writes_the_kernel_and_its_rbs_named_after_the_perl_file
+    pl = File.expand_path("fixtures/fib.pl", __dir__)
+    Dir.mktmpdir do |dir|
+      _, status = Open3.capture2e("ruby", File.expand_path("../tools/aot.rb", __dir__), "kernel", pl, dir)
+      assert status.success?
+      rb, rbs = Aot.kernel(File.read(pl), "fib_pl")
+      assert_equal rb, File.read(File.join(dir, "fib_pl.rb"))
+      assert_equal rbs, File.read(File.join(dir, "fib_pl.rbs"))
+    end
   end
 end
