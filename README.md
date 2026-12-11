@@ -22,7 +22,7 @@ Ruby のソースを中間言語にしているので、バイトコードの生
 Ppism.parse(src, parser: :lrama)   # => Ppism::ParseResult（#value が木、#errors）
 Ppism.to_ruby(src)                 # => Ruby のソース
 Ppism.run(src, parser: :racc)      # 実行する
-Ppism.demo(src, :descent)          # 変換後の Ruby と実行結果を表示（iOS の REPL 用）
+Ppism.demo(src, :descent)          # 実行結果と変換後の Ruby を表示（iOS の REPL 用）
 ```
 
 ## 開発
@@ -42,12 +42,17 @@ picorake generate:racc / generate:lrama   # 文法を変えたときに生成し
 
 [docs/perl-coverage.md](docs/perl-coverage.md) に、perldoc（5.42）の分野ごとの対応表がある。
 
-## iPhone で動かす
+## iPhone・iPad・Mac で動かす
 
 [R2P2-darwin](https://github.com/bash0C7/R2P2-darwin) の REPL アプリに組み込んでいる。
-Ruby / Perl と、パーサ3方式を画面で切り替えられる。
+Ruby / Perl と、パーサ3方式を画面で切り替えられる。結果は Output（プログラムが出したもの）と
+Ruby（Perl がなった Ruby）に分けて出し、Output には成否と実行時間を添える。
 
-![iOS Simulator で Perl 5.40 の class を動かしたところ](docs/images/ios-repl-perl-modern.png)
+<img src="docs/images/ios-repl-perl-modern.png" alt="iPhone の Simulator で Perl 5.40 の class を動かしたところ" width="260"> <img src="docs/images/ipad-repl-perl.png" alt="iPad では左に Perl、右に Output と Ruby が並ぶ" width="420">
+
+Mac では同じ iPad のコードを Mac Catalyst で動かす（Xcode に Apple ID が無くても起動できる）。
+R2P2-darwin で `rake ios:repl:mac:all`、Perl で始めるなら `APP_LAUNCH_ARGS=--perl rake ios:repl:mac:run`。
+詳しい勘所は R2P2-darwin の `examples/ios/repl/README_jp.md` にある。
 
 記録は `docs/notes/2026-12-ios-baseline.md`。
 
