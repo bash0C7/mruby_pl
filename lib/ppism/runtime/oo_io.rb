@@ -306,7 +306,30 @@ module Ppism
       1
     end
 
+    # open(my $fh, "<", \$text) and ">" / ">>": a handle on a scalar instead
+    # of a file. Reading goes through the scalar's string line by line;
+    # writing appends to the scalar (">" empties it first).
+    class ScalarHandle
+      def initialize(ref, mode)
+        @ref = ref
+        @ref.set("") if mode == ">" || @ref.get.nil?
+        @lines = mode == "<" ? Runtime.str(@ref.get).lines : []
+      end
+
+      def gets = @lines.shift
+
+      def eof? = @lines.empty?
+
+      def print(s)
+        @ref.set(Runtime.str(@ref.get) + s)
+        nil
+      end
+
+      def close = nil
+    end
+
     def self.open(mode, path = nil)
+      return ScalarHandle.new(path, str(mode).strip) if path.is_a?(ScalarRef)
       if path.nil?
         m = str(mode).strip
         if m.start_with?(">>")
