@@ -121,6 +121,17 @@ class NodeShapeTest < Minitest::Test
     check(:racc)
   end
 
+  # Every kind goes through the Resolver and the Emitter at least once.
+  def test_every_example_converts_to_ruby
+    EXAMPLES.each do |kind, src|
+      Ppism.to_ruby(src)
+    rescue Ppism::ParseError, NotImplementedError
+      nil
+    rescue => e
+      flunk "#{kind}: #{e.class}: #{e.message}\nfor: #{src}"
+    end
+  end
+
   def test_every_example_makes_its_kind
     EXAMPLES.each do |kind, src|
       assert_includes NodeShapeTest.nodes(Ppism.parse(src).value).map(&:first), kind, src

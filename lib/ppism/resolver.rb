@@ -328,7 +328,10 @@ module Ppism
           [names[i], var_name, var_kind(var), attrs, default ? node(default) : nil]
         end
         stmts.each do |s|
-          members << [:adjust, node(block), l] if s in [:adjust, block, l]
+          # The pattern first, on a line of its own: a variable it binds is
+          # unknown to code written before it on the same line.
+          next unless s in [:adjust, block, l]
+          members << [:adjust, node(block), l]
         end
       end
       stmts.each do |s|
