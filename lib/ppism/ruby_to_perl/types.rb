@@ -7,6 +7,8 @@ module Ppism
     # Passes repeat until nothing changes, because a call can come before
     # the def it reaches and recursion feeds a result back into itself.
     class Types
+      include Shapes
+
       MAX_PASSES = 50
 
       attr_reader :methods, :classes
@@ -195,12 +197,6 @@ module Ppism
         end
       end
 
-      def breaks?(node)
-        return false if node.nil?
-        return true if node.is_a?(Prism::BreakNode)
-        node.compact_child_nodes.any? { |c| breaks?(c) }
-      end
-
       def return_value_type(args)
         raise Unsupported.new("returning several values", args) if args.arguments.size > 1
         type(args.arguments[0])
@@ -331,10 +327,6 @@ module Ppism
         scalar_of: Type::PL, bool_val: Type::PL, hget: Type::PL, length: Type::PL, str_cmp: Type::PL,
         num_cmp: Type::PL, hash_from: Type.hash(Type::PL, Type::PL)
       }.freeze
-
-      def runtime?(recv)
-        recv.is_a?(Prism::ConstantPathNode) && recv.slice == "Ppism::Runtime"
-      end
 
       def function_type(node, at)
         case node.name
