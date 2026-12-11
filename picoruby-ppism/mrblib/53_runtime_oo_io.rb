@@ -182,12 +182,25 @@ module Ppism
     # Remembers whether stdout stands at the start of a line, so the demo can
     # put its next header on a fresh line.
     def self.out(s)
-      Kernel.print(s)
+      if @capture
+        @capture << s
+      else
+        Kernel.print(s)
+      end
       @ends_line = s.end_with?("\n") unless s.empty?
       nil
     end
 
     def self.ends_line? = @ends_line != false
+
+    # What the program prints goes to a String instead, for Ppism.capture.
+    def self.capturing
+      @capture = String.new
+      yield
+      @capture
+    ensure
+      @capture = nil
+    end
 
     def self.stderr_print(s)
       if Object.const_defined?(:STDERR)

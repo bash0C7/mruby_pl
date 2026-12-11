@@ -67,6 +67,12 @@ picorake aot:build PL=prog.pl      # build/aot/prog を作る
 
 spinel は R2P2-darwin の `rake aot:setup` が `build/aot/spinel` に用意したものを使う（`SPINEL=` で差し替えられる）。
 
+iOS のアプリに載せるときは、実行ファイルではなく [suppify](https://github.com/bash0C7/suppify) で mrbgem にする。
+`ruby tools/aot.rb kernel prog.pl DIR` が suppify に渡す `DIR/prog_pl.{rb,rbs}` を書く。
+Perl のプログラム全体が、呼ぶと出力を String で返す `prog_pl` になり、元の Perl は `prog_pl_source` で取れる
+（ほかのメソッドは書き出さない）。R2P2-darwin の REPL は、これと `Ppism.capture`（インタプリタの出力を String で返す）を並べて、
+出力の一致と時間を比べる。
+
 fib(32) の実時間（Apple Silicon の Mac、2026-12-11）:
 
 | 実行 | 時間 |
