@@ -136,7 +136,8 @@ module Ppism
         when Prism::WhileNode, Prism::UntilNode
           type(node.predicate)
           type(node.statements)
-          Type::NIL
+          endless = node.is_a?(Prism::WhileNode) && node.predicate.is_a?(Prism::TrueNode) && !breaks?(node.statements)
+          endless ? Type::NONE : Type::NIL
         when Prism::CaseNode
           type(node.predicate)
           t = Type::NONE
@@ -161,6 +162,12 @@ module Ppism
         else
           raise Unsupported.new("#{node.type.to_s.sub(/_node\z/, "")} is not supported", node)
         end
+      end
+
+      def breaks?(node)
+        return false if node.nil?
+        return true if node.is_a?(Prism::BreakNode)
+        node.compact_child_nodes.any? { |c| breaks?(c) }
       end
 
       def return_value_type(args)
@@ -268,6 +275,7 @@ module Ppism
           when :==, :!=, :<, :>, :<=, :>= then return Type::BOOL
           when :<=> then return Type::INT
           when :to_s then return Type::STR
+          when :size, :length then return Type::INT
           end
         end
         case name

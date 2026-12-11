@@ -78,7 +78,7 @@ module Ppism
       # The statements of a program, def or block body, with each local
       # declared by `my`: at its first assignment when that is a statement
       # of this body, otherwise all together at the top.
-      def scope_body(stmts_node, scope, params, depth)
+      def scope_body(stmts_node, scope, params, depth, ret: false)
         stmts = stmts_node ? stmts_node.body : []
         locals = scope.locals - params
         first = {}
@@ -102,7 +102,8 @@ module Ppism
         end
         stmts.each_with_index do |s, i|
           lines << "" if s.is_a?(Prism::DefNode) && !lines.empty?
-          lines.concat(stmt(s, depth, inline[i]))
+          last = ret && i == stmts.size - 1
+          lines.concat(last ? ret_stmt(s, depth, inline[i]) : stmt(s, depth, inline[i]))
           lines << "" if s.is_a?(Prism::DefNode) && i < stmts.size - 1
         end
         lines
@@ -165,35 +166,42 @@ module Ppism
         end
       end
 
-      def body_lines(stmts_node, depth)
+      def body_lines(stmts_node, depth, ret: false)
         return [] unless stmts_node
-        stmts_node.body.flat_map { |s| stmt(s, depth) }
+        body = stmts_node.body
+        body.each_with_index.flat_map do |s, i|
+          ret && i == body.size - 1 ? ret_stmt(s, depth) : stmt(s, depth)
+        end
       end
 
-      def if_stmt(node, depth)
+      def if_stmt(node, depth, ret: false)
         pad = ind(depth)
         keyword = node.is_a?(Prism::IfNode) ? "if" : "unless"
-        if modifier?(node)
+        if modifier?(node) && !ret
           inner = stmt(node.statements.body[0], 0)
           if inner.size == 1 && node.statements.body.size == 1
             return [pad + inner[0].chomp(";") + " #{keyword} #{cond(node.predicate).code};"]
           end
         end
         lines = [pad + "#{keyword} (#{cond(node.predicate).code}) {"]
-        lines.concat(body_lines(node.statements, depth + 1))
+        lines.concat(body_lines(node.statements, depth + 1, ret: ret))
         rest = node.is_a?(Prism::IfNode) ? node.subsequent : node.else_clause
+        has_else = false
         while rest
           if rest.is_a?(Prism::IfNode)
             lines << pad + "} elsif (#{cond(rest.predicate).code}) {"
-            lines.concat(body_lines(rest.statements, depth + 1))
+            lines.concat(body_lines(rest.statements, depth + 1, ret: ret))
             rest = rest.subsequent
           else
             lines << pad + "} else {"
-            lines.concat(body_lines(rest.statements, depth + 1))
+            lines.concat(body_lines(rest.statements, depth + 1, ret: ret))
+            has_else = true
             rest = nil
           end
         end
         lines << pad + "}"
+        lines << pad + "return undef;" if ret && !has_else
+        lines
       end
 
       def modifier?(node)
@@ -233,19 +241,21 @@ module Ppism
 
       # ---- case / when
 
-      def case_stmt(node, depth)
+      def case_stmt(node, depth, ret: false)
         pad = ind(depth)
         lines = []
         subject = case_subject(node, depth, lines)
         node.conditions.each_with_index do |w, i|
           lines << pad + "#{i.zero? ? "if" : "} elsif"} (#{when_cond(subject, w).code}) {"
-          lines.concat(body_lines(w.statements, depth + 1))
+          lines.concat(body_lines(w.statements, depth + 1, ret: ret))
         end
         if node.else_clause
           lines << pad + "} else {"
-          lines.concat(body_lines(node.else_clause.statements, depth + 1))
+          lines.concat(body_lines(node.else_clause.statements, depth + 1, ret: ret))
         end
         lines << pad + "}"
+        lines << pad + "return undef;" if ret && !node.else_clause
+        lines
       end
 
       # The value under test, evaluated once: a variable or literal as is,
@@ -597,6 +607,9 @@ module Ppism
         rt = type(recv)
         as = args(node)
         name = node.name
+        if rt.empty?
+          fail!("the type of the receiver of #{name} is unknown (a def nobody calls?)", node)
+        end
         if name == :!
           return Exp.new("!#{paren(cond(recv), UNARY)}", UNARY)
         end
@@ -654,13 +667,20 @@ module Ppism
         end
       end
 
+      # A parenthesized left side makes `x` repeat a list, so it goes
+      # through scalar() instead.
+      def repeat(l, r)
+        left = l.prec < MUL ? "scalar(#{l.code})" : l.code
+        Exp.new("#{left} x #{paren(r, MUL + 1)}", MUL)
+      end
+
       def string_call(node, rt, as)
         name = node.name
         l = expr(node.receiver)
         r = as[0] && expr(as[0])
         case name
         when :+ then binary(".", l, r, ADD)
-        when :* then binary("x", l, r, MUL)
+        when :* then repeat(l, r)
         when :==, :!=, :<, :>, :<=, :>=, :<=>
           at = type(as[0])
           fail!("comparing #{Type.show(rt)} with #{Type.show(at)}", node) unless Type.stringy?(at)
@@ -669,6 +689,7 @@ module Ppism
           fail!("<< on a string that is not a variable", node) unless plain?(node.receiver)
           binary(".=", l, r, ASSIGN, right: true)
         when :to_s then l
+        when :size, :length then Exp.new("length(#{l.code})", ATOM)
         else
           fail!("#{Type.show(rt)}##{name}", node)
         end
@@ -678,8 +699,60 @@ module Ppism
 
       def define(node, depth)
         fail!("def is supported only at the top level", node) unless depth.zero?
+        p = node.parameters
+        names = p ? p.requireds.map(&:name) + p.optionals.map(&:name) : []
         lines = ["sub #{sub_name(node.name)} {"]
-        lines
+        unless names.empty?
+          vars = names.map { |n| pvar(n) }
+          lines << INDENT + "my (#{vars.join(", ")}) = @_;"
+        end
+        if p
+          p.optionals.each_with_index do |o, i|
+            at = p.requireds.size + i + 1
+            lines << INDENT + "#{pvar(o.name)} = #{expr(o.value).code} if @_ < #{at};"
+          end
+        end
+        @ret_type = @types.methods[node.name][:ret]
+        body = node.body
+        fail!("rescue / ensure in a def", node) if body && !body.is_a?(Prism::StatementsNode)
+        lines.concat(scope_body(body, node, names, 1, ret: returns_value?))
+        @ret_type = nil
+        lines << "}"
+      end
+
+      def returns_value?
+        @ret_type && !@ret_type.empty? && @ret_type != Type::NIL
+      end
+
+      # The last statement of a def: Ruby returns its value.
+      def ret_stmt(node, depth, declare = [])
+        pad = ind(depth)
+        case node
+        when Prism::IfNode, Prism::UnlessNode
+          return if_stmt(node, depth, ret: true) unless node.is_a?(Prism::IfNode) && node.if_keyword_loc.nil?
+        when Prism::CaseNode then return case_stmt(node, depth, ret: true)
+        when Prism::ReturnNode then return stmt(node, depth, declare)
+        when Prism::WhileNode, Prism::UntilNode
+          return stmt(node, depth, declare) if never_ends?(node)
+          return stmt(node, depth, declare) + [pad + "return undef;"]
+        when Prism::LocalVariableWriteNode, Prism::LocalVariableOperatorWriteNode, Prism::LocalVariableOrWriteNode
+          return stmt(node, depth, declare) + [pad + "return #{pvar(node.name)};"]
+        when Prism::CallNode
+          if node.receiver.nil? && %i[puts print loop].include?(node.name)
+            return stmt(node, depth, declare) + [pad + "return undef;"]
+          end
+        end
+        [pad + "return #{expr(node).code};"]
+      end
+
+      def never_ends?(node)
+        node.is_a?(Prism::WhileNode) && node.predicate.is_a?(Prism::TrueNode) && !breaks?(node.statements)
+      end
+
+      def breaks?(node)
+        return false if node.nil?
+        return true if node.is_a?(Prism::BreakNode)
+        node.compact_child_nodes.any? { |c| breaks?(c) }
       end
     end
   end
