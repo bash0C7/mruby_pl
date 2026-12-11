@@ -30,3 +30,34 @@ class AotSourceTest < Minitest::Test
     assert src.start_with?("module Ppism\nend\n#{Aot::WRITE_HELPER}")
   end
 end
+
+# The iOS REPL compares the interpreter with the AOT build of the same Perl,
+# so it needs the interpreter's output as a String rather than on stdout.
+class CaptureTest < Minitest::Test
+  def perl_out(path)
+    out, status = Open3.capture2("/usr/bin/perl", path)
+    raise "perl failed" unless status.success?
+    out
+  end
+
+  def test_capture_returns_the_output_and_prints_nothing
+    %w[fib.pl fizzbuzz.pl strings.pl].each do |name|
+      pl = File.expand_path("fixtures/#{name}", __dir__)
+      out, status = run_mruby_code(<<~RUBY)
+        got = Ppism.capture(#{File.read(pl).inspect}, parser: :descent)
+        print "<<", got, ">>"
+      RUBY
+      assert status.success?, out
+      assert_equal "<<#{perl_out(pl)}>>", out, name
+    end
+  end
+
+  def test_output_goes_to_stdout_again_after_a_capture
+    out, status = run_mruby_code(<<~RUBY)
+      Ppism.capture("print 1;")
+      Ppism.run("print 2;")
+    RUBY
+    assert status.success?, out
+    assert_equal "2", out
+  end
+end
