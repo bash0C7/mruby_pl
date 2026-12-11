@@ -1,0 +1,302 @@
+module Ppism
+  module RubyToPerl
+    # Whole-program type inference. Variables are flow-insensitive per scope
+    # (program, def, block): a variable's type is the join of everything
+    # assigned to it. A def's parameters take the join of the arguments at
+    # every call, its result the join of its returns and its last value.
+    # Passes repeat until nothing changes, because a call can come before
+    # the def it reaches and recursion feeds a result back into itself.
+    class Types
+      MAX_PASSES = 50
+
+      attr_reader :methods
+
+      def initialize(program)
+        @program = program
+        @vars = {}.compare_by_identity
+        @node_types = {}.compare_by_identity
+        @methods = {}
+      end
+
+      def infer
+        collect_defs(@program.statements)
+        MAX_PASSES.times do
+          @changed = false
+          @scopes = [@program]
+          @def_stack = []
+          type(@program.statements)
+          return self unless @changed
+        end
+        raise Unsupported, "types did not settle after #{MAX_PASSES} passes"
+      end
+
+      # The type recorded for a node in the last pass.
+      def [](node) = @node_types[node] || Type::NONE
+
+      def var(scope, name) = (@vars[scope] ||= {})[name] || Type::NONE
+
+      def user_method?(name) = @methods.key?(name)
+
+      private
+
+      def collect_defs(stmts)
+        stmts.body.each do |n|
+          next unless n.is_a?(Prism::DefNode)
+          raise Unsupported.new("def with a receiver (def self.x)", n) if n.receiver
+          @methods[n.name] = { node: n, ret: Type::NONE, called: false }
+        end
+      end
+
+      def record(node, t)
+        @node_types[node] = t
+      end
+
+      def join_var(scope, name, t)
+        table = (@vars[scope] ||= {})
+        old = table[name] || Type::NONE
+        joined = Type.join(old, t)
+        return old if joined == old
+        @changed = true
+        table[name] = joined
+      end
+
+      def join_ret(name, t)
+        m = @methods[name]
+        joined = Type.join(m[:ret], t)
+        return if joined == m[:ret]
+        @changed = true
+        m[:ret] = joined
+      end
+
+      def scope_at(depth) = @scopes[-1 - depth]
+
+      def type(node)
+        return Type::NIL if node.nil?
+        record(node, compute(node))
+      end
+
+      def compute(node)
+        case node
+        when Prism::StatementsNode
+          last = Type::NIL
+          node.body.each { |s| last = type(s) }
+          last
+        when Prism::ParenthesesNode then type(node.body)
+        when Prism::IntegerNode then Type::INT
+        when Prism::FloatNode then Type::FLOAT
+        when Prism::StringNode, Prism::XStringNode then Type::STR
+        when Prism::InterpolatedStringNode
+          node.parts.each { |p| type(p) }
+          Type::STR
+        when Prism::EmbeddedStatementsNode then type(node.statements)
+        when Prism::SymbolNode then Type::SYM
+        when Prism::TrueNode, Prism::FalseNode then Type::BOOL
+        when Prism::NilNode then Type::NIL
+        when Prism::ArrayNode
+          Type.array(node.elements.reduce(Type::NONE) { |t, e| Type.join(t, type(e)) })
+        when Prism::HashNode
+          k = Type::NONE
+          v = Type::NONE
+          node.elements.each do |a|
+            raise Unsupported.new("**splat in a hash", node) unless a.is_a?(Prism::AssocNode)
+            k = Type.join(k, type(a.key))
+            v = Type.join(v, type(a.value))
+          end
+          Type.hash(k, v)
+        when Prism::RangeNode
+          type(node.left)
+          type(node.right)
+          Type::RANGE
+        when Prism::LocalVariableReadNode then var(scope_at(node.depth), node.name)
+        when Prism::LocalVariableWriteNode
+          join_var(scope_at(node.depth), node.name, type(node.value))
+        when Prism::LocalVariableOperatorWriteNode
+          cur = var(scope_at(node.depth), node.name)
+          rhs = type(node.value)
+          join_var(scope_at(node.depth), node.name, binop_type(node, node.binary_operator, cur, rhs))
+        when Prism::LocalVariableOrWriteNode, Prism::LocalVariableAndWriteNode
+          join_var(scope_at(node.depth), node.name, type(node.value))
+        when Prism::MultiWriteNode then multi_write(node)
+        when Prism::LocalVariableTargetNode then var(scope_at(node.depth), node.name)
+        when Prism::AndNode
+          l = type(node.left)
+          r = type(node.right)
+          falsy = l.include?(:nil) ? Type::NIL : Type::NONE
+          falsy = Type.join(falsy, Type::BOOL) if l.include?(:bool)
+          Type.join(falsy, r)
+        when Prism::OrNode
+          l = type(node.left)
+          Type.join(Type.without_nil(l), type(node.right))
+        when Prism::IfNode, Prism::UnlessNode
+          type(node.predicate)
+          a = type(node.statements)
+          b = node.is_a?(Prism::IfNode) ? node.subsequent : node.else_clause
+          Type.join(a, b ? type(b) : Type::NIL)
+        when Prism::ElseNode then type(node.statements)
+        when Prism::WhileNode, Prism::UntilNode
+          type(node.predicate)
+          type(node.statements)
+          Type::NIL
+        when Prism::CaseNode
+          type(node.predicate)
+          t = Type::NONE
+          node.conditions.each do |w|
+            w.conditions.each { |c| type(c) }
+            t = Type.join(t, type(w.statements))
+          end
+          Type.join(t, node.else_clause ? type(node.else_clause) : Type::NIL)
+        when Prism::BreakNode, Prism::NextNode
+          type(node.arguments) if node.arguments
+          Type::NONE
+        when Prism::ReturnNode
+          raise Unsupported.new("return outside a def", node) if @def_stack.empty?
+          v = node.arguments ? return_value_type(node.arguments) : Type::NIL
+          join_ret(@def_stack.last.name, v)
+          Type::NONE
+        when Prism::DefNode then define(node)
+        when Prism::CallNode then call(node)
+        when Prism::ArgumentsNode
+          node.arguments.reduce(Type::NONE) { |_, a| type(a) }
+        when Prism::SplatNode then type(node.expression)
+        else
+          raise Unsupported.new("#{node.type.to_s.sub(/_node\z/, "")} is not supported", node)
+        end
+      end
+
+      def return_value_type(args)
+        raise Unsupported.new("returning several values", args) if args.arguments.size > 1
+        type(args.arguments[0])
+      end
+
+      def multi_write(node)
+        raise Unsupported.new("splat in a multiple assignment", node) if node.rest || !node.rights.empty?
+        targets = node.lefts
+        vt = type(node.value)
+        targets.each_with_index do |tgt, i|
+          raise Unsupported.new("this multiple-assignment target", tgt) unless tgt.is_a?(Prism::LocalVariableTargetNode)
+          t = if node.value.is_a?(Prism::ArrayNode)
+                node.value.elements[i] ? self[node.value.elements[i]] : Type::NIL
+              else
+                Type.join(Type.elem(vt), Type::NIL)
+              end
+          join_var(scope_at(tgt.depth), tgt.name, t)
+          record(tgt, var(scope_at(tgt.depth), tgt.name))
+        end
+        vt
+      end
+
+      def define(node)
+        m = @methods[node.name]
+        raise Unsupported.new("def inside another statement", node) unless m && m[:node].equal?(node)
+        params = node.parameters
+        if params
+          unsupported = params.rest || !params.posts.empty? || !params.keywords.empty? ||
+                        params.keyword_rest || params.block
+          raise Unsupported.new("only plain and default parameters", node) if unsupported
+          params.optionals.each { |o| join_var(node, o.name, type(o.value)) }
+        end
+        @scopes.push(node)
+        @def_stack.push(node)
+        last = type(node.body)
+        join_ret(node.name, last) unless ends_in_jump?(node.body)
+        @def_stack.pop
+        @scopes.pop
+        Type::SYM
+      end
+
+      def ends_in_jump?(body)
+        body.is_a?(Prism::StatementsNode) && body.body.last.is_a?(Prism::ReturnNode)
+      end
+
+      def param_names(defn)
+        p = defn.parameters
+        return [] unless p
+        p.requireds.map(&:name) + p.optionals.map(&:name)
+      end
+
+      def arg_nodes(node) = node.arguments ? node.arguments.arguments : []
+
+      def call(node)
+        recv = node.receiver
+        args = arg_nodes(node)
+        if recv.nil? && @methods.key?(node.name)
+          defn = @methods[node.name][:node]
+          names = param_names(defn)
+          if args.size > names.size || args.size < (defn.parameters ? defn.parameters.requireds.size : 0)
+            raise Unsupported.new("wrong number of arguments to #{node.name}", node)
+          end
+          args.each_with_index { |a, i| join_var(defn, names[i], type(a)) }
+          return @methods[node.name][:ret]
+        end
+        rt = recv ? type(recv) : nil
+        at = args.map { |a| type(a) }
+        if node.block.is_a?(Prism::BlockNode)
+          return block_call(node, rt, at)
+        end
+        raise Unsupported.new("passing a block with &", node) if node.block
+        recv ? method_type(node, rt, at) : function_type(node, at)
+      end
+
+      def function_type(node, at)
+        case node.name
+        when :puts, :print then Type::NIL
+        else
+          raise Unsupported.new("unknown method #{node.name}", node)
+        end
+      end
+
+      def method_type(node, rt, at)
+        name = node.name
+        return Type::NONE if rt.empty?
+        if Type.numeric?(rt)
+          case name
+          when :+, :-, :*, :/, :%, :** then return binop_type(node, name, rt, at[0])
+          when :-@, :+@, :abs then return rt
+          when :<, :>, :<=, :>=, :==, :!= then return Type::BOOL
+          when :<=> then return Type::INT
+          when :to_s then return Type::STR
+          when :to_i then return Type::INT
+          when :to_f then return Type::FLOAT
+          end
+        end
+        if Type.stringy?(rt)
+          case name
+          when :+ then return binop_type(node, name, rt, at[0])
+          when :* then return Type::STR
+          when :<< then return rt
+          when :==, :!=, :<, :>, :<=, :>= then return Type::BOOL
+          when :<=> then return Type::INT
+          when :to_s then return Type::STR
+          end
+        end
+        case name
+        when :! then return Type::BOOL
+        when :==, :!= then return Type::BOOL
+        end
+        raise Unsupported.new("#{Type.show(rt)}##{name} is not supported", node)
+      end
+
+      def block_call(node, rt, at)
+        raise Unsupported.new("a block on #{node.name}", node)
+      end
+
+      # The result of an arithmetic operator; also used for x op= y.
+      def binop_type(node, op, l, r)
+        return Type::NONE if l.empty? || r.empty?
+        if Type.numeric?(l) && Type.numeric?(r)
+          t = Type::NONE
+          t = Type.join(t, Type::INT) if l.include?(:int) && r.include?(:int)
+          t = Type.join(t, Type::FLOAT) if l.include?(:float) || r.include?(:float)
+          return t
+        end
+        if Type.stringy?(l) && op == :+ && r == Type::STR && l == Type::STR
+          return Type::STR
+        end
+        if l == Type::STR && op == :* && r == Type::INT
+          return Type::STR
+        end
+        raise Unsupported.new("#{Type.show(l)} #{op} #{Type.show(r)} is not supported", node)
+      end
+    end
+  end
+end
