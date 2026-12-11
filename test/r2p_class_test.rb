@@ -212,6 +212,32 @@ class R2PClassTest < Minitest::Test
     RUBY
   end
 
+  def test_op_assign_through_an_accessor_and_private
+    assert_same_as_ruby(<<~RUBY)
+      class Account
+        attr_accessor :balance, :owner
+        def initialize(owner)
+          @owner = owner
+          @balance = 0
+        end
+        def deposit(n)
+          self.balance += n
+          log("deposit \#{n}")
+        end
+        private
+        def log(s)
+          puts "\#{owner}: \#{s}"
+        end
+      end
+      a = Account.new("alice")
+      a.deposit(10)
+      a.balance -= 3
+      a.owner += "!"
+      a.deposit(1)
+      puts a.balance
+    RUBY
+  end
+
   def test_the_perl_is_a_package_with_bless
     perl = perl_body("class P\n  def initialize(v)\n    @v = v\n  end\n  def v = @v\nend\nputs P.new(1).v")
     assert_includes perl, "package P {"
@@ -222,6 +248,14 @@ class R2PClassTest < Minitest::Test
 
   def test_printing_an_object_without_to_s_is_unsupported
     assert_unsupported("class P\nend\nputs P.new", /line 3/)
+  end
+
+  def test_objects_where_perl_would_compare_references_are_unsupported
+    point = "class P\n  attr_reader :n\n  def initialize(n)\n    @n = n\n  end\nend\n"
+    assert_unsupported(point + "puts [P.new(1)].include?(P.new(1))", /line 7.*include\?/)
+    assert_unsupported(point + "p [P.new(2), P.new(1)].sort.size", /line 7.*sort/)
+    assert_unsupported(point + "h = {P.new(1) => 1}\nputs h.size", /line 7.*hash keys/)
+    assert_unsupported(point + "p P.new(1)", /line 7.*inspect/)
   end
 
   def test_reopening_a_class_is_unsupported

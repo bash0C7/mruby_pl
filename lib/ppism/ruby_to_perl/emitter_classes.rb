@@ -94,7 +94,10 @@ module Ppism
         when Prism::InstanceVariableOperatorWriteNode then Exp.new(op_assign(node, ivar(node).code), ASSIGN)
         when Prism::InstanceVariableOrWriteNode then or_assign(node, ivar(node).code)
         when Prism::SelfNode then self_exp(node)
-        when Prism::ConstantReadNode then Exp.new(perl_str(node.name.to_s), ATOM)
+        when Prism::ConstantReadNode
+          helper(:rb_exception) if @types.classes[node.name] && @types.classes[node.name][:builtin]
+          Exp.new(perl_str(node.name.to_s), ATOM)
+        when Prism::CallOperatorWriteNode then call_op_assign(node)
         when Prism::YieldNode
           fail!("yield outside a def", node) unless @block_var
           Exp.new("#{@block_var}->(#{args(node).map { |a| paren(expr(a), ASSIGN) }.join(", ")})", ATOM)
@@ -134,6 +137,7 @@ module Ppism
         if recv.is_a?(Prism::ConstantReadNode)
           info = @types.classes[recv.name]
           return nil unless info
+          helper(:rb_exception) if info[:builtin]
           return Exp.new("#{recv.name}->new#{arg_list(args(node).map { |a| paren(expr(a), ASSIGN) })}", ATOM) if name == :new
           return method_call(Exp.new(recv.name.to_s, ATOM), node, @types.candidates(info, name, true))
         end
@@ -160,6 +164,26 @@ module Ppism
         else
           method_call(expr(recv), node, obj_cands(rt, name))
         end
+      end
+
+      # obj.count += 1: obj is a variable or self, so it is read twice.
+      def call_op_assign(node)
+        recv = expr(node.receiver)
+        cur = Exp.new("#{paren(recv, ATOM)}->#{meth_name(node.read_name, node)}", ATOM)
+        lt = type(node)
+        value = binop_exp(node, node.binary_operator, lt, cur, expr(node.value))
+        Exp.new("#{paren(recv, ATOM)}->#{meth_name(node.write_name, node)}(#{value.code})", ATOM)
+      end
+
+      def binop_exp(node, op, lt, l, r)
+        if Type.stringy?(lt)
+          return binary(".", l, r, ADD) if op == :+
+          return repeat(l, r) if op == :*
+        end
+        return Exp.new("#{helper(:rb_idiv)}(#{l.code}, #{paren(r, ASSIGN)})", ATOM) if lt == Type::INT && op == :/
+        return Exp.new("int(#{binary("**", l, r, POW, right: true).code})", ATOM) if lt == Type::INT && op == :**
+        fail!("#{op}= on #{Type.show(lt)}", node) unless Type.numeric?(lt) && NUM_OPS.key?(op) || (op == :/ && Type.numeric?(lt))
+        op == :/ ? binary("/", l, r, MUL) : binary(op.to_s, l, r, NUM_OPS[op])
       end
 
       def obj_cands(rt, name) = Type.classes(rt).flat_map { |c| @types.candidates(@types.classes[c], name) }.uniq

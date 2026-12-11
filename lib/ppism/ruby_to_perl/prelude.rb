@@ -172,6 +172,7 @@ module Ppism
               return $e if ref($e) && eval { $e->isa("StandardError") };
               my $message = "$e";
               chomp $message;
+              return ZeroDivisionError->new("divided by 0") if $message =~ /\AIllegal modulus zero/;
               return $1->new($2) if $message =~ /\A(\w+Error): (.*)\z/s && $1->isa("StandardError");
               return RuntimeError->new($message);
           }

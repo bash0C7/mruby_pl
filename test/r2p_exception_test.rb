@@ -241,6 +241,48 @@ class R2PExceptionTest < Minitest::Test
     RUBY
   end
 
+  def test_modulo_by_zero_is_a_zero_division_error
+    assert_same_as_ruby(<<~RUBY)
+      begin
+        puts 7 % 0
+      rescue ZeroDivisionError => e
+        puts e.message
+      end
+    RUBY
+  end
+
+  def test_an_exception_object_without_raise
+    assert_same_as_ruby(<<~RUBY)
+      err = ArgumentError.new("boom")
+      puts err.message, err.class
+      puts err.is_a?(StandardError), err.class == ArgumentError
+    RUBY
+  end
+
+  def test_rescue_modifier_as_a_statement
+    assert_same_as_ruby(<<~RUBY)
+      def check(n)
+        raise ArgumentError, "bad \#{n}" if n > 2
+        puts "fine \#{n}"
+      end
+      check(1) rescue puts("rescued")
+      check(5) rescue puts("rescued")
+      check(9) rescue nil
+    RUBY
+  end
+
+  def test_the_rescued_variable_is_nil_when_nothing_was_raised
+    assert_same_as_ruby(<<~RUBY)
+      begin
+        puts "fine"
+      rescue => e
+        puts "no"
+      end
+      puts e.nil?
+      puts "e=\#{e}"
+    RUBY
+  end
+
   def test_the_perl_dies_with_an_object
     perl = perl_body("begin\n  raise ArgumentError, \"x\"\nrescue => e\n  puts e.message\nend")
     assert_includes perl, 'die ArgumentError->new("x");'

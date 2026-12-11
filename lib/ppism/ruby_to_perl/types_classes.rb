@@ -16,6 +16,10 @@ module Ppism
       # Perl names a class must not take: packages the Perl already uses.
       RESERVED_PACKAGES = %i[main RbHash List POSIX CORE UNIVERSAL SUPER].freeze
 
+      # Method names Perl gives a meaning of its own (new is the
+      # constructor the Perl class already has).
+      PERL_OWNED = %i[new isa can DOES VERSION DESTROY AUTOLOAD import unimport].freeze
+
       def exception_class?(info)
         while info
           return true if info[:name] == :StandardError
@@ -122,8 +126,12 @@ module Ppism
             raise Unsupported.new("def with this receiver", s) if s.receiver && !singleton
             table = singleton ? :smethods : :methods
             raise Unsupported.new("defining #{s.name} twice", s) if info[table].key?(s.name)
+            raise Unsupported.new("a method named #{s.name}", s) if PERL_OWNED.include?(s.name)
             info[table][s.name] = new_method(s, info, singleton ? :singleton : :instance)
           when Prism::CallNode
+            # private / public with no arguments only matter to calls Ruby
+            # would refuse, which a working program does not make.
+            next if %i[private public protected].include?(s.name) && s.receiver.nil? && s.arguments.nil? && s.block.nil?
             collect_attr(info, s)
           else
             raise Unsupported.new("#{s.type.to_s.sub(/_node\z/, "")} in a class body", s)
@@ -142,6 +150,7 @@ module Ppism
           ivar = :"@#{a.unescaped}"
           kinds[call.name].each do |k|
             mname = k == :reader ? a.unescaped.to_sym : :"#{a.unescaped}="
+            raise Unsupported.new("defining #{mname} twice", a) if info[:methods].key?(mname)
             info[:methods][mname] = { attr: k, ivar: ivar, owner: info }
           end
         end
@@ -193,6 +202,14 @@ module Ppism
           yield_to(m, arg_nodes(node).map { |a| type(a) })
           m[:block_ret]
         when Prism::SuperNode, Prism::ForwardingSuperNode then super_type(node)
+        when Prism::CallOperatorWriteNode
+          rt = type(node.receiver)
+          ok = Type.obj?(rt) && (node.receiver.is_a?(Prism::LocalVariableReadNode) || node.receiver.is_a?(Prism::SelfNode))
+          raise Unsupported.new("#{node.write_name} with #{node.binary_operator}= here", node) unless ok
+          cur = obj_call(node, rt, node.read_name, [])
+          res = binop_type(node, node.binary_operator, cur, type(node.value))
+          obj_call(node, rt, node.write_name, [res])
+          res
         else
           raise Unsupported.new("#{node.type.to_s.sub(/_node\z/, "")} is not supported", node)
         end
@@ -243,7 +260,8 @@ module Ppism
           if r.reference
             tgt = r.reference
             raise Unsupported.new("rescue => into this target", tgt) unless tgt.is_a?(Prism::LocalVariableTargetNode)
-            t = classes.reduce(Type::NONE) { |a, c| Type.join(a, Type.obj(c[:name])) }
+            # nil when nothing was raised, as the variable is still read.
+            t = classes.reduce(Type::NIL) { |a, c| Type.join(a, Type.obj(c[:name])) }
             join_var(scope_at(tgt.depth), tgt.name, t)
           end
           @rescue_depth += 1

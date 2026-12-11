@@ -97,6 +97,7 @@ module Ppism
           fail!("#{node.name} of #{Type.show(elem)}", node) unless Type.stringy?(elem) || Type.numeric?(elem)
           Exp.new("#{list_util(fn.to_sym)}(#{list_of(recv)})", ATOM)
         when :include?
+          fail!("include? on objects (Perl would compare references)", node) unless Type.stringy?(elem) || Type.numeric?(elem)
           eq = Type.stringy?(elem) ? "eq" : "=="
           Exp.new("scalar(grep { $_ #{eq} #{paren(expr(as[0]), EQ + 1)} } #{list_of(recv)}) > 0", REL)
         when :+
@@ -150,6 +151,7 @@ module Ppism
         when :reject then "grep #{block_fn(node, :not)} #{src}"
         when :sort
           fail!("sort with a block", node) if node.block
+          fail!("sort of #{Type.show(elem)}", node) unless Type.stringy?(elem) || Type.numeric?(elem)
           Type.numeric?(elem) ? "sort { #{sort_var("a")} <=> #{sort_var("b")} } #{src}" : "sort #{src}"
         when :sort_by
           key = block_fn(node, :value)
@@ -367,6 +369,7 @@ module Ppism
       def hash_literal(node)
         kt = Type.hash_key(type(node))
         fail!("hash keys of more than one type (#{Type.show(kt)})", node) if kt.size > 1
+        fail!("#{Type.show(kt)} as hash keys (Perl keys are strings)", node) if Type.obj?(kt) || Type.proc?(kt)
         items = node.elements.map do |a|
           "#{paren(expr(a.key), ASSIGN)} => #{paren(expr(a.value), ASSIGN)}"
         end
@@ -384,6 +387,8 @@ module Ppism
       end
 
       def hash_call(node, rt, as)
+        kt = Type.hash_key(rt)
+        fail!("#{Type.show(kt)} as hash keys (Perl keys are strings)", node) if Type.obj?(kt) || Type.proc?(kt)
         recv = node.receiver
         l = expr(recv)
         case node.name

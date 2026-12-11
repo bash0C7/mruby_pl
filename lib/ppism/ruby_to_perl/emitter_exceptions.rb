@@ -217,6 +217,16 @@ module Ppism
         lines.concat(body_lines(r.statements, depth, ret: ret))
       end
 
+      def rescue_modifier_stmt(node, depth)
+        no_jumps(node.expression, "x rescue y")
+        helper(:rb_exception)
+        pad = ind(depth)
+        body = stmt(node.expression, 0).join(" ").chomp(";")
+        return [pad + "eval { #{body}; 1 };"] if node.rescue_expression.is_a?(Prism::NilNode)
+        [pad + "unless (eval { #{body}; 1 }) {",
+         *body_lines(Struct.new(:body).new([node.rescue_expression]), depth + 1), pad + "}"]
+      end
+
       # x rescue y: eval's value is x, or y when it died.
       def rescue_modifier(node)
         no_jumps(node.expression, "x rescue y")

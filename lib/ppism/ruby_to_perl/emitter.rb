@@ -172,6 +172,7 @@ module Ppism
         when Prism::ClassNode then class_stmt(node, depth)
         when Prism::BeginNode then begin_stmt(node, depth)
         when Prism::RetryNode then [pad + "redo #{retry_label(node)};"]
+        when Prism::RescueModifierNode then rescue_modifier_stmt(node, depth)
         when Prism::IfNode, Prism::UnlessNode then if_stmt(node, depth)
         when Prism::WhileNode, Prism::UntilNode then while_stmt(node, depth)
         when Prism::ReturnNode
