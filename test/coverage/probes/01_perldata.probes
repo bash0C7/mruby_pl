@@ -76,3 +76,5 @@ for (1, 2) { print; } print "\n";
 my @a = (1, 2); { local $" = "-"; print "@a\n"; } { local $, = ":"; print 1, 2; print "\n"; }
 ### array-assign-in-scalar-context | 5.0 | scalar(my @w = LIST) counts
 my $n = scalar(my @w = qw(a b c)); my %h; my $m = (%h = (a => 1, b => 2)); print "$n $m\n";
+### interpolate-ucfirst-lc | 5.0 | "\u\LfOO\E" and "\L\uFOO\E"
+my $w = "wORLD"; print "\u\LfOO\E \L\uBAR\E \u\L$w\E \l\UxYz\E\n";
