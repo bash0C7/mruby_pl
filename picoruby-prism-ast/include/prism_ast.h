@@ -12,7 +12,14 @@ typedef struct {
   const pm_parser_t *parser;
   struct RClass *prism;
   mrb_value source;
+  int depth;
 } pa_ctx;
+
+/* pa_node recurses once per level of the tree. prism caps its own
+   recursion, but reads a left-leaning chain (1+1+...+1, a.b.c...) in a loop,
+   so the tree can be deeper than that cap; mruby-compiler's codegen refuses
+   past the same depth ("too complex expression"). */
+#define PA_DEPTH_MAX 256
 
 /* Each value is made and stored under its own arena mark: the parent is
    already protected, so the arena stays one slot per level of nesting. */

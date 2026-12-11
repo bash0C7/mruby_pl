@@ -18,7 +18,8 @@ module Prism
 
     def start_column
       head = @source.byteslice(0, @start_offset)
-      nl = head.rindex("\n")
+      # Not rindex: with MRB_UTF8_STRING it counts characters, not bytes.
+      nl = head.byterindex("\n")
       nl ? head.bytesize - nl - 1 : head.bytesize
     end
 

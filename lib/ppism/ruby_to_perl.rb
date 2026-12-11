@@ -33,6 +33,11 @@ module Ppism
       rescue Unsupported => e
         puts "not converted: #{e.message}"
         return
+      rescue => e
+        # RangeError from picoruby-prism-ast for an integer past 64 bits
+        # (no Bignum on PicoRuby), or a tree the converter did not expect.
+        puts "not converted: #{e.class}: #{e.message}"
+        return
       end
       puts "# Perl (ruby_to_perl)"
       print perl

@@ -29,4 +29,10 @@ class R2PDemoTest < Minitest::Test
     cruby, = capture_io { Ppism::RubyToPerl.demo(RUBY) }
     assert_equal cruby, out
   end
+
+  def test_demo_on_mruby_reports_an_integer_mruby_cannot_hold_as_text
+    out, status = run_mruby_code(%(Ppism::RubyToPerl.demo("x = 100000000000000000000\\nputs x\\n")\n))
+    assert status.success?, out
+    assert_match(/\Anot converted: RangeError: /, out)
+  end
 end

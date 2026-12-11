@@ -89,4 +89,35 @@ class PrismAstTest < Minitest::Test
       p call.receiver.equal?(call.receiver)
     RUBY
   end
+
+  # The copy into Ruby objects recurses once per level; prism reads a long
+  # left-leaning chain like 1+1+...+1 without recursing, so the tree can be
+  # far deeper than prism's own nesting limit.
+  def test_too_deep_a_tree_raises_instead_of_overflowing_the_stack
+    assert_equal "RuntimeError\n", mruby(<<~RUBY)
+      s = "1"
+      300.times { s << "+1" }
+      begin
+        Prism.parse(s)
+      rescue => e
+        p e.class
+      end
+    RUBY
+  end
+
+  def test_a_deep_but_ordinary_tree_is_copied
+    assert_equal "201\n", mruby(<<~RUBY)
+      s = "1"
+      200.times { s << "+1" }
+      p eval(Prism.parse(s).value.slice)
+    RUBY
+  end
+
+  def test_start_column_counts_bytes_after_non_ascii
+    assert_equal "0\n4\n", mruby(<<~RUBY)
+      s = Prism.parse("# \u3042\nfoo\nbar = 1").value.statements.body
+      p s[0].location.start_column
+      p s[1].value.location.start_column - 2
+    RUBY
+  end
 end

@@ -93,11 +93,16 @@ pa_node(pa_ctx *x, const pm_node_t *node)
   if (name == NULL) {
     mrb_raisef(mrb, E_RUNTIME_ERROR, "unknown prism node type: %d", (int) PM_NODE_TYPE(node));
   }
+  if (x->depth >= PA_DEPTH_MAX) {
+    mrb_raisef(mrb, E_RUNTIME_ERROR, "tree too deeply nested (more than %d levels)", PA_DEPTH_MAX);
+  }
   mrb_value obj = mrb_obj_new(mrb, mrb_class_get_under(mrb, x->prism, name), 0, NULL);
   PA_SET(x, obj, "@source", x->source);
   PA_SET(x, obj, "@location", pa_location(x, &node->location));
   PA_SET(x, obj, "@flags", mrb_int_value(mrb, (mrb_int) node->flags));
+  x->depth++;
   pa_fields(x, node, obj);
+  x->depth--;
   return obj;
 }
 
@@ -154,6 +159,7 @@ pa_s_parse(mrb_state *mrb, mrb_value self)
   st.x.mrb = mrb;
   st.x.prism = mrb_class_ptr(self);
   st.x.source = src;
+  st.x.depth = 0;
   st.arena = pm_arena_new();
   st.parser = pm_parser_new(st.arena, (const uint8_t *) RSTRING_PTR(src), (size_t) RSTRING_LEN(src), NULL);
   st.x.parser = st.parser;
