@@ -114,11 +114,28 @@ module Ppism
       end
     end
 
+    # The file tests ppism runs (-e $f): each letter is a named unary operator.
+    FILE_TESTS = "efdszrwxl"
+
+    # -e before an operand, where a value does not come first ($a -e is a
+    # minus) and the letter stands alone, not -e => (a string) nor -s/a/b/.
+    def file_test_here?
+      return false unless peek == "-" && peek(1) && FILE_TESTS.include?(peek(1)) && !value_before?
+      after = peek(2)
+      return false unless after.nil? || [" ", "\t", "$", "(", "\"", "'", "@", ";", ")", "}"].include?(after)
+      k = @pos + 2
+      k += 1 while @src[k] == " " || @src[k] == "\t"
+      !(@src[k] == "=" && @src[k + 1] == ">")
+    end
+
     def lex_one
       c = peek
       if (c == "@" || c == "%" || c == "$") && peek(1) == "*" && last_op?("->")
         @pos += 2
         push(:op, c + "*")
+      elsif file_test_here?
+        push(:ident, "-" + peek(1))
+        @pos += 2
       elsif digit?(c)
         lex_number
       elsif c == "\""
