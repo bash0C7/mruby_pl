@@ -26,6 +26,8 @@ my $r = [1, 2, 3]; print scalar(@$r), " ", $#$r, " ", $#{$r}, "\n";
 my @a; my $p = \@a; my $q = \@a; print $p == $q ? "same" : "diff", "\n";
 ### code-ref-in-hash | 5.0 | dispatch table
 my %ops = (add => sub { $_[0] + $_[1] }); print $ops{add}->(2, 3), "\n";
+### ref-of-my | 5.0 | \my @a, \my %h, \my $s
+my $r = \my @anon; push @$r, 1, 2; my $h = \my %hh; $h->{a} = 1; my $s = \my $sv; $$s = 5; print scalar(@anon), join(",", keys %hh), "$sv\n";
 ### interpolate-deref-sigil | 5.0 | "$$r[1]" and "$$h{k}"
 my @a = (1, 2); my $r = \@a; my %h = (k => "v"); my $hr = \%h; my $s = "x"; my $sr = \$s; print "$$r[1] $$hr{k} $$sr\n";
 ### interpolate-deref-block | 5.0 | "${$r}[0]" and "${$h}{list}->[1]"

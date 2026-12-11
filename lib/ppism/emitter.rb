@@ -996,7 +996,11 @@ module Ppism
     end
 
     def key(k)
-      (k in [:str, value, _]) ? ruby_string(value) : "#{R}.key(#{expr(k)})"
+      case k
+      in [:str, value, _] then ruby_string(value)
+      in [:list, items, _] if items.size > 1 then "#{R}.multi_key([#{items.map { |x| expr(x) }.join(", ")}])"
+      else "#{R}.key(#{expr(k)})"
+      end
     end
 
     # ---- references ------------------------------------------------------
@@ -1012,6 +1016,8 @@ module Ppism
         "#{R}::ScalarRef.new(lambda { #{expr(t)} }, lambda { |_v| #{assign_to(t, "_v")} })"
       in [:list, items, _] then "#{R}.list_ret(#{items.map { |x| make_ref(x) }.join(", ")})"
       in [:anon_sub, *] then expr(t)
+      # \my @a: declare, then refer to what was declared.
+      in [:my | :mylist, [var], _] then "(#{expr(t)}; #{make_ref(var)})"
       else "#{R}::ScalarRef.new(lambda { #{expr(t)} }, nil)"
       end
     end

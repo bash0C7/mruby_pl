@@ -34,6 +34,7 @@ perldata/state-variable
 perldata/special-var-underscore
 perldata/special-var-0-and-comma
 perldata/array-assign-in-scalar-context
+perldata/multi-dimensional-key
 perldata/interpolate-ucfirst-lc
 perlop/arithmetic
 perlop/negative-modulus
@@ -119,6 +120,7 @@ perlref/arrow-chain-omit
 perlref/array-functions-on-ref
 perlref/ref-equality
 perlref/code-ref-in-hash
+perlref/ref-of-my
 perlref/interpolate-deref-sigil
 perlref/interpolate-deref-block
 perlref/interpolate-last-index
