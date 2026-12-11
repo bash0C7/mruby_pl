@@ -6,7 +6,7 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 328 / 328 (100.0%) pass on all three parsers.**
+**Total: 329 / 329 (100.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
@@ -24,7 +24,7 @@ the perldoc of Perl 5.42.
 | more_core | 23 | 23 | 100 |
 | programs | 10 | 10 | 100 |
 | regex_more | 20 | 20 | 100 |
-| io_misc | 17 | 17 | 100 |
+| io_misc | 18 | 18 | 100 |
 
 ## perldata
 
@@ -428,3 +428,4 @@ the perldoc of Perl 5.42.
 | exists-vs-defined | 5.0 | exists true for undef value | ✅ | ✅ | ✅ |
 | line-number-and-unlink | 5.0 | "$." counts lines per handle; close resets it; unlink returns a count | ✅ | ✅ | ✅ |
 | file-tests | 5.0 | -e -f -d -s -z on files and directories, undef for a missing one, $_ by default | ✅ | ✅ | ✅ |
+| in-memory-filehandle | 5.8 | open on \$scalar reads it, or writes and appends to it | ✅ | ✅ | ✅ |

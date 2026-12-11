@@ -4,6 +4,8 @@ module Ppism
     # come back as Exp (code + precedence) so parentheses appear only where
     # Perl needs them.
     class Emitter
+      include Shapes
+
       Exp = Struct.new(:code, :prec)
 
       ATOM = 100
@@ -1023,12 +1025,6 @@ module Ppism
 
       def never_ends?(node)
         node.is_a?(Prism::WhileNode) && node.predicate.is_a?(Prism::TrueNode) && !breaks?(node.statements)
-      end
-
-      def breaks?(node)
-        return false if node.nil?
-        return true if node.is_a?(Prism::BreakNode)
-        node.compact_child_nodes.any? { |c| breaks?(c) }
       end
     end
   end
