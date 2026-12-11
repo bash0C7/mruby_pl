@@ -161,4 +161,18 @@ class RuntimeWithoutBigintTest < Minitest::Test
     assert_equal ["9223372036854775808", "9223372036854775808", "18446744073709551615",
                   "9223372036854775807", "1.84467440737096e+19", "true"], out.lines.map(&:chomp)
   end
+
+  # PicoRuby's regexp engine has no \b (backspace), \a or \e inside a
+  # character class; Perl means the control characters there.
+  def test_pattern_control_escapes_in_a_class_become_hex
+    assert_equal '([\x08\x07\x1b\n"])', Ppism::Runtime.portable_re_src('([\b\a\e\n"])')
+  end
+
+  def test_pattern_word_boundary_outside_a_class_is_kept
+    assert_equal '\bfoo\b[\x08]', Ppism::Runtime.portable_re_src('\bfoo\b[\b]')
+  end
+
+  def test_pattern_escaped_bracket_does_not_open_a_class
+    assert_equal '\[\b\][\]\x08]', Ppism::Runtime.portable_re_src('\[\b\][\]\b]')
+  end
 end

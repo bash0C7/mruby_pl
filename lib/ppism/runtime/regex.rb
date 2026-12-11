@@ -38,8 +38,48 @@ module Ppism
       opts |= Regexp::IGNORECASE if flags.include?("i")
       opts |= Regexp::EXTENDED if flags.include?("x")
       opts |= Regexp::MULTILINE if flags.include?("s")
-      re = Regexp.new(src, opts)
+      re = Regexp.new(portable_re_src(src), opts)
       @re_cache[key] = re
+    end
+
+    CLASS_ESCAPES = { "b" => "\\x08", "a" => "\\x07", "e" => "\\x1b" }
+
+    # Inside [...] Perl's \b is a backspace, \a a bell, \e an escape.
+    # PicoRuby's regexp engine refuses those three in a class, so they are
+    # written as hex there, which every engine reads the same way.
+    def self.portable_re_src(src)
+      return src unless src.include?("\\")
+      out = +""
+      in_class = false
+      i = 0
+      while i < src.size
+        c = src[i]
+        if c == "\\" && i + 1 < src.size
+          n = src[i + 1]
+          out << (in_class && CLASS_ESCAPES[n] ? CLASS_ESCAPES[n] : c + n)
+          i += 2
+          next
+        end
+        if !in_class && c == "["
+          in_class = true
+          out << c
+          i += 1
+          # A ] right after [ or [^ is a member, not the end of the class.
+          if src[i] == "^"
+            out << "^"
+            i += 1
+          end
+          if src[i] == "]"
+            out << "]"
+            i += 1
+          end
+          next
+        end
+        in_class = false if in_class && c == "]"
+        out << c
+        i += 1
+      end
+      out
     end
 
     def self.set_match(md)
