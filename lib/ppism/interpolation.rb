@@ -32,6 +32,11 @@ module Ppism
           j += 1 while digit?(raw[j])
           add(st, [:sv, raw[(i + 1)...j], line])
           i = j
+        elsif c == "$" && raw[i + 1] == ";"
+          # $; (the multi-dimensional key separator), also in a pattern: a
+          # $ that anchors is never followed by ;.
+          add(st, [:sv, ";", line])
+          i += 2
         elsif c == "$" && raw[i + 1] && SPECIAL.include?(raw[i + 1]) && !regex
           add(st, [:sv, raw[i + 1], line])
           i += 2

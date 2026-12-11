@@ -6,15 +6,15 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 302 / 302 (100.0%) pass on all three parsers.**
+**Total: 304 / 304 (100.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
-| perldata | 36 | 36 | 100 |
+| perldata | 37 | 37 | 100 |
 | perlop | 26 | 26 | 100 |
 | perlsyn | 23 | 23 | 100 |
 | perlsub | 18 | 18 | 100 |
-| perlref | 14 | 14 | 100 |
+| perlref | 15 | 15 | 100 |
 | perlfunc_string | 24 | 24 | 100 |
 | perlfunc_list | 25 | 25 | 100 |
 | perlfunc_num | 13 | 13 | 100 |
@@ -66,6 +66,7 @@ the perldoc of Perl 5.42.
 | special-var-underscore | 5.0 | $_ default in for and print | ✅ | ✅ | ✅ |
 | special-var-0-and-comma | 5.0 | $, and $" separators | ✅ | ✅ | ✅ |
 | array-assign-in-scalar-context | 5.0 | scalar(my @w = LIST) counts | ✅ | ✅ | ✅ |
+| multi-dimensional-key | 5.0 | $h{1, 2} joins the keys with $; | ✅ | ✅ | ✅ |
 
 ## perlop
 
@@ -167,6 +168,7 @@ the perldoc of Perl 5.42.
 | array-functions-on-ref | 5.0 | scalar(@$r), $#$r, $#{$r} | ✅ | ✅ | ✅ |
 | ref-equality | 5.0 | two refs to the same thing are == | ✅ | ✅ | ✅ |
 | code-ref-in-hash | 5.0 | dispatch table | ✅ | ✅ | ✅ |
+| ref-of-my | 5.0 | \my @a, \my %h, \my $s | ✅ | ✅ | ✅ |
 
 ## perlfunc_string
 

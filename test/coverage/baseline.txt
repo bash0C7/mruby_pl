@@ -34,6 +34,7 @@ perldata/state-variable
 perldata/special-var-underscore
 perldata/special-var-0-and-comma
 perldata/array-assign-in-scalar-context
+perldata/multi-dimensional-key
 perlop/arithmetic
 perlop/negative-modulus
 perlop/integer-division-result
@@ -115,6 +116,7 @@ perlref/arrow-chain-omit
 perlref/array-functions-on-ref
 perlref/ref-equality
 perlref/code-ref-in-hash
+perlref/ref-of-my
 perlfunc_string/length
 perlfunc_string/substr
 perlfunc_string/substr-lvalue

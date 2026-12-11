@@ -71,6 +71,11 @@ module Ppism
       str(k)
     end
 
+    # $h{1, 2}: the keys joined with $; (perl's multi-dimensional hash).
+    def self.multi_key(ks)
+      ks.map { |k| str(k) }.join(str($ppism_subsep))
+    end
+
     def self.hget(h, k)
       h[k.is_a?(String) ? k : key(k)]
     end
