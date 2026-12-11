@@ -37,6 +37,16 @@ Ppism.capture(src, parser: :lrama) # 実行して、出力を表示せずに Str
 Ppism.demo(src, :descent)          # 実行結果と変換後の Ruby を表示（iOS の REPL 用）
 ```
 
+## ファイルの置き場所
+
+| 場所 | 中身 |
+|---|---|
+| `lib/ppism/` | Ruby の本体（字句解析、descent と Racc のパーサ、Ruby への変換、ランタイム）。CRuby と PicoRuby で同じファイルを使う。読む順は `lib/ppism/files.txt` |
+| `lib/ppism.rb`、`ppism.gemspec` | CRuby から使う入口（rubygem）。`gem "ppism", path: "/path/to/mruby_pl"` で使える。Lrama のパーサは無い |
+| `lib/ppism/ruby_to_perl*` | Ruby → Perl（CRuby だけ。`require "ppism/ruby_to_perl"`） |
+| [`picoruby-ppism/`](picoruby-ppism/README.md) | PicoRuby に組み込む mrbgem。Lrama のパーサ（C）と、`lib/ppism` を irep にまとめる設定 |
+| `grammar/perl_racc.y` | Racc の文法（`lib/ppism/racc_parser.rb` を生成する） |
+
 ## 開発
 
 タスクランナーは [picorake](https://github.com/bash0C7/picorake)。

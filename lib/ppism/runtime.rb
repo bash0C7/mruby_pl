@@ -107,7 +107,7 @@ module Ppism
     end
 
     # Reads the longest leading number, as Perl does with "3abc" or " 2.5x".
-    # Hand-rolled because mrblib cannot rely on Regexp.
+    # Hand-rolled because PicoRuby has no Regexp to rely on.
     def self.parse_number(s)
       i = 0
       i += 1 while i < s.size && (s[i] == " " || s[i] == "\t" || s[i] == "\n")

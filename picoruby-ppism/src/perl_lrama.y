@@ -2,7 +2,7 @@
  * The Perl subset grammar for Lrama (the :lrama strategy).
  * Regenerate perl_lrama.c with `picorake generate:lrama`.
  *
- * It builds the same tree as DescentParser (mrblib/20_descent_parser.rb).
+ * It builds the same tree as DescentParser (lib/ppism/descent_parser.rb).
  * Where the hand-written parser decides by looking at the next token or at
  * where a word stands, yylex does the same and hands the grammar a different
  * terminal, the way Perl's own toke.c feeds perly.y. yylex sees the whole

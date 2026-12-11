@@ -9,12 +9,13 @@
 #
 # Run with CRuby; picorake's aot tasks call it.
 
-unless defined?(Ppism)
-  Dir[File.expand_path("../picoruby-ppism/mrblib/*.rb", __dir__)].sort.each { |f| load f }
-end
+require_relative "../lib/ppism" unless defined?(Ppism)
 
 module Aot
-  RUNTIME_FILES = Dir[File.expand_path("../picoruby-ppism/mrblib/5*_runtime*.rb", __dir__)].sort
+  LIB = File.expand_path("../lib/ppism", __dir__)
+  RUNTIME_FILES = File.readlines(File.join(LIB, "files.txt"), chomp: true)
+                      .select { |n| n == "runtime" || n.start_with?("runtime/") }
+                      .map { |n| File.join(LIB, "#{n}.rb") }
 
   # Inside a module that defines its own print, spinel resolves
   # Kernel.print to that module's print, which then calls itself forever.

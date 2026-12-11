@@ -25,13 +25,13 @@ namespace :mruby do
   end
 end
 
-RACC_GRAMMAR = "picoruby-ppism/grammar/perl_racc.y"
-RACC_PARSER = "picoruby-ppism/mrblib/31_racc_parser.rb"
+RACC_GRAMMAR = "grammar/perl_racc.y"
+RACC_PARSER = "lib/ppism/racc_parser.rb"
 
 namespace :generate do
   # -l keeps the actions as plain `def`s: line conversion wraps them in
   # module_eval on a string, and PicoRuby has no string eval.
-  # The generated `require 'racc/parser.rb'` is dropped: mrblib has no
+  # The generated `require 'racc/parser.rb'` is dropped: PicoRuby has no
   # require, and the parser inherits Ppism::RaccRuntime::Parser instead.
   # The `Ractor.make_shareable(...) if defined?(Ractor)` lines are dropped
   # too: Ractor is never used, and their `if` comes after the tables, more
