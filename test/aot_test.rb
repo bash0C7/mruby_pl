@@ -126,3 +126,26 @@ class AotKernelCliTest < Minitest::Test
     end
   end
 end
+
+# The kernel goes through the spinel-mrbgem in vendor/ (picorake vendor) into a
+# gem that exports both entries; spinel compiles it when mruby is built.
+class AotSpinelMrbgemTest < Minitest::Test
+  VENDOR = File.expand_path("../vendor", __dir__)
+
+  def test_spinel_mrbgem_makes_a_gem_of_the_kernel
+    cli = File.join(VENDOR, "spinel-mrbgem", "spinel-mrbgem.rb")
+    spinel = File.join(VENDOR, "spinel", "bin", "spinel")
+    skip "run picorake vendor first" unless File.exist?(cli) && File.executable?(spinel)
+    pl = File.expand_path("fixtures/fib.pl", __dir__)
+    Dir.mktmpdir do |dir|
+      _, status = Open3.capture2e("ruby", File.expand_path("../tools/aot.rb", __dir__), "kernel", pl, dir)
+      assert status.success?
+      out, status = Open3.capture2e({ "SPINEL" => spinel }, "ruby", cli, File.join(dir, "fib_pl.rb"),
+                                    "FibPl.run", "FibPl.source", "-o", "fib_pl", "-d", dir)
+      assert status.success?, out
+      gem = File.join(dir, "picoruby-fib_pl")
+      assert_equal Aot.kernel(File.read(pl), "fib_pl"), File.read(File.join(gem, "kernel", "fib_pl.rb"))
+      assert_includes File.read(File.join(gem, "mrbgem.rake")), %(entries: ["FibPl.run", "FibPl.source"])
+    end
+  end
+end

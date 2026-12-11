@@ -1,0 +1,12 @@
+# The commits of the trees under vendor/, which git ignores. tools/vendor.rb
+# (picorake vendor) brings each tree to its commit and leaves one already
+# there alone. spinel is the commit in vendor/spinel-mrbgem/spinel.pin, so the
+# two never drift apart.
+picoruby:
+  url: https://github.com/picoruby/picoruby.git
+  ref: 758c574046f079147436367bc5c06f0e469dd0d4
+spinel-mrbgem:
+  url: https://github.com/bash0C7/spinel-mrbgem.git
+  ref: 636e552de1e23546485e9b2a5daed30239507bc5
+spinel:
+  url: https://github.com/matz/spinel.git

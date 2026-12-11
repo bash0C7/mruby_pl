@@ -55,11 +55,15 @@ Ppism.demo(src, :descent)          # 実行結果と変換後の Ruby を表示�
 タスクランナーは [picorake](https://github.com/bash0C7/picorake)。
 
 ```sh
+picorake vendor     # picoruby・spinel-mrbgem・spinel を vendor.yml の commit で vendor/ に揃える
 picorake test       # ホストの mruby（bigint なし。picoruby と同じ条件）を作って全テスト
 picorake coverage   # Perl のどこまでを動かせるかを測り、docs/perl-coverage.md を書き直す
 picorake generate:racc / generate:lrama   # 文法を変えたときに生成し直す
 ```
 
+- 外から借りるものは `vendor/`（git の管理外）に置き、commit は `vendor.yml` で決める。repo の外の path には頼らない。
+  `picorake vendor` は commit が合っていれば何もせず、違えばその commit だけを取ってくる（picoruby は submodule も）。
+  spinel の commit は spinel-mrbgem の `spinel.pin` に従う。`mruby:build` と `aot:build` は先に `vendor` を通す。
 - 正解は `/usr/bin/perl` の出力。fixture（`test/fixtures`）と coverage の probe（`test/coverage/probes`）を perl と突き合わせる。
 - 3方式が同じ木を返すことは `test/parity` で確かめる。約束事は `docs/parser-contract.md`。
 
@@ -129,7 +133,7 @@ picorake aot:bench                 # examples/aot/fib.pl を perl・mruby・spin
 picorake aot:build PL=prog.pl      # build/aot/prog を作る
 ```
 
-spinel は R2P2-darwin の `rake aot:setup` が `build/aot/spinel` に用意したものを使う（`SPINEL=` で差し替えられる）。
+spinel は `vendor/spinel` のものを使う（`picorake vendor` が用意する）。
 
 iOS のアプリに載せるときは、実行ファイルではなく [spinel-mrbgem](https://github.com/bash0C7/spinel-mrbgem) で mrbgem にする。
 `ruby tools/aot.rb kernel prog.pl DIR` が spinel-mrbgem に渡す `DIR/prog_pl.rb` を書く。

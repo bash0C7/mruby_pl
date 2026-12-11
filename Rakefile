@@ -2,11 +2,18 @@
 # Only task / file / namespace / desc / sh (argv form) / ENV are used.
 
 ROOT = Dir.pwd
-PICORUBY_DIR = ENV["PICORUBY_DIR"] || "#{ENV["HOME"]}/ghq/github.com/bash0C7/picoruby"
+# picoruby, spinel and spinel-mrbgem live in vendor/ (git ignores it) at the
+# commits in vendor.yml; the vendor task brings them there.
+PICORUBY_DIR = "#{ROOT}/vendor/picoruby"
 MRUBY_SRC = "#{PICORUBY_DIR}/mrbgems/picoruby-mruby/lib/mruby"
 
 desc "Run the tests (CRuby minitest, plus host mruby through child processes)"
 task default: :test
+
+desc "Bring vendor/ (picoruby, spinel-mrbgem, spinel) to the commits in vendor.yml"
+task :vendor do
+  sh "ruby", "tools/vendor.rb"
+end
 
 desc "Build host mruby with picoruby-ppism, then run every test"
 task test: "mruby:build" do
@@ -17,7 +24,7 @@ namespace :mruby do
   # mruby's own build is a CRuby rake build; picorake only starts it. The
   # bundler variables are dropped so it does not load this project's Gemfile.
   desc "Build host mruby with picoruby-ppism into build/mruby"
-  task :build do
+  task build: "vendor" do
     sh "env", "-u", "BUNDLE_GEMFILE", "-u", "RUBYOPT", "-u", "BUNDLE_BIN_PATH",
        "MRUBY_CONFIG=#{ROOT}/build_config/host.rb",
        "MRUBY_BUILD_DIR=#{ROOT}/build/mruby",
@@ -57,15 +64,13 @@ task coverage: "mruby:build" do
   sh "bundle", "exec", "ruby", "test/coverage/coverage.rb"
 end
 
-# spinel is not vendored: R2P2-darwin's aot:setup clones and builds it into
-# its build/aot, so that copy is the default.
-SPINEL = ENV["SPINEL"] || "#{ENV["HOME"]}/ghq/github.com/bash0C7/R2P2-darwin/build/aot/spinel/bin/spinel"
+SPINEL = "#{ROOT}/vendor/spinel/bin/spinel"
 AOT_PL = ENV["PL"] || "examples/aot/fib.pl"
 AOT_OUT = "build/aot/#{File.basename(AOT_PL, ".pl")}"
 
 namespace :aot do
   desc "Compile a Perl program (PL=, default #{AOT_PL}) to a native binary with spinel into build/aot"
-  task :build do
+  task build: "vendor" do
     sh "mkdir", "-p", "build/aot"
     sh "env", "SPINEL=#{SPINEL}", "ruby", "tools/aot.rb", "build", AOT_PL, AOT_OUT
   end
