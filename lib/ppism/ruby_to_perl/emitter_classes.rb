@@ -153,11 +153,10 @@ module Ppism
           end
         end
         return nil unless Type.obj?(rt)
+        return nil if name == :nil?
+        builtin = obj_builtin(expr(recv), node)
+        return builtin if builtin
         case name
-        when :class then Exp.new("ref(#{expr(recv).code})", ATOM)
-        when :is_a?, :kind_of? then Exp.new("#{paren(expr(recv), ATOM)}->isa(#{perl_str(args(node)[0].name.to_s)})", ATOM)
-        when :instance_of? then binary("eq", Exp.new("ref(#{expr(recv).code})", ATOM), Exp.new(perl_str(args(node)[0].name.to_s), ATOM), EQ)
-        when :nil? then nil
         when :!=
           eq = method_call(expr(recv), node, obj_cands(rt, :==), :==)
           Exp.new("!#{paren(eq, UNARY)}", UNARY)
@@ -186,6 +185,15 @@ module Ppism
         op == :/ ? binary("/", l, r, MUL) : binary(op.to_s, l, r, NUM_OPS[op])
       end
 
+      def obj_builtin(recv, node)
+        case node.name
+        when :class then Exp.new("ref(#{recv.code})", ATOM)
+        when :is_a?, :kind_of? then Exp.new("#{paren(recv, ATOM)}->isa(#{perl_str(args(node)[0].name.to_s)})", ATOM)
+        when :instance_of?
+          binary("eq", Exp.new("ref(#{recv.code})", ATOM), Exp.new(perl_str(args(node)[0].name.to_s), ATOM), EQ)
+        end
+      end
+
       def obj_cands(rt, name) = Type.classes(rt).flat_map { |c| @types.candidates(@types.classes[c], name) }.uniq
 
       # A call with no receiver, or self, in a method of a class.
@@ -195,6 +203,9 @@ module Ppism
         singleton = @method[:kind] == :singleton
         if singleton && name == :new
           return Exp.new("$class->new#{arg_list(args(node).map { |a| paren(expr(a), ASSIGN) })}", ATOM)
+        end
+        if !singleton && %i[class is_a? kind_of? instance_of?].include?(name)
+          return obj_builtin(recv, node)
         end
         cands = @types.candidates(@class, name, singleton)
         return method_call(recv, node, cands) unless cands.empty?
@@ -217,6 +228,9 @@ module Ppism
       def obj_method(t, e, name, node)
         missing = Type.classes(t).reject { |c| @types.find_method(@types.classes[c], name) }
         fail!("#{name} of #{missing[0]}, which does not define #{name}", node) unless missing.empty?
+        # puts / "#{}" take to_s only when it gives a String.
+        rets = obj_cands(t, name).map { |m| m[:builtin] || m[:ret] }
+        fail!("#{name} that does not return a String", node) unless rets.all? { |r| r == Type::STR }
         Exp.new("#{paren(e, ATOM)}->#{name}", ATOM)
       end
 

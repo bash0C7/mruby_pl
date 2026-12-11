@@ -29,6 +29,7 @@ module Ppism
           @def_stack = []
           @class_stack = []
           @rescue_depth = 0
+          @seen_classes = []
           type(@program.statements)
           return self unless @changed
         end

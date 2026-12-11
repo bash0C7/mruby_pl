@@ -114,6 +114,37 @@ class R2PBlockTest < Minitest::Test
     RUBY
   end
 
+  def test_retry_around_a_yield
+    assert_same_as_ruby(<<~RUBY)
+      def with_retry(times)
+        tries = 0
+        begin
+          tries += 1
+          yield tries
+        rescue ArgumentError => e
+          puts "try \#{tries} failed: \#{e.message}"
+          retry if tries < times
+          "gave up"
+        end
+      end
+      puts with_retry(3) { |t| raise ArgumentError, "nope" if t < 3; "ok on \#{t}" }
+      puts with_retry(2) { |t| raise ArgumentError, "nope" }
+    RUBY
+  end
+
+  def test_return_from_the_def_inside_an_each_that_yields
+    assert_same_as_ruby(<<~RUBY)
+      def find_first(list)
+        list.each do |x|
+          return x if yield(x)
+        end
+        nil
+      end
+      p find_first([1, 2, 3, 4]) { |x| x > 2 }
+      p find_first([1, 2]) { |x| x > 2 }
+    RUBY
+  end
+
   def test_the_perl_passes_a_code_ref
     perl = perl_body("def f(x)\n  yield x\nend\nf(1) { |v| puts v }")
     assert_includes perl, "sub {"

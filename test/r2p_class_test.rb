@@ -238,6 +238,57 @@ class R2PClassTest < Minitest::Test
     RUBY
   end
 
+  def test_self_class_and_a_default_argument_to_initialize
+    assert_same_as_ruby(<<~RUBY)
+      class Box
+        def initialize(v = 5)
+          @v = v
+        end
+        def to_s = "\#{self.class}(\#{@v})"
+        def big? = @v > 3
+      end
+      puts Box.new, Box.new(1)
+      puts Box.new.big?, Box.new(1).is_a?(Box)
+    RUBY
+  end
+
+  def test_a_linked_list_that_yields
+    assert_same_as_ruby(<<~RUBY)
+      class Node
+        attr_accessor :value, :next_node
+        def initialize(value, next_node = nil)
+          @value = value
+          @next_node = next_node
+        end
+      end
+      class LinkedList
+        def initialize
+          @head = nil
+        end
+        def push(v)
+          @head = Node.new(v, @head)
+          self
+        end
+        def each
+          n = @head
+          while n
+            yield n.value
+            n = n.next_node
+          end
+        end
+        def to_a
+          out = []
+          each { |v| out << v }
+          out
+        end
+      end
+      list = LinkedList.new.push(1).push(2).push(3)
+      list.each { |v| print v, " " }
+      puts
+      p list.to_a
+    RUBY
+  end
+
   def test_the_perl_is_a_package_with_bless
     perl = perl_body("class P\n  def initialize(v)\n    @v = v\n  end\n  def v = @v\nend\nputs P.new(1).v")
     assert_includes perl, "package P {"
@@ -256,6 +307,14 @@ class R2PClassTest < Minitest::Test
     assert_unsupported(point + "p [P.new(2), P.new(1)].sort.size", /line 7.*sort/)
     assert_unsupported(point + "h = {P.new(1) => 1}\nputs h.size", /line 7.*hash keys/)
     assert_unsupported(point + "p P.new(1)", /line 7.*inspect/)
+  end
+
+  def test_a_class_used_before_its_statement_is_unsupported
+    assert_unsupported("x = P.new\nclass P\nend", /line 1.*before/)
+  end
+
+  def test_to_s_that_is_not_a_string_is_unsupported
+    assert_unsupported("class Q\n  def to_s = 5\nend\nputs Q.new", /line 4.*String/)
   end
 
   def test_reopening_a_class_is_unsupported

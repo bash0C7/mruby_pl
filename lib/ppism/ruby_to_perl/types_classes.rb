@@ -189,6 +189,7 @@ module Ppism
         when Prism::SelfNode then self_type(node)
         when Prism::ConstantReadNode
           raise Unsupported.new("constant #{node.name}", node) unless @classes.key?(node.name)
+          class_ref(node, node.name)
           Type::CLS
         when Prism::BeginNode then begin_type(node)
         when Prism::RescueModifierNode
@@ -215,9 +216,19 @@ module Ppism
         end
       end
 
+      # Top-level code runs in order: a class is there only after its
+      # class statement (Perl's package is there from the start).
+      def class_ref(node, name)
+        info = @classes[name]
+        return info unless info && !info[:builtin] && @def_stack.empty? && @class_stack.empty?
+        raise Unsupported.new("#{name} used before its class statement", node) unless @seen_classes.include?(name)
+        info
+      end
+
       def class_body(node)
         info = @classes[node.name]
         raise Unsupported.new("class inside another statement", node) unless info && info[:node].equal?(node) && @def_stack.empty?
+        @seen_classes << node.name
         @class_stack.push(info)
         node.body.body.each do |s|
           next unless s.is_a?(Prism::DefNode)
@@ -293,6 +304,7 @@ module Ppism
         r.exceptions.map do |e|
           ok = e.is_a?(Prism::ConstantReadNode) && @classes.key?(e.name) && exception_class?(@classes[e.name])
           raise Unsupported.new("rescue #{e.slice}", e) unless ok
+          class_ref(e, e.name)
           record(e, Type::CLS)
           @classes[e.name]
         end
@@ -309,7 +321,7 @@ module Ppism
         raise Unsupported.new("raise with #{as.size} arguments", node) if as.size > 2
         first = as[0]
         if first.is_a?(Prism::ConstantReadNode)
-          info = @classes[first.name]
+          info = class_ref(first, first.name)
           raise Unsupported.new("raise #{first.slice}", first) unless info && exception_class?(info)
           record(first, Type::CLS)
           new_object(node, info, as.drop(1).map { |a| type(a) })
@@ -441,7 +453,7 @@ module Ppism
         return nil if recv.is_a?(Prism::ConstantPathNode)
         return nil if recv.is_a?(Prism::ConstantReadNode) && !@classes.key?(recv.name)
         if recv.is_a?(Prism::ConstantReadNode)
-          info = @classes[recv.name]
+          info = class_ref(recv, recv.name)
           record(recv, Type::CLS)
           at = args.map { |a| type(a) }
           return new_object(node, info, at) if name == :new && !node.block
@@ -467,6 +479,11 @@ module Ppism
         end
         return nil unless Type.obj?(rt)
         at = args.map { |a| type(a) }
+        obj_builtin(node, name, args) || obj_call(node, rt, name, at)
+      end
+
+      # What every object has: class, is_a?, nil?, != from ==.
+      def obj_builtin(node, name, args, rt = nil)
         case name
         when :class then return Type::CLS
         when :is_a?, :kind_of?, :instance_of?
@@ -474,9 +491,9 @@ module Ppism
           raise Unsupported.new("#{name} with this argument", node) unless ok
           return Type::BOOL
         when :nil? then return Type::BOOL
-        when :!= then return Type.join(obj_call(node, rt, :==, at), Type::BOOL)
+        when :!= then return Type.join(obj_call(node, rt || type(node.receiver), :==, args.map { |a| type(a) }), Type::BOOL)
         end
-        obj_call(node, rt, name, at)
+        nil
       end
 
       def obj_call(node, rt, name, at)
@@ -495,6 +512,9 @@ module Ppism
         name = node.name
         singleton = m && m[:kind] == :singleton
         if ctx && m && m[:owner]
+          if m[:kind] == :instance && %i[class is_a? kind_of? instance_of?].include?(name)
+            return obj_builtin(node, name, args, Type.obj(ctx[:name]))
+          end
           at = args.map { |a| type(a) }
           return new_object(node, ctx, at, true) if singleton && name == :new && !node.block
           cands = candidates(ctx, name, singleton)
