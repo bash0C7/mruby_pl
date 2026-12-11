@@ -24,9 +24,10 @@ module Ppism
       Emitter.new(result.value, types, src).emit
     end
 
-    # The REPL front: the Perl first, then what the Ruby itself prints, so
-    # the output can run to the end with no marker after it. Problems are
-    # printed, not raised, because the caller is a UI that shows only output.
+    # The REPL front: the Perl first, then what the Ruby itself prints and
+    # whether the Perl, run back through ppism, prints the same. The output
+    # comes last so the UI can take it to the end. Problems are printed, not
+    # raised, because the caller is a UI that shows only output.
     def self.demo(src)
       begin
         perl = convert(src)
@@ -42,20 +43,31 @@ module Ppism
       puts "# Perl (ruby_to_perl)"
       print perl
       puts "# Output"
-      begin
-        Object.new.instance_eval { eval(src, binding) }
-      rescue => e
-        puts "#{e.class}: #{e.message}"
-      end
+      out = Sandbox.run(src)
+      print out
+      puts unless out.empty? || out.end_with?("\n")
+      puts round_trip(perl, out)
+    end
+
+    # The device has no perl, but ppism runs Perl: the Perl turned back into
+    # Ruby and run must print what the Ruby printed.
+    def self.round_trip(perl, out)
+      back = Ppism.capture(perl)
+      return "round trip (Perl -> ppism -> Ruby): OK" if back == out
+      "round trip (Perl -> ppism -> Ruby): DIFFERENT\n#{back}"
+    rescue => e
+      "round trip (Perl -> ppism -> Ruby): ppism could not run the Perl (#{e.class}: #{e.message})"
     end
   end
 end
 
 unless RUBY_ENGINE == "mruby"
+  require_relative "../ppism"
   require_relative "ruby_to_perl/type"
   require_relative "ruby_to_perl/types"
   require_relative "ruby_to_perl/prelude"
   require_relative "ruby_to_perl/emitter"
   require_relative "ruby_to_perl/emitter_collections"
   require_relative "ruby_to_perl/emitter_runtime"
+  require_relative "ruby_to_perl/sandbox"
 end
