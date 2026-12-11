@@ -6,7 +6,7 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 308 / 308 (100.0%) pass on all three parsers.**
+**Total: 310 / 310 (100.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
@@ -18,13 +18,13 @@ the perldoc of Perl 5.42.
 | perlfunc_string | 24 | 24 | 100 |
 | perlfunc_list | 25 | 25 | 100 |
 | perlfunc_num | 13 | 13 | 100 |
-| perlre | 19 | 19 | 100 |
+| perlre | 20 | 20 | 100 |
 | oo_and_misc | 30 | 30 | 100 |
 | modern | 15 | 15 | 100 |
 | more_core | 20 | 20 | 100 |
 | programs | 10 | 10 | 100 |
 | regex_more | 20 | 20 | 100 |
-| io_misc | 15 | 15 | 100 |
+| io_misc | 16 | 16 | 100 |
 
 ## perldata
 
@@ -268,6 +268,7 @@ the perldoc of Perl 5.42.
 | prematch-postmatch | 5.0 | $` $& $' | ✅ | ✅ | ✅ |
 | split-with-captures | 5.0 | split /(,)/ keeps separators | ✅ | ✅ | ✅ |
 | regex-modifiers-x | 5.0 | /x allows spaces and comments | ✅ | ✅ | ✅ |
+| pos-after-match-g | 5.0 | pos($s) after each m//g | ✅ | ✅ | ✅ |
 
 ## oo_and_misc
 
@@ -408,3 +409,4 @@ the perldoc of Perl 5.42.
 | hash-slice-assign | 5.0 | @h{qw(a b)} = (1, 2) | ✅ | ✅ | ✅ |
 | array-negative-slice | 5.0 | @a[-2, -1] | ✅ | ✅ | ✅ |
 | exists-vs-defined | 5.0 | exists true for undef value | ✅ | ✅ | ✅ |
+| line-number-and-unlink | 5.0 | "$." counts lines per handle; close resets it; unlink returns a count | ✅ | ✅ | ✅ |

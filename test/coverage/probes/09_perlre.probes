@@ -36,3 +36,5 @@ my $dna = "AACGT"; my $n = ($dna =~ tr/A//); print "$n\n";
 print join("|", split(/(,)/, "a,b")), "\n";
 ### regex-modifiers-x | 5.0 | /x allows spaces and comments
 print "abc" =~ / a  b  c /x ? "y" : "n", "\n";
+### pos-after-match-g | 5.0 | pos($s) after each m//g
+my $w = "foo bar baz"; while ($w =~ /(\w+)/g) { print pos($w), " " } print defined pos($w) ? "def" : "undef", "\n";

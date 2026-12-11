@@ -196,6 +196,7 @@ perlre/tr-return-count
 perlre/prematch-postmatch
 perlre/split-with-captures
 perlre/regex-modifiers-x
+perlre/pos-after-match-g
 oo_and_misc/package-and-sub
 oo_and_misc/bless-and-method
 oo_and_misc/inheritance-isa
@@ -306,3 +307,4 @@ io_misc/unless-modifier-with-complex
 io_misc/hash-slice-assign
 io_misc/array-negative-slice
 io_misc/exists-vs-defined
+io_misc/line-number-and-unlink
