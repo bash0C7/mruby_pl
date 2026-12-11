@@ -7,6 +7,7 @@
 unless RUBY_ENGINE == "mruby"
   require_relative "ppism/errors"
   require_relative "ppism/parse_result"
+  require_relative "ppism/node"
   require_relative "ppism/lexer"
   require_relative "ppism/interpolation"
   require_relative "ppism/descent_parser"
