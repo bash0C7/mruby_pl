@@ -1,6 +1,6 @@
-# mruby_pl — Perl on PicoRuby
+# mruby.pl — Perl on PicoRuby
 
-Perl のサブセットを、PicoRuby（mruby VM）のバイトコードにして動かす。
+Perl を、PicoRuby（mruby VM）のバイトコードにして動かす。
 gem の名前は **picoruby-ppism**（prism が Ruby のパーサなら、ppism は Perl のパーサ）。
 
 ```
@@ -16,12 +16,24 @@ Perl ソース
 Ruby のソースを中間言語にしているので、バイトコードの生成は PicoRuby が持っている
 コンパイラをそのまま使える。生成された Ruby は読めるので、変換の様子をそのまま見せられる。
 
+| 向き | 何をする | どこで動く |
+|---|---|---|
+| Perl → Ruby | Perl を Ruby にして PicoRuby の VM で動かす（パーサは3方式） | ホストの mruby、iPhone・iPad・Mac の REPL |
+| Perl AOT | 変換後の Ruby を spinel でネイティブにする | ホストの実行ファイル、REPL の Perl AOT（fib(32) が7倍速） |
+| Ruby → Perl | Ruby を Perl のソースにする（逆向き。往復もできる） | ホストの CRuby |
+
+- Perl の対応範囲: perldoc（5.42）の分野ごとの probe で 302/302（3方式とも）。[docs/perl-coverage.md](docs/perl-coverage.md)
+- テスト: `picorake test` で 338 runs（2026-12-11）。正解は `/usr/bin/perl` と `ruby` の出力。
+
+<img src="docs/images/ios-repl-perl-modern.png" alt="iPhone の REPL で Perl 5.40 の class を動かしたところ" width="200"> <img src="docs/images/ios-repl-perl-aot.png" alt="Perl AOT: fib(32) をインタプリタとネイティブで走らせ、出力が一致して7.2倍" width="200"> <img src="docs/images/ios-repl-rake.png" alt="Rake: アプリ内の Rakefile を picorake が走らせる" width="200">
+
 ## 使い方
 
 ```ruby
 Ppism.parse(src, parser: :lrama)   # => Ppism::ParseResult（#value が木、#errors）
 Ppism.to_ruby(src)                 # => Ruby のソース
 Ppism.run(src, parser: :racc)      # 実行する
+Ppism.capture(src, parser: :lrama) # 実行して、出力を表示せずに String で返す
 Ppism.demo(src, :descent)          # 実行結果と変換後の Ruby を表示（iOS の REPL 用）
 ```
 
@@ -40,7 +52,7 @@ picorake generate:racc / generate:lrama   # 文法を変えたときに生成し
 
 ## Ruby → Perl（逆向き）
 
-Ruby のサブセットを Perl のソースにする。ホストの CRuby で動く（Ruby の構文解析は prism gem）。
+Ruby を Perl のソースにする。ホストの CRuby で動く（Ruby の構文解析は prism gem）。
 正解は「変換した Perl を `/usr/bin/perl` で動かした出力 == 元の Ruby の出力」。
 
 ```sh
@@ -66,15 +78,24 @@ Ppism::RubyToPerl.convert(src)   # => Perl のソース（require "./lib/ppism/r
 
 ## iPhone・iPad・Mac で動かす
 
-[R2P2-darwin](https://github.com/bash0C7/R2P2-darwin) の REPL アプリに組み込んでいる。
-Ruby / Perl と、パーサ3方式を画面で切り替えられる。結果は Output（プログラムが出したもの）と
-Ruby（Perl がなった Ruby）に分けて出し、Output には成否と実行時間を添える。
+[R2P2-darwin](https://github.com/bash0C7/R2P2-darwin) の REPL アプリ（examples/ios/repl）に組み込んでいる。
+画面の上で4つを切り替える。
 
-<img src="docs/images/ios-repl-perl-modern.png" alt="iPhone の Simulator で Perl 5.40 の class を動かしたところ" width="260"> <img src="docs/images/ipad-repl-perl.png" alt="iPad では左に Perl、右に Output と Ruby が並ぶ" width="420">
+| 言語 | 何を見せるか |
+|---|---|
+| Ruby | PicoRuby そのもの（インタプリタ・AOT・GPU のベンチ） |
+| Perl | Perl を書いて Run。Output（プログラムが出したもの）と Ruby（Perl がなった Ruby）を分けて出す。パーサは descent / racc / lrama から選ぶ |
+| Perl AOT | アプリに焼き込んだ Perl（fib(32)）を、インタプリタとネイティブの両方で走らせ、出力の一致と速さを比べる |
+| Rake | アプリ内の Rakefile を [picorake](https://github.com/bash0C7/picorake) で走らせる（タスクの一覧、実行順、実行） |
+
+Output には成否と実行時間を添える。iPad と Mac では左に編集、右に Output と Ruby が並ぶ。
+
+<img src="docs/images/ipad-repl-perl.png" alt="iPad では左に Perl、右に Output と Ruby が並ぶ" width="480">
 
 Mac では同じ iPad のコードを Mac Catalyst で動かす（Xcode に Apple ID が無くても起動できる）。
 R2P2-darwin で `rake ios:repl:mac:all`、Perl で始めるなら `APP_LAUNCH_ARGS=--perl rake ios:repl:mac:run`。
-詳しい勘所は R2P2-darwin の `examples/ios/repl/README_jp.md` にある。
+ビルドの手順と勘所は R2P2-darwin の `examples/ios/repl/README_jp.md` にある。
+Perl AOT の gem はビルドの生成物なので、iOS をビルドする前に R2P2-darwin で `rake aot:setup aot:regen` を通す。
 
 記録は `docs/notes/2026-12-ios-baseline.md`。
 
@@ -94,6 +115,8 @@ iOS のアプリに載せるときは、実行ファイルではなく [suppify]
 Perl のプログラム全体が、呼ぶと出力を String で返す `prog_pl` になり、元の Perl は `prog_pl_source` で取れる
 （ほかのメソッドは書き出さない）。R2P2-darwin の REPL は、これと `Ppism.capture`（インタプリタの出力を String で返す）を並べて、
 出力の一致と時間を比べる。
+
+REPL の Perl AOT の画面では、iPhone の Simulator で fib(32) がインタプリタ 1.28s、ネイティブ 0.18s（7.2倍）。
 
 fib(32) の実時間（Apple Silicon の Mac、2026-12-11）:
 
