@@ -1,0 +1,82 @@
+name: test
+
+# picorake test on macOS (the machine the iOS apps are built on) and on Linux,
+# plus Ruby -> Perl on host mruby. Everything outside the repo comes from a
+# pinned commit: picorake from PICORAKE_REF, the rest from vendor.yml.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      PICORAKE_REF: df6dc4d56640aa90e6ca6295e5bde727b4d4c202
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+
+      - name: Restore picorake
+        id: picorake
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/picorake
+          key: picorake-${{ runner.os }}-${{ env.PICORAKE_REF }}
+
+      - name: Build picorake
+        if: steps.picorake.outputs.cache-hit != 'true'
+        run: |
+          git init -q "$HOME/picorake"
+          git -C "$HOME/picorake" fetch -q --depth 1 https://github.com/bash0C7/picorake.git "$PICORAKE_REF"
+          git -C "$HOME/picorake" checkout -q FETCH_HEAD
+          "$HOME/picorake/bin/picoruby-vm" ensure
+
+      - name: Save picorake
+        if: steps.picorake.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/picorake
+          key: picorake-${{ runner.os }}-${{ env.PICORAKE_REF }}
+
+      - run: echo "$HOME/picorake/vendor/picoruby/build/host/bin" >> "$GITHUB_PATH"
+
+      - name: Restore vendor
+        id: vendor
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            vendor/picoruby
+            vendor/spinel
+            vendor/spinel-mrbgem
+          key: vendor-${{ runner.os }}-${{ hashFiles('vendor.yml') }}
+
+      - run: picorake vendor
+
+      - name: Save vendor
+        if: steps.vendor.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            vendor/picoruby
+            vendor/spinel
+            vendor/spinel-mrbgem
+          key: vendor-${{ runner.os }}-${{ hashFiles('vendor.yml') }}
+
+      - run: picorake test
+
+      - run: picorake r2p:mruby_parity
