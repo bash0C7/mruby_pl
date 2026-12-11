@@ -145,4 +145,38 @@ class SemanticsTest < Minitest::Test
   def test_return_of_a_code_ref_call_in_scalar_context
     assert_like_perl('my $f = sub { return "x" }; sub g { return $f->() } my $v = g(); print "$v\n";')
   end
+
+  # use parent -norequire, "Base": the double-quoted name has nothing to
+  # interpolate, so it names the parent as a single-quoted one does.
+  PARENT_DQ = 'package Base { sub new { my ($c, %a) = @_; return bless {%a}, $c } sub hi { my ($s) = @_; return "hi " . $s->{n} } } ' \
+              'package Kid { use parent -norequire, "Base"; } package main; print Kid->new(n => 7)->hi, "\n";'
+
+  def test_use_parent_with_a_double_quoted_name_in_every_parser
+    expected, = Open3.capture2("/usr/bin/perl", "-e", PARENT_DQ)
+    Ppism.available_parsers.each do |parser|
+      assert_equal expected, Ppism.capture(PARENT_DQ, parser: parser), parser.to_s
+    end
+    out, status = run_mruby_code("print Ppism.capture(#{PARENT_DQ.inspect}, parser: :lrama)")
+    assert status.success?, out
+    assert_equal expected, out
+  end
+
+  # Perl defines subs and runs use parent before the program starts, so a
+  # package block placed after the code that uses it still works.
+  def test_package_block_after_its_use
+    assert_like_perl('print Kid->new->hi, "\n"; package Base { sub new { return bless {}, shift } sub hi { return "hi" } } package Kid { use parent -norequire, "Base"; }')
+  end
+
+  def test_package_block_statements_still_run_in_place
+    assert_like_perl('print "a\n"; package P { print "b\n"; sub f { return "f" } } print "c ", P::f(), "\n";')
+  end
+
+  # SUPER:: starts from the parent of the package the method is in, not of
+  # the object's class: a two-level chain of SUPER calls must not loop.
+  def test_super_is_relative_to_the_current_package
+    assert_like_perl('package A { sub new { my ($c) = @_; my $s = bless {}, $c; $s->init; return $s } sub init { $_[0]{log} .= "A" } } ' \
+                     'package B { use parent -norequire, "A"; sub init { my ($s) = @_; $s->SUPER::init; $s->{log} .= "B" } } ' \
+                     'package C { use parent -norequire, "B"; sub init { my ($s) = @_; $s->SUPER::init; $s->{log} .= "C" } } ' \
+                     'package main; print C->new->{log}, "\n";')
+  end
 end

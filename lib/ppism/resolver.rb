@@ -251,8 +251,16 @@ module Ppism
         @package = saved
         [:package_block, n[1], body, n[3]]
       when :package_name then [:package_name, @package, n[-1]]
+      # SUPER:: is the parent of the package the call is written in; the
+      # object's own class would be the wrong start (B's SUPER from a C).
+      when :method
+        m = n.map { |c| node(c) }
+        m[2] = "#{@package}::#{n[2]}" if n[2].is_a?(String) && n[2].start_with?("SUPER::")
+        m
       when :class then resolve_class(n)
-      when :use_parent then [:isa_assign, @package, [:list, n[1].map { |x| [:str, x, n[2]] }, n[2]], n[2]]
+      # :use_isa, not :isa_assign: it runs at compile time, an assignment to
+      # @ISA where it stands.
+      when :use_parent then [:use_isa, @package, [:list, n[1].map { |x| [:str, x, n[2]] }, n[2]], n[2]]
       when :sub
         was = @in_sub
         saved_name = @sub_name

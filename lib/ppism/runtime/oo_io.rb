@@ -89,10 +89,13 @@ module Ppism
       klass = class_of(inv)
       raise Die.new("Can't call method \"#{name}\" on an undefined value") if inv.nil?
       raise Die.new("Can't call method \"#{name}\" on unblessed reference") if klass.nil?
-      if name.start_with?("SUPER::")
-        name = name[7..-1]
+      at = name.start_with?("SUPER::") ? 0 : name.index("::SUPER::")&.+(2)
+      if at
+        # Pkg::SUPER::m (the resolver adds Pkg): Pkg's parents, not klass's.
+        from = at == 0 ? klass : name[0, at - 2]
+        name = name[(at + 7)..-1]
         fn = nil
-        ((@isa ||= {})[klass] || []).each { |p| fn ||= resolve_method(p, name) }
+        ((@isa ||= {})[from] || []).each { |p| fn ||= resolve_method(p, name) }
       else
         fn = resolve_method(klass, name)
       end

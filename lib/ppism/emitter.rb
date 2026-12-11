@@ -79,8 +79,11 @@ module Ppism
       @label = nil
       subs = resolved[1].select { |s| s[0] == :sub }
       rest = resolved[1].reject { |s| s[0] == :sub }
-      # Perl defines every sub before the program runs; Ruby defines a method
-      # when execution reaches `def`, so the subs go first.
+      # Perl defines every sub, and runs every use parent, before the program
+      # runs; Ruby defines a method when execution reaches `def`, so they go
+      # first, the ones inside package blocks too. The blocks' other
+      # statements stay where they are.
+      rest = rest.map { |s| take_compile_time(s, subs) }
       subs.each { |s| emit_stmt(s, 0) }
       emit_stmts(rest, 0)
       # On the first line, so the Ruby lines still match the Perl lines.
@@ -90,6 +93,16 @@ module Ppism
     end
 
     private
+
+    def take_compile_time(s, into)
+      return s unless s[0] == :package_block
+      kept = s[2][1].reject do |t|
+        early = t[0] == :sub || t[0] == :use_isa
+        into << t if early
+        early
+      end
+      [s[0], s[1], [s[2][0], kept.map { |t| take_compile_time(t, into) }, *s[2][2..-1]], *s[3..-1]]
+    end
 
     def empty_value(name)
       return "[]" if name.end_with?("_ary")
@@ -746,7 +759,7 @@ module Ppism
       when :qr then "#{R}.qr(#{pattern(e[1])}, #{e[2].inspect})"
       when :readline then readline(e)
       when :package_name then ruby_string(e[1] || "main")
-      when :isa_assign then "#{R}.set_isa(#{e[1].inspect}, #{list(e[2])})"
+      when :isa_assign, :use_isa then "#{R}.set_isa(#{e[1].inspect}, #{list(e[2])})"
       when :fh then fh(e)
       else
         raise ParseError.new("cannot translate #{e[0]}", e[-1])
