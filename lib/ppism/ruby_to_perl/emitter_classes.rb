@@ -289,7 +289,7 @@ module Ppism
       # like select has just made is new, so a copy of it is as good.
       def each_proc_ret(node, depth)
         recv = node.receiver
-        if plain?(recv) || recv.is_a?(Prism::InstanceVariableReadNode)
+        if plain?(recv)
           return [proc_each_stmt(node, depth), ind(depth) + ret_line(expr(recv).code)]
         end
         fresh_list = recv.is_a?(Prism::CallNode) && LIST_METHODS.include?(recv.name)

@@ -257,20 +257,35 @@ module Ppism
         r = node.rescue_clause
         while r
           classes = rescue_classes(r)
+          narrowed = false
           if r.reference
             tgt = r.reference
             raise Unsupported.new("rescue => into this target", tgt) unless tgt.is_a?(Prism::LocalVariableTargetNode)
+            t = classes.reduce(Type::NONE) { |a, c| Type.join(a, Type.obj(c[:name])) }
             # nil when nothing was raised, as the variable is still read.
-            t = classes.reduce(Type::NIL) { |a, c| Type.join(a, Type.obj(c[:name])) }
-            join_var(scope_at(tgt.depth), tgt.name, t)
+            join_var(scope_at(tgt.depth), tgt.name, Type.join(t, Type::NIL))
+            # Each clause names its own classes: one e serves several clauses.
+            unless assigns?(r.statements, tgt.name)
+              (@narrow ||= []).push([scope_at(tgt.depth), tgt.name, t])
+              narrowed = true
+            end
           end
           @rescue_depth += 1
           result = Type.join(result, type(r.statements))
           @rescue_depth -= 1
+          @narrow.pop if narrowed
           r = r.subsequent
         end
         type(node.ensure_clause.statements) if node.ensure_clause
         result
+      end
+
+      def assigns?(node, name)
+        return false if node.nil?
+        writes = [Prism::LocalVariableWriteNode, Prism::LocalVariableOperatorWriteNode, Prism::LocalVariableOrWriteNode,
+                  Prism::LocalVariableAndWriteNode, Prism::LocalVariableTargetNode]
+        return true if writes.any? { |k| node.is_a?(k) } && node.name == name
+        node.compact_child_nodes.any? { |c| assigns?(c, name) }
       end
 
       def rescue_classes(r)

@@ -564,8 +564,9 @@ module Ppism
         end
       end
 
+      # A variable: reading it twice is the same as reading it once.
       def plain?(node)
-        node.is_a?(Prism::LocalVariableReadNode)
+        node.is_a?(Prism::LocalVariableReadNode) || node.is_a?(Prism::InstanceVariableReadNode)
       end
 
       # ---- expressions
@@ -1011,7 +1012,7 @@ module Ppism
           # which is what they return.
           if node.block.is_a?(Prism::BlockNode) && node.receiver && (loop = block_stmt(node, depth))
             recv = node.receiver
-            fail!("#{node.name} with a block as the value of a def", node) unless plain?(recv) || recv.is_a?(Prism::InstanceVariableReadNode)
+            fail!("#{node.name} with a block as the value of a def", node) unless plain?(recv)
             return loop + [pad + ret_line(expr(recv).code)]
           end
         when Prism::RetryNode, Prism::NextNode, Prism::BreakNode then return stmt(node, depth, declare)

@@ -40,6 +40,8 @@ module Ppism
 
       def var(scope, name)
         return Type::PL if scope == :globals && name == :$ppism_topic
+        n = @narrow && @narrow.reverse.find { |s, v, _| s.equal?(scope) && v == name }
+        return n[2] if n
         (@vars[scope] ||= {})[name] || Type::NONE
       end
 
