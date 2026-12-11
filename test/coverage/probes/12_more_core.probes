@@ -43,3 +43,9 @@ my @t = localtime(0); print scalar(@t), "\n";
 printf("%.2f %.0f\n", 2.675, 0.5);
 ### chained-method-calls | 5.0 | method chaining returns self
 package B; sub new { bless {v => []}, shift } sub add { my ($s, $x) = @_; push @{$s->{v}}, $x; $s } sub all { @{$_[0]{v}} } package main; print join(",", B->new->add(1)->add(2)->all), "\n";
+### use-constant | 5.004 | use constant NAME => value, and NAME * 2
+use constant PI => 3.14159; use constant { E => 2.718, NAME => "x" }; print PI, " ", E, " ", NAME, " ", PI * 2, " ", PI + E, "\n";
+### use-constant-list | 5.004 | a list constant and a false one
+use constant LIST => (1, 2, 3); use constant DEBUG => 0; use constant DAYS => qw(Mon Tue); my @l = LIST; my @d = (DAYS); print scalar(@l), " ", (LIST)[1], " ", DEBUG ? "d" : "nd", " @d\n";
+### use-constant-keys-and-packages | 5.004 | $h{PI} stays a string; Foo::MAX
+use constant PI => 3; my %h = (PI => 1); print $h{PI}, " ", PI + 1, " ", &PI, " ", PI(), "\n"; package Foo; use constant MAX => 10; sub limit { return MAX * 2 } package main; print Foo::limit(), " ", Foo::MAX, " ", Foo->MAX, "\n";

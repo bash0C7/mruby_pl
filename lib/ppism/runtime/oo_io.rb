@@ -35,6 +35,7 @@ module Ppism
       $ppism_ofs = nil
       $ppism_ors = nil
       $ppism_listsep = nil
+      $ppism_subsep = "\x1C"
       @last_match = nil
       @subs = {}
       @isa = {}
