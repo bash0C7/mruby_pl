@@ -325,4 +325,5 @@ io_misc/hash-slice-assign
 io_misc/array-negative-slice
 io_misc/exists-vs-defined
 io_misc/line-number-and-unlink
+io_misc/file-tests
 io_misc/in-memory-filehandle
