@@ -40,7 +40,7 @@ picorake generate:racc / generate:lrama   # 文法を変えたときに生成し
 
 ## Ruby → Perl（逆向き）
 
-Ruby のサブセットを Perl のソースにする。ホストの CRuby で動く（Ruby の構文解析は prism gem）。
+Ruby を Perl のソースにする。ホストの CRuby で動く（Ruby の構文解析は prism gem）。
 正解は「変換した Perl を `/usr/bin/perl` で動かした出力 == 元の Ruby の出力」。
 
 ```sh
