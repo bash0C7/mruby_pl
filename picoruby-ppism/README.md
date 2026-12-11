@@ -10,7 +10,8 @@ prism と mruby のコンパイラでバイトコードにして、mruby の VM 
 
 Ruby の本体（字句解析、descent と Racc のパーサ、Ruby への変換、ランタイム）は、リポジトリの
 [`lib/ppism/`](../lib/ppism) にある。CRuby の rubygem（`ppism.gemspec`）と同じファイルを使う。
-読み込む順は [`lib/ppism/files.txt`](../lib/ppism/files.txt) が決める（PicoRuby には `require` が無いため）。
+PicoRuby には `require` が無いので、[`lib/ppism.rb`](../lib/ppism.rb) の `require_relative` の並びを
+`mrbgem.rake` が読み、その順に（最後に `lib/ppism.rb` 自身を）irep にまとめる。
 
 ## 組み込み方
 

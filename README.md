@@ -41,8 +41,9 @@ Ppism.demo(src, :descent)          # 実行結果と変換後の Ruby を表示�
 
 | 場所 | 中身 |
 |---|---|
-| `lib/ppism/` | Ruby の本体（字句解析、descent と Racc のパーサ、Ruby への変換、ランタイム）。CRuby と PicoRuby で同じファイルを使う。読む順は `lib/ppism/files.txt` |
-| `lib/ppism.rb`、`ppism.gemspec` | CRuby から使う入口（rubygem）。`gem "ppism", path: "/path/to/mruby_pl"` で使える。Lrama のパーサは無い |
+| `lib/ppism.rb` | 入口。`Ppism.run` などの API と、部品の `require_relative` の並び（PicoRuby 向けの mrbgem もこの並びで組み込む） |
+| `lib/ppism/` | 部品。1ファイルに1つの定数で、名前は定数に合わせる（`lexer.rb` が `Lexer`、`int_inference.rb` が `IntInference`）。CRuby と PicoRuby で同じファイルを使う |
+| `ppism.gemspec` | rubygem。`gem "ppism", path: "/path/to/mruby_pl"` で使える。Lrama のパーサは無い |
 | `lib/ppism/ruby_to_perl*` | Ruby → Perl（CRuby だけ。`require "ppism/ruby_to_perl"`） |
 | [`picoruby-ppism/`](picoruby-ppism/README.md) | PicoRuby に組み込む mrbgem。Lrama のパーサ（C）と、`lib/ppism` を irep にまとめる設定 |
 | `grammar/perl_racc.y` | Racc の文法（`lib/ppism/racc_parser.rb` を生成する） |
