@@ -131,4 +131,18 @@ class SemanticsTest < Minitest::Test
     assert_like_perl('push @list, 1; $arr[2] = 5; print scalar(@list), " ", scalar(@arr), "\n";')
     assert_like_perl('sub inc { $count += 1 } inc(); inc(); print "$count\n";')
   end
+
+  # return of a method call (or a code ref call) gives the callee's value to
+  # the caller's context, as return of a sub call does.
+  def test_return_of_a_method_call_in_scalar_context
+    assert_like_perl('package O; sub new { bless {}, shift } sub one { return "pear" } sub first { my ($s) = @_; return $s->one } package main; my $o = O->new; my $k = $o->first; print "$k\n";')
+  end
+
+  def test_return_of_a_method_call_in_list_context
+    assert_like_perl('package O; sub new { bless {}, shift } sub two { return (1, 2) } sub both { my ($s) = @_; return $s->two } package main; my @a = O->new->both; my $n = O->new->both; print "@a $n\n";')
+  end
+
+  def test_return_of_a_code_ref_call_in_scalar_context
+    assert_like_perl('my $f = sub { return "x" }; sub g { return $f->() } my $v = g(); print "$v\n";')
+  end
 end

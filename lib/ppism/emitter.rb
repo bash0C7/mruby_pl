@@ -30,7 +30,8 @@ module Ppism
                 "exists", "delete", "splice", "split", "substr", "index", "rindex", "chomp", "chop",
                 "chr", "ord", "hex", "oct", "sqrt", "exp", "log", "sin", "cos", "atan2", "rand",
                 "srand", "time", "exit", "ref", "bless", "wantarray", "open", "close", "eof",
-                "readline", "eval", "quotemeta", "sprintf", "local", "lock", "fc", "uc", "binmode"]
+                "readline", "eval", "quotemeta", "sprintf", "local", "lock", "fc", "uc", "binmode",
+                "tie"]
     # builtin:: (5.36) functions, used when the program has no sub of that name.
     BUILTIN_MODULE = ["trim", "ceil", "floor", "blessed", "reftype", "refaddr", "indexed",
                       "true", "false", "is_bool", "weaken", "unweaken", "is_weak", "stringify",
@@ -55,6 +56,7 @@ module Ppism
     end
 
     def emit
+      unqualify_list_util(@tree)
       resolver = Resolver.new(@tree)
       resolved = resolver.resolve
       @user_subs = resolver.user_subs
@@ -579,6 +581,11 @@ module Ppism
       return "#{e[1]}.dup" if e[0] == :var && e[2] == :array
       return "#{R}.hash_list(#{e[1]})" if e[0] == :var && e[2] == :hash
       return "#{R}.list_of(#{call(e)})" if user_list_call?(e)
+      # The callee's value as it is, as `return f()` does: the caller's
+      # context decides. list() would make an Array, whose size is what a
+      # scalar caller then got (return $self->NEXTKEY gave 1).
+      return method_call(e) if e[0] == :method
+      return "#{R}.call_code(#{expr(e[1])}#{e[2].empty? ? "" : ", " + args(e[2])})" if e[0] == :call_ref
       return list(e) if listy?(e)
       expr(e)
     end
@@ -1283,6 +1290,19 @@ module Ppism
       "#{R}.split(#{re}, #{str}, #{limit})"
     end
 
+    # List::Util::sum0(...) is the same call as an imported sum0(...); the
+    # name is made bare once here so the scalar and the list paths both see
+    # it. A program's own sub named List::Util::sum0 is not looked for: the
+    # resolver, which knows the program's subs, has not run yet here.
+    def unqualify_list_util(node)
+      return unless node.is_a?(Array)
+      if node[0] == :call && node[1].is_a?(String) && node[1].start_with?("List::Util::") &&
+         LIST_UTIL.include?(node[1][12..-1])
+        node[1] = node[1][12..-1]
+      end
+      node.each { |child| unqualify_list_util(child) }
+    end
+
     def list_util(name, a, l)
       if a[0] && a[0][0] == :block_fn
         items = list([:list, a[1..-1], l])
@@ -1397,6 +1417,15 @@ module Ppism
       when "open"
         target = a[0][0] == :my ? a[0][1][0] : a[0]
         "#{R}.bool_val(!(#{assign_to(target, "#{R}.open(#{args(a[1..-1])})")}).nil?)"
+      when "tie"
+        # The variable is given a TiedHash, whose element operations call the
+        # class's FETCH / STORE / FIRSTKEY ...; tie returns the tied object.
+        target = a[0][0] == :my ? a[0][1][0] : a[0]
+        unless target[0] == :var && target[2] == :hash
+          raise ParseError.new("tie of anything but a hash variable is not supported", e[-1])
+        end
+        # Not assign_to: it rebuilds a hash from a list, which would drop the tie.
+        "(#{target[1]} = #{R}.tie_hash(#{args(a[1..-1])})).tied_object"
       when "close" then "#{R}.close(#{expr(a[0])})"
       when "eof" then "#{R}.bool_val(#{R}.eof?(#{a.empty? ? "\"STDIN\"" : expr(a[0])}))"
       when "readline" then "#{R}.readline(#{expr(a[0])})"
