@@ -127,10 +127,10 @@ picorake aot:build PL=prog.pl      # build/aot/prog を作る
 
 spinel は R2P2-darwin の `rake aot:setup` が `build/aot/spinel` に用意したものを使う（`SPINEL=` で差し替えられる）。
 
-iOS のアプリに載せるときは、実行ファイルではなく [suppify](https://github.com/bash0C7/suppify) で mrbgem にする。
-`ruby tools/aot.rb kernel prog.pl DIR` が suppify に渡す `DIR/prog_pl.{rb,rbs}` を書く。
-Perl のプログラム全体が、呼ぶと出力を String で返す `prog_pl` になり、元の Perl は `prog_pl_source` で取れる
-（ほかのメソッドは書き出さない）。R2P2-darwin の REPL は、これと `Ppism.capture`（インタプリタの出力を String で返す）を並べて、
+iOS のアプリに載せるときは、実行ファイルではなく [spinel-mrbgem](https://github.com/bash0C7/spinel-mrbgem) で mrbgem にする。
+`ruby tools/aot.rb kernel prog.pl DIR` が spinel-mrbgem に渡す `DIR/prog_pl.rb` を書く。
+Perl のプログラム全体が、呼ぶと出力を String で返す `ProgPl.run` になり、元の Perl は `ProgPl.source` で取れる
+（spinel-mrbgem には `ProgPl.run ProgPl.source` を渡す）。R2P2-darwin の REPL は、これと `Ppism.capture`（インタプリタの出力を String で返す）を並べて、
 出力の一致と時間を比べる。
 
 REPL の Perl AOT の画面では、iPhone の Simulator で fib(32) がインタプリタ 1.28s、ネイティブ 0.18s（7.2倍）。

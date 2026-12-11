@@ -3,7 +3,7 @@
 # executable.
 #
 #   ruby tools/aot.rb source prog.pl > prog.rb
-#   ruby tools/aot.rb kernel prog.pl dir     # dir/prog_pl.{rb,rbs} for suppify
+#   ruby tools/aot.rb kernel prog.pl dir     # dir/prog_pl.rb for spinel-mrbgem (ProgPl.run, ProgPl.source)
 #   SPINEL=/path/to/spinel ruby tools/aot.rb build prog.pl out/prog
 #   SPINEL=/path/to/spinel ruby tools/aot.rb bench prog.pl out/prog
 #
@@ -38,25 +38,27 @@ module Aot
   # method that holds the program's main statements.
   TOP_LEVEL_NODES = %w[DefNode ClassNode ModuleNode]
 
-  # The input of suppify (Ruby, RBS): suppify exports a file's public
-  # top-level methods, which need RBS types, and runs its top-level
-  # statements when the library loads. So everything but the two entry
-  # points is private, and the program runs only when <name> is called:
-  #   <name>        () -> String  what the program prints
-  #   <name>_source () -> String  the Perl it was built from
+  # The module a kernel named +name+ exports: fib_pl gives FibPl.
+  def self.kernel_module(name)
+    name.split("_").map(&:capitalize).join
+  end
+
+  # The input of spinel-mrbgem, which exports the module methods it is given and
+  # runs the file's top-level statements when the library loads. So the
+  # program runs only when its module's run is called:
+  #   <Module>.run    () -> String  what the program prints
+  #   <Module>.source () -> String  the Perl it was built from
   def self.kernel(perl, name, parser: :descent)
     require "prism"
     raise ArgumentError, "not a method name: #{name.inspect}" unless name.match?(/\A[a-z_][a-z0-9_]*\z/)
     stmts = Prism.parse(Ppism.to_ruby(perl, parser: parser)).value.statements.body
     tops, main = stmts.partition { |n| TOP_LEVEL_NODES.include?(n.class.name.split("::").last) }
-    rb = +"module Ppism\nend\nprivate\n#{KERNEL_WRITE_HELPER}#{runtime_source}\n"
+    rb = +"module Ppism\nend\n#{KERNEL_WRITE_HELPER}#{runtime_source}\n"
     rb << tops.map(&:slice).join("\n") << "\n"
     rb << "def ppism_aot_main\n#{main.map(&:slice).join("\n")}\nend\n"
-    rb << "public\n"
-    rb << "def #{name}\n  $ppism_aot_out = \"\"\n  Ppism::Runtime.reset\n  ppism_aot_main\n  $ppism_aot_out\nend\n"
-    rb << "def #{name}_source\n  #{perl.inspect}\nend\n"
-    rbs = "class Object\n  def #{name}: () -> String\n  def #{name}_source: () -> String\nend\n"
-    [rb, rbs]
+    rb << "module #{kernel_module(name)}\n"
+    rb << "  #: () -> String\n  def self.run\n    $ppism_aot_out = \"\"\n    Ppism::Runtime.reset\n    ppism_aot_main\n    $ppism_aot_out\n  end\n\n"
+    rb << "  #: () -> String\n  def self.source\n    #{perl.inspect}\n  end\nend\n"
   end
 
   def self.build(pl, out, spinel)
@@ -87,9 +89,7 @@ if $PROGRAM_NAME == __FILE__
   when "source" then print Aot.source(File.read(ARGV[1]))
   when "kernel"
     name = "#{File.basename(ARGV[1], ".pl")}_pl"
-    rb, rbs = Aot.kernel(File.read(ARGV[1]), name)
-    File.write(File.join(ARGV[2], "#{name}.rb"), rb)
-    File.write(File.join(ARGV[2], "#{name}.rbs"), rbs)
+    File.write(File.join(ARGV[2], "#{name}.rb"), Aot.kernel(File.read(ARGV[1]), name))
   when "build"
     spinel = ENV["SPINEL"] or abort "set SPINEL to the spinel compiler"
     Aot.build(ARGV[1], ARGV[2], spinel)
