@@ -44,6 +44,7 @@ module Ppism
         out = +"use strict;\nuse warnings;\n"
         out << "use utf8;\nbinmode(STDOUT, \":encoding(UTF-8)\");\n" unless @src.ascii_only?
         out << "use List::Util ();\n" if @list_util
+        out << "use POSIX ();\n" if @posix
         out << "\n" << lines.join("\n") << "\n"
         out << "\n" << Prelude.render(@helpers) unless @helpers.empty?
         out
@@ -237,6 +238,7 @@ module Ppism
         when :puts then [ind(depth) + puts_stmt(node)]
         when :print then [ind(depth) + print_stmt(node)]
         when :p then args(node).empty? ? [] : [ind(depth) + p_stmt(node)]
+        when :printf then [ind(depth) + format_call(node, "printf").code + ";"]
         when :loop
           fail!("loop without a block", node) unless node.block.is_a?(Prism::BlockNode)
           [ind(depth) + "while (1) {", *scope_body(node.block.body, node.block, [], depth + 1), ind(depth) + "}"]
@@ -490,6 +492,9 @@ module Ppism
         e = expr(node)
         if Type.nullable?(t)
           inner = Type.without_nil(t)
+          if [Type::INT, Type::STR, Type::SYM, Type::PL].include?(inner)
+            return Exp.new("#{paren(e, OR + 1)} // \"\"", OR)
+          end
           fail!("nil or #{Type.show(inner)} shown as text", node) unless plain?(node)
           shown = to_s_of(inner, e, node)
           return Exp.new("defined(#{e.code}) ? #{shown.code} : \"\"", COND)
@@ -537,6 +542,7 @@ module Ppism
         when Prism::ArrayNode
           fail!("a splat in an array literal", node) if node.elements.any? { |e| e.is_a?(Prism::SplatNode) }
           Exp.new("[" + node.elements.map { |e| paren(expr(e), ASSIGN) }.join(", ") + "]", ATOM)
+        when Prism::HashNode then hash_literal(node)
         when Prism::TrueNode then Exp.new("1", ATOM)
         when Prism::FalseNode then Exp.new("0", ATOM)
         when Prism::NilNode then Exp.new("undef", ATOM)
@@ -659,8 +665,15 @@ module Ppism
           if @types.user_method?(node.name)
             return Exp.new("#{sub_name(node.name)}(#{args(node).map { |a| paren(expr(a), ASSIGN) }.join(", ")})", ATOM)
           end
+          return format_call(node, "sprintf") if %i[format sprintf].include?(node.name)
           fail!("#{node.name} as a value", node) if %i[puts print].include?(node.name)
           fail!("unknown method #{node.name}", node)
+        end
+        if recv.is_a?(Prism::ConstantReadNode) && recv.name == :Hash && node.name == :new
+          return hash_new(node)
+        end
+        if recv.is_a?(Prism::ConstantReadNode) && recv.name == :Math
+          return Exp.new("sqrt(#{expr(args(node)[0]).code})", ATOM)
         end
         rt = type(recv)
         as = args(node)
@@ -668,12 +681,20 @@ module Ppism
         if rt.empty?
           fail!("the type of the receiver of #{name} is unknown (a def nobody calls?)", node)
         end
+        rt = Type.without_nil(rt) if Type.nullable?(rt) && !Types::NIL_AWARE.include?(name)
+        return Exp.new("!defined(#{expr(recv).code})", UNARY) if name == :nil?
+        if %i[== !=].include?(name) && (as[0].is_a?(Prism::NilNode) || recv.is_a?(Prism::NilNode))
+          other = recv.is_a?(Prism::NilNode) ? as[0] : recv
+          code = "defined(#{expr(other).code})"
+          return name == :== ? Exp.new("!#{code}", UNARY) : Exp.new(code, ATOM)
+        end
         if name == :!
           return Exp.new("!#{paren(cond(recv), UNARY)}", UNARY)
         end
         return block_value_call(node, rt) if node.block.is_a?(Prism::BlockNode)
         return inspect_of(rt, expr(recv), node) if name == :inspect
         return array_call(node, rt, as) if Type.array?(rt)
+        return hash_call(node, rt, as) if Type.hash?(rt)
         return range_call(node, as) if rt == Type::RANGE
         if Type.numeric?(rt)
           return numeric_call(node, rt, as)
@@ -724,6 +745,19 @@ module Ppism
         when :to_s then to_s(node.receiver)
         when :to_i then rt == Type::INT ? l : Exp.new("int(#{l.code})", ATOM)
         when :to_f then l
+        when :chr then Exp.new("chr(#{l.code})", ATOM)
+        when :floor, :ceil
+          return l if rt == Type::INT
+          @posix = true
+          Exp.new("POSIX::#{name}(#{l.code})", ATOM)
+        when :round then rt == Type::INT ? l : Exp.new("#{helper(:rb_round)}(#{l.code})", ATOM)
+        when :fdiv then binary("/", l, r, MUL)
+        when :between?
+          binary("&&", binary(">=", l, r, REL), binary("<=", l, expr(as[1]), REL), AND)
+        when :divmod
+          fail!("divmod of floats", node) unless type(node) == Type.array(Type::INT)
+          fail!("divmod on something that is not a variable", node) unless plain?(node.receiver) || literal?(node.receiver)
+          Exp.new("[#{helper(:rb_idiv)}(#{l.code}, #{paren(r, ASSIGN)}), #{binary("%", l, r, MUL).code}]", ATOM)
         else
           fail!("#{Type.show(rt)}##{name}", node)
         end
@@ -734,6 +768,21 @@ module Ppism
       def repeat(l, r)
         left = l.prec < MUL ? "scalar(#{l.code})" : l.code
         Exp.new("#{left} x #{paren(r, MUL + 1)}", MUL)
+      end
+
+      # s =~ s/PAT//r: a copy with PAT removed.
+      def subst_r(l, pat, flags)
+        Exp.new("#{paren(l, UNARY + 1)} =~ s/#{pat}//#{flags}r", REL)
+      end
+
+      def regex_quote(text)
+        text.gsub(%r{[\\/^$.|?*+()\[\]{}@\-]}) { |c| "\\#{c}" }.gsub("\n", "\\n").gsub("\t", "\\t")
+      end
+
+      # A value to interpolate into a regex (\Q...\E quotes it); ${\ ...}
+      # interpolates an expression that is not a plain variable.
+      def regex_var(e, node)
+        e.code =~ /\A\$\w+\z/ ? e.code : "${\\ #{paren(e, ATOM)}}"
       end
 
       def string_call(node, rt, as)
@@ -750,11 +799,65 @@ module Ppism
         when :<<
           fail!("<< on a string that is not a variable", node) unless plain?(node.receiver)
           binary(".=", l, r, ASSIGN, right: true)
-        when :to_s then l
+        when :to_s, :to_sym then l
         when :size, :length then Exp.new("length(#{l.code})", ATOM)
+        when :upcase then Exp.new("uc(#{l.code})", ATOM)
+        when :downcase then Exp.new("lc(#{l.code})", ATOM)
+        when :capitalize then Exp.new("ucfirst(lc(#{l.code}))", ATOM)
+        when :reverse then Exp.new("scalar(reverse(#{l.code}))", ATOM)
+        when :empty? then binary("eq", l, Exp.new('""', ATOM), EQ)
+        when :strip then subst_r(l, '\A\s+|\s+\z', "g")
+        when :lstrip then subst_r(l, '\A\s+', "")
+        when :rstrip then subst_r(l, '\s+\z', "")
+        when :chomp then subst_r(l, '(?:\r\n|\n|\r)\z', "")
+        when :include? then binary(">=", Exp.new("index(#{l.code}, #{paren(r, ASSIGN)})", ATOM), Exp.new("0", ATOM), REL)
+        when :start_with?, :end_with?
+          pat = as[0].is_a?(Prism::StringNode) ? regex_quote(as[0].unescaped) : "\\Q" + regex_var(r, node) + "\\E"
+          pat = name == :start_with? ? "\\A#{pat}" : "#{pat}\\z"
+          Exp.new("#{paren(l, UNARY + 1)} =~ /#{pat}/", REL)
+        when :split
+          sep = as[0]
+          if sep.nil? || (sep.is_a?(Prism::StringNode) && sep.unescaped == " ")
+            Exp.new("[split(' ', #{l.code})]", ATOM)
+          elsif sep.is_a?(Prism::StringNode)
+            Exp.new("[split(/#{regex_quote(sep.unescaped)}/, #{l.code})]", ATOM)
+          else
+            fail!("split by something that is not a string literal", node)
+          end
+        when :chars then Exp.new("[split(//, #{l.code})]", ATOM)
+        when :to_i then Exp.new("#{helper(:rb_to_i)}(#{l.code})", ATOM)
+        when :to_f then Exp.new("#{helper(:rb_to_f)}(#{l.code})", ATOM)
+        when :ord then Exp.new("ord(#{l.code})", ATOM)
+        when :[]
+          fail!("String#[] with a range", node) if as[0].is_a?(Prism::RangeNode)
+          len = as[1] ? expr(as[1]).code : "1"
+          Exp.new("substr(#{l.code}, #{paren(r, ASSIGN)}, #{len})", ATOM)
+        when :ljust, :rjust, :center
+          pad = as[1] ? paren(expr(as[1]), ASSIGN) : '" "'
+          Exp.new("#{helper(:rb_just)}(#{l.code}, #{paren(r, ASSIGN)}, #{pad}, \"#{name}\")", ATOM)
         else
           fail!("#{Type.show(rt)}##{name}", node)
         end
+      end
+
+      # ---- format
+
+      CONVERSION = /%([-+ 0#]*)(\d+|\*)?(?:\.(\d+))?([a-zA-Z%])/
+
+      # Ruby's %s shows a value with to_s; Perl's would show 3.0 as 3, so
+      # the arguments of %s go through to_s first.
+      def format_call(node, fn)
+        as = args(node)
+        fmt = as[0]
+        fail!("#{node.name} with a format that is not a string literal", node) unless fmt.is_a?(Prism::StringNode)
+        fail!("#{node.name} with * widths", node) if fmt.unescaped.include?("*")
+        convs = fmt.unescaped.scan(CONVERSION).map { |c| c[3] }.reject { |c| c == "%" }
+        rest = as.drop(1)
+        fail!("#{node.name}: #{convs.size} conversions for #{rest.size} arguments", node) unless convs.size == rest.size
+        codes = rest.each_with_index.map do |a, i|
+          convs[i] == "s" ? paren(to_s(a), ASSIGN) : paren(expr(a), ASSIGN)
+        end
+        Exp.new("#{fn}(#{[perl_str(fmt.unescaped), *codes].join(", ")})", ATOM)
       end
 
       # ---- defs

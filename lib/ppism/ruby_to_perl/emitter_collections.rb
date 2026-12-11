@@ -259,6 +259,7 @@ module Ppism
         pad = ind(depth)
         case node.name
         when :each
+          return hash_each(node, depth) if Type.hash?(rt)
           return nil unless Type.array?(rt) || rt == Type::RANGE
           loop_over(list_of(recv), names, block, depth)
         when :each_with_index
@@ -327,6 +328,83 @@ module Ppism
         list = list_of(node.receiver)
         list = "#{paren(expr(init), ASSIGN)}, #{list}" if init
         Exp.new("#{list_util(:reduce)}(sub { #{code} }, #{list})", ATOM)
+      end
+
+      # ---- hashes: a reference to a hash tied to RbHash, which keeps
+      # Ruby's insertion order for keys / values / each.
+
+      def hash_literal(node)
+        kt = Type.hash_key(type(node))
+        fail!("hash keys of more than one type (#{Type.show(kt)})", node) if kt.size > 1
+        items = node.elements.map do |a|
+          "#{paren(expr(a.key), ASSIGN)} => #{paren(expr(a.value), ASSIGN)}"
+        end
+        Exp.new("#{helper(:rb_hash)}(#{items.join(", ")})", ATOM)
+      end
+
+      def hash_new(node)
+        as = args(node)
+        return Exp.new("#{helper(:rb_hash)}()", ATOM) if as.empty?
+        Exp.new("#{helper(:rb_hash_default)}(#{paren(expr(as[0]), ASSIGN)})", ATOM)
+      end
+
+      def hash_deref(e)
+        e.code =~ /\A\$\w+\z/ ? "%#{e.code}" : "%{#{e.code}}"
+      end
+
+      def hash_call(node, rt, as)
+        recv = node.receiver
+        l = expr(recv)
+        case node.name
+        when :[] then subscript(l, "{", expr(as[0]).code, "}")
+        when :[]=
+          Exp.new("#{subscript(l, "{", expr(as[0]).code, "}").code} = #{paren(expr(as[1]), ASSIGN)}", ASSIGN)
+        when :fetch
+          fail!("fetch without a default", node) unless as.size == 2
+          fail!("fetch on a hash that is not a variable", node) unless plain?(recv)
+          k = expr(as[0])
+          Exp.new("exists(#{subscript(l, "{", k.code, "}").code}) ? #{subscript(l, "{", k.code, "}").code} : #{paren(expr(as[1]), COND)}", COND)
+        when :size, :length, :count then Exp.new("scalar(keys #{hash_deref(l)})", ATOM)
+        when :empty? then Exp.new("!#{hash_deref(l)}", UNARY)
+        when :key?, :has_key?, :include?, :member?
+          Exp.new("exists(#{subscript(l, "{", expr(as[0]).code, "}").code})", ATOM)
+        when :delete then Exp.new("delete(#{subscript(l, "{", expr(as[0]).code, "}").code})", ATOM)
+        when :keys then Exp.new("[keys #{hash_deref(l)}]", ATOM)
+        when :values then Exp.new("[values #{hash_deref(l)}]", ATOM)
+        when :inspect, :to_s then inspect_of(rt, l, node)
+        else
+          fail!("#{Type.show(rt)}##{node.name}", node)
+        end
+      end
+
+      def hash_each(node, depth)
+        recv = node.receiver
+        fail!("each on a hash that is not a variable", node) unless plain?(recv)
+        names = block_param_names(node.block)
+        fail!("each on a hash needs |key, value|", node) unless names.size == 2
+        h = expr(recv)
+        k = pvar(names[0])
+        pad = ind(depth)
+        [pad + "for my #{k} (keys #{hash_deref(h)}) {",
+         ind(depth + 1) + "my #{pvar(names[1])} = #{subscript(h, "{", k, "}").code};",
+         *scope_body(node.block.body, node.block, names, depth + 1), pad + "}"]
+      end
+
+      def hash_inspect(t, e, node)
+        unless e.code =~ /\A\$\w+\z/
+          inner = hash_inspect(t, Exp.new("$h", ATOM), node)
+          return Exp.new("do { my $h = #{e.code}; #{inner.code} }", ATOM)
+        end
+        kt = Type.hash_key(t)
+        vt = Type.hash_value(t)
+        return Exp.new('"{}"', ATOM) if kt.empty?
+        value = inspect_of(vt, subscript(e, "{", "$_", "}"), node)
+        pair = if kt == Type::SYM
+                 "\"$_: \" . #{paren(value, ADD + 1)}"
+               else
+                 "#{paren(inspect_of(kt, Exp.new("$_", ATOM), node), ADD + 1)} . \" => \" . #{paren(value, ADD + 1)}"
+               end
+        Exp.new("\"{\" . join(\", \", map { #{pair} } keys #{hash_deref(e)}) . \"}\"", ADD)
       end
 
       # ---- inspect: Ruby's p / inspect / Array#to_s, built from the type

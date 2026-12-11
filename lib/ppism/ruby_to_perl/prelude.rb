@@ -57,6 +57,79 @@ module Ppism
               return "\"$s\"";
           }
         PERL
+        # A Ruby Hash: a reference to a hash tied to RbHash, so keys, values
+        # and each follow insertion order. Missing keys read as the default.
+        rb_hash: <<~'PERL',
+          sub rb_hash {
+              tie my %h, 'RbHash';
+              while (@_) {
+                  my $k = shift;
+                  $h{$k} = shift;
+              }
+              return \%h;
+          }
+
+          sub rb_hash_default {
+              tie my %h, 'RbHash', $_[0];
+              return \%h;
+          }
+
+          package RbHash;
+
+          sub TIEHASH { my ($class, $default) = @_; return bless { keys => [], map => {}, default => $default }, $class }
+          sub FETCH { my ($self, $k) = @_; return exists $self->{map}{$k} ? $self->{map}{$k} : $self->{default} }
+          sub STORE {
+              my ($self, $k, $v) = @_;
+              push @{ $self->{keys} }, $k unless exists $self->{map}{$k};
+              $self->{map}{$k} = $v;
+          }
+          sub EXISTS { my ($self, $k) = @_; return exists $self->{map}{$k} }
+          sub DELETE {
+              my ($self, $k) = @_;
+              return undef unless exists $self->{map}{$k};
+              @{ $self->{keys} } = grep { $_ ne $k } @{ $self->{keys} };
+              return delete $self->{map}{$k};
+          }
+          sub CLEAR { my ($self) = @_; $self->{keys} = []; $self->{map} = {} }
+          sub FIRSTKEY { my ($self) = @_; $self->{next} = 0; return $self->NEXTKEY }
+          sub NEXTKEY { my ($self) = @_; my $i = $self->{next}++; return $i < @{ $self->{keys} } ? $self->{keys}[$i] : undef }
+          sub SCALAR { my ($self) = @_; return scalar @{ $self->{keys} } }
+
+          package main;
+        PERL
+        # String#to_i / #to_f: the number at the start, 0 when there is none.
+        rb_to_i: <<~'PERL',
+          sub rb_to_i {
+              my ($s) = @_;
+              return $s =~ /\A\s*([-+]?\d+)/ ? $1 + 0 : 0;
+          }
+        PERL
+        rb_to_f: <<~'PERL',
+          sub rb_to_f {
+              my ($s) = @_;
+              return $s =~ /\A\s*([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/ ? $1 + 0 : 0;
+          }
+        PERL
+        # Float#round: halves go away from zero.
+        rb_round: <<~'PERL',
+          sub rb_round {
+              my ($x) = @_;
+              return $x < 0 ? -int(-$x + 0.5) : int($x + 0.5);
+          }
+        PERL
+        # ljust / rjust / center with a pad string.
+        rb_just: <<~'PERL',
+          sub rb_just {
+              my ($s, $width, $pad, $how) = @_;
+              my $n = $width - length($s);
+              return $s if $n <= 0;
+              my $fill = sub { substr($pad x $_[0], 0, $_[0]) };
+              return $s . $fill->($n) if $how eq "ljust";
+              return $fill->($n) . $s if $how eq "rjust";
+              my $left = int($n / 2);
+              return $fill->($left) . $s . $fill->($n - $left);
+          }
+        PERL
         # puts adds a newline only when the string does not end with one.
         rb_line: <<~'PERL',
           sub rb_line {
@@ -67,7 +140,8 @@ module Ppism
       }.freeze
 
       def self.render(names)
-        HEADER + "\n\n" + names.uniq.sort.map { |n| HELPERS.fetch(n) }.join("\n")
+        names = names.uniq.map { |n| n == :rb_hash_default ? :rb_hash : n }.uniq
+        HEADER + "\n\n" + names.sort.map { |n| HELPERS.fetch(n) }.join("\n")
       end
     end
   end

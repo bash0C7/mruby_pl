@@ -161,18 +161,18 @@ module Ppism
         when Prism::SplatNode then type(node.expression)
         when Prism::IndexOperatorWriteNode
           rt = type(node.receiver)
-          arg_nodes(node).each { |a| type(a) }
+          kt = arg_nodes(node).map { |a| type(a) }[0] || Type::NONE
           v = type(node.value)
           cur = Type.array?(rt) ? Type.elem(rt) : Type.hash_value(rt)
           res = binop_type(node, node.binary_operator, Type.without_nil(cur), v)
-          widen_index(node.receiver, rt, res)
+          widen_index(node.receiver, rt, res, kt)
           res
         when Prism::IndexOrWriteNode
           rt = type(node.receiver)
-          arg_nodes(node).each { |a| type(a) }
+          kt = arg_nodes(node).map { |a| type(a) }[0] || Type::NONE
           v = type(node.value)
-          widen_index(node.receiver, rt, v)
-          v
+          widen_index(node.receiver, rt, v, kt)
+          Type.join(Type.without_nil(Type.hash?(rt) ? Type.hash_value(rt) : Type.elem(rt)), v)
         else
           raise Unsupported.new("#{node.type.to_s.sub(/_node\z/, "")} is not supported", node)
         end
@@ -249,7 +249,20 @@ module Ppism
           args.each_with_index { |a, i| join_var(defn, names[i], type(a)) }
           return @methods[node.name][:ret]
         end
+        if recv.is_a?(Prism::ConstantReadNode) && recv.name == :Math
+          raise Unsupported.new("Math.#{node.name}", node) unless node.name == :sqrt
+          args.each { |a| type(a) }
+          return Type::FLOAT
+        end
+        if recv.is_a?(Prism::ConstantReadNode) && recv.name == :Hash && node.name == :new
+          raise Unsupported.new("Hash.new with a block", node) if node.block
+          return Type.hash(Type::NONE, args[0] ? type(args[0]) : Type::NONE)
+        end
         rt = recv ? type(recv) : nil
+        # A method on something that may be nil only works when it is not
+        # (Ruby raises NoMethodError otherwise), so the nil is dropped.
+        rt = Type.without_nil(rt) if rt && Type.nullable?(rt) && !NIL_AWARE.include?(node.name)
+        return Type::BOOL if rt && node.name == :nil?
         at = args.map { |a| type(a) }
         if node.block.is_a?(Prism::BlockNode)
           return block_call(node, rt, at)
@@ -258,10 +271,14 @@ module Ppism
         recv ? method_type(node, rt, at) : function_type(node, at)
       end
 
+      NIL_AWARE = %i[nil? == != to_s inspect !].freeze
+
       def function_type(node, at)
         case node.name
         when :puts, :print then Type::NIL
         when :p then at.size == 1 ? at[0] : Type::NIL
+        when :format, :sprintf then Type::STR
+        when :printf then Type::NIL
         else
           raise Unsupported.new("unknown method #{node.name}", node)
         end
@@ -277,9 +294,15 @@ module Ppism
           when :odd?, :even?, :zero?, :positive?, :negative? then return Type::BOOL
           when :<, :>, :<=, :>=, :==, :!= then return Type::BOOL
           when :<=> then return Type::INT
-          when :to_s then return Type::STR
-          when :to_i then return Type::INT
-          when :to_f then return Type::FLOAT
+          when :to_s, :chr then return Type::STR
+          when :to_i, :floor, :ceil then return Type::INT
+          when :round
+            raise Unsupported.new("round with digits", node) unless at.empty?
+            return Type::INT
+          when :to_f, :fdiv then return Type::FLOAT
+          when :between? then return Type::BOOL
+          when :divmod
+            return Type.array(binop_type(node, :/, rt, at[0]))
           end
         end
         if Type.stringy?(rt)
@@ -289,12 +312,22 @@ module Ppism
           when :<< then return rt
           when :==, :!=, :<, :>, :<=, :>= then return Type::BOOL
           when :<=> then return Type::INT
-          when :to_s then return Type::STR
-          when :size, :length then return Type::INT
+          when :to_s, :upcase, :downcase, :capitalize, :reverse, :strip, :lstrip, :rstrip, :chomp,
+               :[], :ljust, :rjust, :center
+            return Type::STR
+          when :to_sym then return Type::SYM
+          when :size, :length, :to_i, :ord then return Type::INT
+          when :to_f then return Type::FLOAT
+          when :include?, :start_with?, :end_with?, :empty? then return Type::BOOL
+          when :split, :chars then return Type.array(Type::STR)
           end
         end
         if Type.array?(rt)
           t = array_type(node, rt, at)
+          return t if t
+        end
+        if Type.hash?(rt)
+          t = hash_type(node, rt, at)
           return t if t
         end
         if rt == Type::RANGE
@@ -313,17 +346,47 @@ module Ppism
         raise Unsupported.new("#{Type.show(rt)}##{name} is not supported", node)
       end
 
-      # Mutating an array held in a variable widens that variable's type.
+      # Mutating an array or hash held in a variable (or in an element of
+      # one) widens that variable's type.
       def widen(recv, t)
-        return unless recv.is_a?(Prism::LocalVariableReadNode)
-        join_var(scope_at(recv.depth), recv.name, t)
+        case recv
+        when Prism::LocalVariableReadNode
+          join_var(scope_at(recv.depth), recv.name, t)
+        when Prism::CallNode
+          return unless recv.name == :[] && recv.receiver
+          outer = self[recv.receiver]
+          key = recv.arguments ? self[recv.arguments.arguments[0]] : Type::NONE
+          if Type.array?(outer)
+            widen(recv.receiver, Type.array(t))
+          elsif Type.hash?(outer)
+            widen(recv.receiver, Type.hash(key, t))
+          end
+        end
       end
 
-      def widen_index(recv, rt, v)
+      def widen_index(recv, rt, v, key = Type::NONE)
         if Type.array?(rt)
           widen(recv, Type.array(v))
         elsif Type.hash?(rt)
-          widen(recv, Type.hash(Type.hash_key(rt), v))
+          widen(recv, Type.hash(key, v))
+        end
+      end
+
+      def hash_type(node, rt, at)
+        key = Type.hash_key(rt)
+        value = Type.hash_value(rt)
+        case node.name
+        when :[] then Type.join(value, Type::NIL)
+        when :[]=
+          widen(node.receiver, Type.hash(at[0], at[1]))
+          at[1]
+        when :fetch then at[1] ? Type.join(value, at[1]) : value
+        when :size, :length, :count then Type::INT
+        when :empty?, :key?, :has_key?, :include?, :member? then Type::BOOL
+        when :delete then Type.join(value, Type::NIL)
+        when :keys then Type.array(key)
+        when :values then Type.array(value)
+        when :inspect, :to_s then Type::STR
         end
       end
 
@@ -382,6 +445,10 @@ module Ppism
             visit_block(block, [acc, elem])
             return acc
           end
+        end
+        if rt && Type.hash?(rt) && name == :each
+          visit_block(block, [Type.hash_key(rt), Type.hash_value(rt)])
+          return rt
         end
         if rt == Type::INT && %i[times upto downto step].include?(name)
           visit_block(block, [Type::INT])
