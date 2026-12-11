@@ -1,6 +1,6 @@
 # mruby.pl — Perl on PicoRuby
 
-Perl のサブセットを、PicoRuby（mruby VM）のバイトコードにして動かす。
+Perl を、PicoRuby（mruby VM）のバイトコードにして動かす。
 gem の名前は **picoruby-ppism**（prism が Ruby のパーサなら、ppism は Perl のパーサ）。
 
 ```
