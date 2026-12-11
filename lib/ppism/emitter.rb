@@ -77,8 +77,9 @@ module Ppism
       @loops = []
       @in_sub = false
       @label = nil
-      subs = resolved[1].select { |s| s[0] == :sub }
-      rest = resolved[1].reject { |s| s[0] == :sub }
+      resolved => [:block, top, _]
+      subs = top.select { |s| s in [:sub, *] }
+      rest = top.reject { |s| s in [:sub, *] }
       # Perl defines every sub, and runs every use parent, before the program
       # runs; Ruby defines a method when execution reaches `def`, so they go
       # first, the ones inside package blocks too. The blocks' other
@@ -95,13 +96,13 @@ module Ppism
     private
 
     def take_compile_time(s, into)
-      return s unless s[0] == :package_block
-      kept = s[2][1].reject do |t|
-        early = t[0] == :sub || t[0] == :use_isa
+      return s unless s in [:package_block, name, [:block, stmts, block_line], line]
+      kept = stmts.reject do |t|
+        early = (t in [:sub | :use_isa, *])
         into << t if early
         early
       end
-      [s[0], s[1], [s[2][0], kept.map { |t| take_compile_time(t, into) }, *s[2][2..-1]], *s[3..-1]]
+      [:package_block, name, [:block, kept.map { |t| take_compile_time(t, into) }, block_line], line]
     end
 
     def empty_value(name)
@@ -112,7 +113,7 @@ module Ppism
 
     def uses_wantarray?(n)
       return false unless n.is_a?(Array)
-      return true if n[0] == :call && n[1] == "wantarray"
+      return true if n in [:call, "wantarray", *]
       n.any? { |c| uses_wantarray?(c) }
     end
 
@@ -121,52 +122,55 @@ module Ppism
     # indexes would no longer match the caller's arguments.
     def collect_alias_subs(n)
       return unless n.is_a?(Array)
-      if n[0] == :sub && writes_args?(n[2]) && !moves_args?(n[2])
-        @alias_subs[n[1]] = true
-        @alias_methods[n[1].split("::")[-1]] = true
+      if (n in [:sub, name, body, _]) && writes_args?(body) && !moves_args?(body)
+        @alias_subs[name] = true
+        @alias_methods[name.split("::")[-1]] = true
       end
       n.each { |c| collect_alias_subs(c) }
     end
 
     def args_elem?(e)
-      e.is_a?(Array) && e[0] == :elem && e[1] == "_args"
+      e in [:elem, "_args", *]
     end
 
     def args_array?(e)
-      e.is_a?(Array) && e[0] == :var && e[1] == "_args" && e[2] == :array
+      e in [:var, "_args", :array, _]
     end
 
     def writes_args?(n)
       return false unless n.is_a?(Array)
-      return false if n[0] == :sub || n[0] == :anon_sub
-      case n[0]
-      when :assign then return true if args_elem?(n[2])
-      when :postfix, :unop then return true if (n[1] == "++" || n[1] == "--") && args_elem?(n[2])
-      when :bind then return true if args_elem?(n[2]) && (n[3][0] == :subst || n[3][0] == :trans)
-      when :foreach then return true if args_array?(n[2])
-      when :call then return true if ["chomp", "chop"].include?(n[1]) && args_elem?(n[2][0])
+      case n
+      in [:sub | :anon_sub, *] then return false
+      in [:assign, _, target, _, _] then return true if args_elem?(target)
+      in [:postfix | :unop, "++" | "--", target, _] then return true if args_elem?(target)
+      in [:bind, _, target, [:subst | :trans, *], _] then return true if args_elem?(target)
+      in [:foreach, _, items, _, _] then return true if args_array?(items)
+      in [:call, "chomp" | "chop", [first, *], _] then return true if args_elem?(first)
+      else nil
       end
       n.any? { |c| writes_args?(c) }
     end
 
     def moves_args?(n)
       return false unless n.is_a?(Array)
-      return false if n[0] == :sub || n[0] == :anon_sub
-      if n[0] == :call && ["shift", "pop", "unshift", "splice"].include?(n[1])
-        return true if n[2].empty? || args_array?(n[2][0])
+      case n
+      in [:sub | :anon_sub, *] then return false
+      in [:call, "shift" | "pop" | "unshift" | "splice", call_args, _]
+        return true if call_args.empty? || args_array?(call_args[0])
+      in [:assign, _, target, _, _] then return true if args_array?(target)
+      else nil
       end
-      return true if n[0] == :assign && args_array?(n[2])
       n.any? { |c| moves_args?(c) }
     end
 
     # A call whose callee writes to @_.
     def alias_call?(e)
-      case e[0]
-      when :call
-        target = @user_subs[e[1]]
-        return false if BUILTINS.include?(e[1]) && !target.is_a?(String)
-        @alias_subs[target.is_a?(String) ? target : e[1]] ? true : false
-      when :method then @alias_methods[e[2]] ? true : false
+      case e
+      in [:call, name, *]
+        target = @user_subs[name]
+        return false if BUILTINS.include?(name) && !target.is_a?(String)
+        @alias_subs[target.is_a?(String) ? target : name] ? true : false
+      in [:method, _, name, _, _] then @alias_methods[name] ? true : false
       else false
       end
     end
@@ -175,17 +179,20 @@ module Ppism
     # variables passed. Only the arguments up to the first one whose element
     # count is unknown here (a list call, a hash) are copied.
     def aliased(e, code)
-      args = e[0] == :method ? e[3] : e[2]
-      offset = e[0] == :method ? "1" : "0"
+      case e
+      in [:method, _, _, list_args, _] then offset = "1"
+      in [:call, _, list_args, _] then offset = "0"
+      end
       backs = []
-      args.each do |a|
-        if a[0] == :var && a[2] == :scalar
+      list_args.each do |a|
+        case a
+        in [:var, _, :scalar, _]
           backs << [a, offset]
           offset = "#{offset} + 1"
-        elsif a[0] == :var && a[2] == :array
+        in [:var, name, :array, _]
           backs << [a, offset]
-          offset = "#{offset} + #{a[1]}.size"
-        elsif SINGLE_VALUES.include?(a[0])
+          offset = "#{offset} + #{name}.size"
+        in [kind, *] if SINGLE_VALUES.include?(kind)
           offset = "#{offset} + 1"
         else
           break
@@ -195,8 +202,8 @@ module Ppism
       r = temp
       t = temp
       writes = backs.map do |v, off|
-        if v[2] == :array
-          "#{v[1]}.replace(#{t}[#{off}, #{v[1]}.size])"
+        if v in [:var, name, :array, _]
+          "#{name}.replace(#{t}[#{off}, #{name}.size])"
         else
           assign_to(v, "#{t}[#{off}]")
         end
@@ -209,8 +216,8 @@ module Ppism
 
     def collect_list_subs(n)
       return unless n.is_a?(Array)
-      if n[0] == :sub && (returns_list?(n[2]) || implicit_list?(n[2]))
-        @list_subs[n[1]] = true
+      if (n in [:sub, name, body, _]) && (returns_list?(body) || implicit_list?(body))
+        @list_subs[name] = true
       end
       n.each { |c| collect_list_subs(c) }
     end
@@ -543,10 +550,18 @@ module Ppism
     def stmt_expr(e)
       case e
       in [:postfix | :unop, "++" | "--" => op, target, _] then incdec_stmt(op, target)
-      in [:my | :mylist, vars, _] then vars.map { |v| "#{v[1]} = #{empty_value_of(v)}" }.join("; ")
+      in [:my | :mylist, vars, _]
+        vars.map do |v|
+          v => [:var, name, *]
+          "#{name} = #{empty_value_of(v)}"
+        end.join("; ")
       in [:our, *] then "nil"
       in [:state, vars, _]
-        inits = vars.filter_map { |v| "#{v[1]} ||= #{empty_value_of(v)}" unless v in [:var, _, :scalar, _] }
+        inits = vars.filter_map do |v|
+          next if v in [:var, _, :scalar, _]
+          v => [:var, name, *]
+          "#{name} ||= #{empty_value_of(v)}"
+        end
         inits.empty? ? "nil" : inits.join("; ")
       in [:assign, _, target, value, _]
         return assign(e) unless list_lhs?(target)
@@ -1099,64 +1114,51 @@ module Ppism
 
     # A Ruby Array holding the Perl list the node stands for.
     def list(e)
-      case e[0]
-      when :temp_value then e[1]
-      when :list
-        items = e[1]
+      case e
+      in [:temp_value, name, *] then name
+      in [:list, items, _]
         return "[]" if items.empty?
         return list(items[0]) if items.size == 1 && listy?(items[0])
         return "[#{items.map { |i| expr(i) }.join(", ")}]" unless items.any? { |i| listy?(i) }
         "#{R}.flatten_list(#{items.map { |i| listy?(i) ? list(i) : expr(i) }.join(", ")})"
-      when :range
-        if int?(e[1]) && int?(e[2])
-          "(#{expr(e[1])}..#{expr(e[2])}).to_a"
+      in [:range, from, to, _]
+        if int?(from) && int?(to)
+          "(#{expr(from)}..#{expr(to)}).to_a"
         else
-          "#{R}.range(#{expr(e[1])}, #{expr(e[2])})"
+          "#{R}.range(#{expr(from)}, #{expr(to)})"
         end
-      when :var
-        case e[2]
-        when :array then e[1]
-        when :hash then "#{R}.hash_list(#{e[1]})"
-        else "[#{e[1]}]"
-        end
-      when :slice then "#{list(e[2])}.map { |_i| #{R}.elem(#{e[1]}, _i) }"
-      when :aslice_ref then "#{list(e[2])}.map { |_i| #{R}.elem(#{R}.aref(#{expr(e[1])}), _i) }"
-      when :hslice_ref then "#{list(e[2])}.map { |_k| #{R}.hget(#{R}.href(#{expr(e[1])}), _k) }"
-      when :kvslice then "#{R}.kv_slice(#{e[1]}, #{list(e[2])})"
-      when :kvslice_index then "#{R}.kv_slice_index(#{e[1]}, #{list(e[2])})"
-      when :hslice then "#{list(e[2])}.map { |_k| #{R}.hget(#{e[1]}, _k) }"
-      when :lslice then "#{R}.lslice(#{list(e[1])}, #{list(e[2])})"
-      when :deref
-        case e[1]
-        when "@" then "#{R}.aref(#{expr(e[2])})"
-        when "%" then "#{R}.hash_list(#{R}.href(#{expr(e[2])}))"
-        else "[#{expr(e)}]"
-        end
-      when :binop
-        return "#{R}.list_repeat(#{list(e[2])}, #{expr(e[3])})" if e[1] == "x" && e[2][0] == :list
-        "[#{expr(e)}]"
-      when :call
-        return list_call(e) if LIST_CALLS.include?(e[1]) && !@user_subs[e[1]]
+      in [:var, name, :array, _] then name
+      in [:var, name, :hash, _] then "#{R}.hash_list(#{name})"
+      in [:var, name, _, _] then "[#{name}]"
+      in [:slice, name, indexes, _] then "#{list(indexes)}.map { |_i| #{R}.elem(#{name}, _i) }"
+      in [:aslice_ref, ref, indexes, _] then "#{list(indexes)}.map { |_i| #{R}.elem(#{R}.aref(#{expr(ref)}), _i) }"
+      in [:hslice_ref, ref, keys, _] then "#{list(keys)}.map { |_k| #{R}.hget(#{R}.href(#{expr(ref)}), _k) }"
+      in [:kvslice, name, keys, _] then "#{R}.kv_slice(#{name}, #{list(keys)})"
+      in [:kvslice_index, name, indexes, _] then "#{R}.kv_slice_index(#{name}, #{list(indexes)})"
+      in [:hslice, name, keys, _] then "#{list(keys)}.map { |_k| #{R}.hget(#{name}, _k) }"
+      in [:lslice, source, indexes, _] then "#{R}.lslice(#{list(source)}, #{list(indexes)})"
+      in [:deref, "@", ref, _] then "#{R}.aref(#{expr(ref)})"
+      in [:deref, "%", ref, _] then "#{R}.hash_list(#{R}.href(#{expr(ref)}))"
+      in [:deref, *] then "[#{expr(e)}]"
+      in [:binop, "x", [:list, *] => repeated, count, _] then "#{R}.list_repeat(#{list(repeated)}, #{expr(count)})"
+      in [:binop, *] then "[#{expr(e)}]"
+      in [:call, name, _, _]
+        return list_call(e) if LIST_CALLS.include?(name) && !@user_subs[name]
         return "#{R}.list_of(#{call(e, :list)})" if user_sub_call?(e)
-        return call(e) if e[1] == "indexed" || e[1] == "builtin::indexed"
+        return call(e) if name == "indexed" || name == "builtin::indexed"
         "[#{call(e)}]"
-      when :method then "#{R}.list_of(#{method_call(e)})"
-      when :call_ref then "#{R}.list_of(#{R}.call_code(#{expr(e[1])}#{e[2].empty? ? "" : ", " + args(e[2])}))"
-      when :bind
-        r = e[3]
-        return match_list(expr(e[2]), r) if r[0] == :match && e[1] == "=~"
+      in [:method, *] then "#{R}.list_of(#{method_call(e)})"
+      in [:call_ref, code, call_args, _] then "#{R}.list_of(#{R}.call_code(#{expr(code)}#{call_args.empty? ? "" : ", " + args(call_args)}))"
+      in [:bind, "=~", target, [:match, *] => m, _] then match_list(expr(target), m)
+      in [:bind, *] then "[#{expr(e)}]"
+      in [:match, *] then match_list("$ppism_topic", e)
+      in [:readline, handle, _] then "#{R}.readlines(#{handle.is_a?(String) ? ruby_string(handle) : expr(handle)})"
+      in [:assign, _, target, _, _]
+        return "(#{stmt_expr(e)})" if list_lhs?(target) || (target in [:var, _, :array | :hash, _])
         "[#{expr(e)}]"
-      when :match then match_list("$ppism_topic", e)
-      when :readline then "#{R}.readlines(#{e[1].is_a?(String) ? ruby_string(e[1]) : expr(e[1])})"
-      when :assign
-        return "(#{stmt_expr(e)})" if list_lhs?(e[2]) || (e[2][0] == :var && e[2][2] != :scalar)
-        "[#{expr(e)}]"
-      when :my, :mylist
-        vars = e[1]
-        return vars[0][2] == :hash ? "#{R}.hash_list(#{vars[0][1]})" : vars[0][1] if vars.size == 1 && vars[0][2] != :scalar
-        "[#{expr(e)}]"
-      when :cond then "(#{cond(e[1])} ? #{list(e[2])} : #{list(e[3])})"
-      when :do_block, :eval_block then "#{R}.list_of(#{expr(e)})"
+      in [:my | :mylist, [[:var, name, :array | :hash => kind, _]], _] then kind == :hash ? "#{R}.hash_list(#{name})" : name
+      in [:cond, test, then_list, else_list, _] then "(#{cond(test)} ? #{list(then_list)} : #{list(else_list)})"
+      in [:do_block | :eval_block, *] then "#{R}.list_of(#{expr(e)})"
       else
         "[#{expr(e)}]"
       end
@@ -1166,33 +1168,35 @@ module Ppism
                   "shuffle", "uniq", "readline", "localtime", "delete"]
 
     def listy?(e)
-      case e[0]
-      when :var then e[2] == :array || e[2] == :hash
-      when :temp_value then true
-      when :list, :range, :slice, :hslice, :lslice, :method, :call_ref, :aslice_ref, :hslice_ref, :kvslice, :kvslice_index then true
-      when :deref then e[1] == "@" || e[1] == "%"
-      when :call then (LIST_CALLS.include?(e[1]) && !@user_subs[e[1]] && list_call_ok?(e)) || user_list_call?(e) ||
-                      ((e[1] == "indexed" || e[1] == "builtin::indexed") && !@user_subs[e[1]])
-      when :bind then e[3][0] == :match && e[1] == "=~"
-      when :match then true
-      when :readline then false
-      when :binop then e[1] == "x" && e[2][0] == :list
-      when :my, :mylist then e[1].size == 1 && e[1][0][2] != :scalar
-      when :assign then list_lhs?(e[2]) || (e[2][0] == :var && e[2][2] != :scalar)
-      when :cond then listy?(e[2]) || listy?(e[3])
+      case e
+      in [:var, _, kind, _] then kind == :array || kind == :hash
+      in [:temp_value, *] then true
+      in [:list | :range | :slice | :hslice | :lslice | :method | :call_ref | :aslice_ref | :hslice_ref | :kvslice | :kvslice_index, *] then true
+      in [:deref, sigil, *] then sigil == "@" || sigil == "%"
+      in [:call, name, *]
+        (LIST_CALLS.include?(name) && !@user_subs[name] && list_call_ok?(e)) || user_list_call?(e) ||
+          ((name == "indexed" || name == "builtin::indexed") && !@user_subs[name])
+      in [:bind, op, _, matcher, _] then (matcher in [:match, *]) && op == "=~"
+      in [:match, *] then true
+      in [:readline, *] then false
+      in [:binop, op, left, *] then op == "x" && (left in [:list, *])
+      in [:my | :mylist, vars, _] then vars.size == 1 && !(vars[0] in [:var, _, :scalar, _])
+      in [:assign, _, target, _, _] then list_lhs?(target) || (target in [:var, _, :array | :hash, _])
+      in [:cond, _, then_value, else_value, _] then listy?(then_value) || listy?(else_value)
       else false
       end
     end
 
     def list_call_ok?(e)
-      e[1] != "delete" || e[2][0] && (e[2][0][0] == :hslice || e[2][0][0] == :slice)
+      e => [:call, name, call_args, _]
+      name != "delete" || (call_args[0] in [:hslice | :slice, *])
     end
 
     # Perl copies on @b = @a; a bare Ruby assignment would share the Array.
     def list_copy(e)
       s = list(e)
-      inner = e[0] == :list && e[1].size == 1 ? e[1][0] : e
-      (inner[0] == :var && inner[2] == :array) || (inner[0] == :deref && inner[1] == "@") ? "#{s}.dup" : s
+      inner = (e in [:list, [only], _]) ? only : e
+      (inner in [:var, _, :array, _] | [:deref, "@", *]) ? "#{s}.dup" : s
     end
 
     # Arguments spread into a Ruby call: arrays and ranges are splatted.
@@ -1203,40 +1207,42 @@ module Ppism
     # The Array a push/pop/shift/splice works on.
     def array_place(node)
       return @in_sub ? "_args" : "ARGV" if node.nil?
-      case node[0]
-      when :var then node[1]
-      when :deref then viv(node[2], :array)
-      when :my then node[1][0][1]
+      case node
+      in [:var, name, *] then name
+      in [:deref, _, ref, _] then viv(ref, :array)
+      in [:my, [[:var, name, *], *], _] then name
       else "#{R}.aref(#{expr(node)})"
       end
     end
 
     def hash_place(node)
-      case node[0]
-      when :var then node[2] == :array ? "#{R}.array_as_hash(#{node[1]})" : node[1]
-      when :deref then node[1] == "@" ? "#{R}.array_as_hash(#{viv(node[2], :array)})" : viv(node[2], :hash)
+      case node
+      in [:var, name, :array, _] then "#{R}.array_as_hash(#{name})"
+      in [:var, name, _, _] then name
+      in [:deref, "@", ref, _] then "#{R}.array_as_hash(#{viv(ref, :array)})"
+      in [:deref, _, ref, _] then viv(ref, :hash)
       else "#{R}.href(#{expr(node)})"
       end
     end
 
     def block_fn(fn)
-      return "#{Resolver.sub_name(fn[1])}()" if fn[0] == :funcref
-      body = block_body(fn[1], 1)
-      body
+      case fn
+      in [:funcref, name, _] then "#{Resolver.sub_name(name)}()"
+      in [:block_fn, block, _] then block_body(block, 1)
+      end
     end
 
     def list_call(e)
-      name = e[1]
-      a = e[2]
+      e => [:call, name, a, line]
       case name
-      when "reverse" then "#{list([:list, a, e[-1]])}.reverse"
+      when "reverse" then "#{list([:list, a, line])}.reverse"
       when "sort"
-        if a[0] && (a[0][0] == :block_fn || a[0][0] == :funcref)
-          return "#{R}.sort_by_block(#{list([:list, a[1..-1], e[-1]])}) {\n#{block_fn(a[0])}\n}"
+        if a[0] in [:block_fn | :funcref, *]
+          return "#{R}.sort_by_block(#{list([:list, a[1..-1], line])}) {\n#{block_fn(a[0])}\n}"
         end
-        "#{R}.sort(#{list([:list, a, e[-1]])})"
-      when "map" then "#{R}.map(#{list([:list, a[1..-1], e[-1]])}) {\n#{list_block(a[0])}\n}"
-      when "grep" then "#{R}.grep(#{list([:list, a[1..-1], e[-1]])}) {\n#{cond_block(a[0])}\n}"
+        "#{R}.sort(#{list([:list, a, line])})"
+      when "map" then "#{R}.map(#{list([:list, a[1..-1], line])}) {\n#{list_block(a[0])}\n}"
+      when "grep" then "#{R}.grep(#{list([:list, a[1..-1], line])}) {\n#{cond_block(a[0])}\n}"
       when "keys" then "#{hash_place(a[0])}.keys"
       when "values" then "#{hash_place(a[0])}.values"
       when "each" then "#{R}.each_pair(#{hash_place(a[0])})"
@@ -1244,18 +1250,21 @@ module Ppism
       when "splice"
         rest = a[1..-1].map { |x| expr(x) }
         "#{R}.splice(#{array_place(a[0])}#{rest.empty? ? "" : ", " + args(a[1..-1])})"
-      when "delete" then "#{list(a[0])}.map { |_k| #{a[0][0] == :hslice ? "#{a[0][1]}.delete(#{R}.key(_k))" : "nil"} }"
+      when "delete"
+        "#{list(a[0])}.map { |_k| #{(a[0] in [:hslice, hash_name, *]) ? "#{hash_name}.delete(#{R}.key(_k))" : "nil"} }"
       when "readline" then "#{R}.readlines(#{expr(a[0])})"
       when "localtime" then "#{R}.localtime(#{a.empty? ? "nil" : expr(a[0])})"
       when "wantarray" then "[#{R}.wantarray]"
-      else list_util(name, a, e[-1])
+      else list_util(name, a, line)
       end
     end
 
     # The last statement of a map block is a list.
     def list_block(fn)
-      return "[#{Resolver.sub_name(fn[1])}()]" if fn[0] == :funcref
-      stmts = fn[1][1]
+      if fn in [:funcref, name, _]
+        return "[#{Resolver.sub_name(name)}()]"
+      end
+      fn => [:block_fn, [:block, stmts, _], _]
       return "[]" if stmts.empty?
       init = stmts[0...-1]
       last = stmts[-1]
@@ -1264,7 +1273,7 @@ module Ppism
     end
 
     def cond_block(fn)
-      stmts = fn[1][1]
+      fn => [:block_fn, [:block, stmts, _], _]
       return "false" if stmts.empty?
       init = stmts[0...-1]
       pre = init.empty? ? "" : capture(1) { emit_stmts(init, 1) } + "\n"
@@ -1273,16 +1282,12 @@ module Ppism
 
     def split_call(a)
       pat = a[0]
-      re = if pat.nil?
-             "\" \""
-           elsif pat[0] == :match
-             regex(pat)
-           elsif pat[0] == :str && pat[1] == " "
-             "\" \""
-           elsif pat[0] == :str
-             "#{R}.re(#{R}.quotemeta(#{ruby_string(pat[1])}), \"\")"
-           else
-             "#{R}.re(#{R}.pattern_str(#{expr(pat)}), \"\")"
+      re = case pat
+           in nil then "\" \""
+           in [:match, *] then regex(pat)
+           in [:str, " ", _] then "\" \""
+           in [:str, text, _] then "#{R}.re(#{R}.quotemeta(#{ruby_string(text)}), \"\")"
+           else "#{R}.re(#{R}.pattern_str(#{expr(pat)}), \"\")"
            end
       str = a[1] ? expr(a[1]) : "$ppism_topic"
       limit = a[2] ? expr(a[2]) : "0"
@@ -1295,15 +1300,14 @@ module Ppism
     # resolver, which knows the program's subs, has not run yet here.
     def unqualify_list_util(node)
       return unless node.is_a?(Array)
-      if node[0] == :call && node[1].is_a?(String) && node[1].start_with?("List::Util::") &&
-         LIST_UTIL.include?(node[1][12..-1])
-        node[1] = node[1][12..-1]
+      if (node in [:call, String => name, *]) && name.start_with?("List::Util::") && LIST_UTIL.include?(name[12..-1])
+        node[1] = name[12..-1]
       end
       node.each { |child| unqualify_list_util(child) }
     end
 
     def list_util(name, a, l)
-      if a[0] && a[0][0] == :block_fn
+      if a[0] in [:block_fn, *]
         items = list([:list, a[1..-1], l])
         case name
         when "first" then return "#{R}.lu_first(#{items}) {\n#{cond_block(a[0])}\n}"
@@ -1322,8 +1326,7 @@ module Ppism
     end
 
     def plain_call(e, ctx)
-      name = e[1]
-      a = e[2]
+      e => [:call, name, a, line]
       name = name[9..-1] if name.start_with?("builtin::")
       name = name[6..-1] if name.start_with?("CORE::")
       if name == "__SUB__"
@@ -1340,10 +1343,10 @@ module Ppism
       end
       return "#{list_call(e)}.size" if ["grep", "map", "keys", "values"].include?(name)
       return "#{R}.scalar_of(#{list_call(e)})" if ["each", "splice", "localtime"].include?(name)
-      return "#{R}.scalar_reverse(#{list([:list, a, e[-1]])})" if name == "reverse"
-      return "#{R}.sort(#{list([:list, a, e[-1]])}).size" if name == "sort"
+      return "#{R}.scalar_reverse(#{list([:list, a, line])})" if name == "reverse"
+      return "#{R}.sort(#{list([:list, a, line])}).size" if name == "sort"
       return list_call(e) + ".size" if name == "split"
-      return list_util(name, a, e[-1]) if LIST_UTIL.include?(name)
+      return list_util(name, a, line) if LIST_UTIL.include?(name)
       builtin(name, a, e)
     end
 
@@ -1352,9 +1355,10 @@ module Ppism
     end
 
     def builtin(name, a, e)
+      line = Node.line(e)
       case name
       when "print", "say", "printf"
-        if a[0] && a[0][0] == :fh
+        if a[0] in [:fh, *]
           rest = a[1..-1]
           return "#{R}.#{name}_to(#{fh(a[0])}#{rest.empty? ? (name == "printf" ? "" : ", $ppism_topic") : ", " + args(rest)})"
         end
@@ -1362,11 +1366,12 @@ module Ppism
         "#{R}.#{name}(#{args(a)})"
       when "sprintf" then "#{R}.sprintf(#{args(a)})"
       when "undef"
-        return "nil" if a.empty?
-        t = a[0]
-        return "#{t[1]} = []" if t[0] == :var && t[2] == :array
-        return "#{t[1]} = {}" if t[0] == :var && t[2] == :hash
-        assign_to(t, "nil")
+        case a[0]
+        in nil then "nil"
+        in [:var, name, :array, _] then "#{name} = []"
+        in [:var, name, :hash, _] then "#{name} = {}"
+        else assign_to(a[0], "nil")
+        end
       when "join" then "#{R}.join(#{args(a)})"
       when "push" then "#{R}.push(#{array_place(a[0])}#{a.size > 1 ? ", " + args(a[1..-1]) : ""})"
       when "unshift" then "#{R}.unshift(#{array_place(a[0])}#{a.size > 1 ? ", " + args(a[1..-1]) : ""})"
@@ -1389,13 +1394,15 @@ module Ppism
       when "srand" then "#{R}.srand(#{a.empty? ? "nil" : expr(a[0])})"
       when "time" then "#{R}.time"
       when "defined"
-        return "#{R}.bool_val(#{@user_subs[a[0][1]] ? "true" : "false"})" if a[0] && a[0][0] == :funcref
-        return "#{R}.bool_val(!#{array_place(a[0])}.empty?)" if a[0] && a[0][0] == :var && a[0][2] == :array
-        "#{R}.bool_val(!(#{first_arg(a)}).nil?)"
+        case a[0]
+        in [:funcref, sub_name, _] then "#{R}.bool_val(#{@user_subs[sub_name] ? "true" : "false"})"
+        in [:var, _, :array, _] then "#{R}.bool_val(!#{array_place(a[0])}.empty?)"
+        else "#{R}.bool_val(!(#{first_arg(a)}).nil?)"
+        end
       when "exists" then exists_call(a[0])
       when "delete" then delete_call(a[0])
-      when "die" then "raise(#{R}.die_error(#{e[-1]}#{a.empty? ? "" : ", " + args(a)}))"
-      when "warn" then "#{R}.warn(#{e[-1]}#{a.empty? ? "" : ", " + args(a)})"
+      when "die" then "raise(#{R}.die_error(#{line}#{a.empty? ? "" : ", " + args(a)}))"
+      when "warn" then "#{R}.warn(#{line}#{a.empty? ? "" : ", " + args(a)})"
       when "ref" then "#{R}.ref(#{first_arg(a)})"
       when "bless" then "#{R}.bless(#{expr(a[0])}, #{expr(a[1])})"
       when "substr"
@@ -1404,27 +1411,29 @@ module Ppism
       when "index", "rindex" then "#{R}.#{name}(#{args(a)})"
       when "chomp", "chop"
         return "#{R}.#{name}_count(#{first_arg(a)})" if a.empty? || !lvalue?(a[0])
-        target = a[0][0] == :assign ? a[0][2] : a[0]
-        target = target[1][0] if [:my, :our, :local].include?(target[0])
+        target = (a[0] in [:assign, _, assigned, _, _]) ? assigned : a[0]
+        if target in [:my | :our | :local, [first, *], _]
+          target = first
+        end
         t = temp
-        pre = a[0][0] == :assign ? "#{expr(a[0])}; " : ""
+        pre = (a[0] in [:assign, *]) ? "#{expr(a[0])}; " : ""
         "(#{pre}#{t} = #{R}.#{name}_split(#{expr(target)}); #{assign_to(target, "#{t}[0]")}; #{t}[1])"
       when "exit" then "#{R}.exit(#{a.empty? ? "0" : expr(a[0])})"
       when "wantarray" then "#{R}.wantarray"
       when "eval"
         "#{R}.eval_perl(#{a.empty? ? "$ppism_topic" : expr(a[0])}, binding)"
       when "open"
-        target = a[0][0] == :my ? a[0][1][0] : a[0]
+        target = (a[0] in [:my, [first, *], _]) ? first : a[0]
         "#{R}.bool_val(!(#{assign_to(target, "#{R}.open(#{args(a[1..-1])})")}).nil?)"
       when "tie"
         # The variable is given a TiedHash, whose element operations call the
         # class's FETCH / STORE / FIRSTKEY ...; tie returns the tied object.
-        target = a[0][0] == :my ? a[0][1][0] : a[0]
-        unless target[0] == :var && target[2] == :hash
-          raise ParseError.new("tie of anything but a hash variable is not supported", e[-1])
+        target = (a[0] in [:my, [first, *], _]) ? first : a[0]
+        unless target in [:var, hash_name, :hash, _]
+          raise ParseError.new("tie of anything but a hash variable is not supported", line)
         end
         # Not assign_to: it rebuilds a hash from a list, which would drop the tie.
-        "(#{target[1]} = #{R}.tie_hash(#{args(a[1..-1])})).tied_object"
+        "(#{hash_name} = #{R}.tie_hash(#{args(a[1..-1])})).tied_object"
       when "close" then "#{R}.close(#{expr(a[0])})"
       when "eof" then "#{R}.bool_val(#{R}.eof?(#{a.empty? ? "\"STDIN\"" : expr(a[0])}))"
       when "readline" then "#{R}.readline(#{expr(a[0])})"
@@ -1435,24 +1444,24 @@ module Ppism
     end
 
     def exists_call(t)
-      case t[0]
-      when :helem then "#{R}.bool_val(#{t[1]}.key?(#{key(t[2])}))"
-      when :hindex then "#{R}.bool_val(#{R}.href(#{expr(t[1])}).key?(#{key(t[2])}))"
-      when :elem then "#{R}.bool_val(#{R}.exists_elem(#{t[1]}, #{expr(t[2])}))"
-      when :index then "#{R}.bool_val(#{R}.exists_elem(#{R}.aref(#{expr(t[1])}), #{expr(t[2])}))"
-      when :call then "#{R}.bool_val(#{@user_subs[t[1]] ? "true" : "false"})"
+      case t
+      in [:helem, name, k, _] then "#{R}.bool_val(#{name}.key?(#{key(k)}))"
+      in [:hindex, ref, k, _] then "#{R}.bool_val(#{R}.href(#{expr(ref)}).key?(#{key(k)}))"
+      in [:elem, name, index, _] then "#{R}.bool_val(#{R}.exists_elem(#{name}, #{expr(index)}))"
+      in [:index, ref, index, _] then "#{R}.bool_val(#{R}.exists_elem(#{R}.aref(#{expr(ref)}), #{expr(index)}))"
+      in [:call, name, *] then "#{R}.bool_val(#{@user_subs[name] ? "true" : "false"})"
       else "#{R}.bool_val(!(#{expr(t)}).nil?)"
       end
     end
 
     def delete_call(t)
-      case t[0]
-      when :helem then "#{t[1]}.delete(#{key(t[2])})"
-      when :hindex then "#{R}.href(#{expr(t[1])}).delete(#{key(t[2])})"
-      when :elem then "#{R}.delete_elem(#{t[1]}, #{expr(t[2])})"
-      when :index then "#{R}.delete_elem(#{R}.aref(#{expr(t[1])}), #{expr(t[2])})"
-      when :hslice then "#{list(t[2])}.map { |_k| #{t[1]}.delete(#{R}.key(_k)) }.last"
-      else raise ParseError.new("cannot delete #{t[0]}", t[-1])
+      case t
+      in [:helem, name, k, _] then "#{name}.delete(#{key(k)})"
+      in [:hindex, ref, k, _] then "#{R}.href(#{expr(ref)}).delete(#{key(k)})"
+      in [:elem, name, index, _] then "#{R}.delete_elem(#{name}, #{expr(index)})"
+      in [:index, ref, index, _] then "#{R}.delete_elem(#{R}.aref(#{expr(ref)}), #{expr(index)})"
+      in [:hslice, name, keys, _] then "#{list(keys)}.map { |_k| #{name}.delete(#{R}.key(_k)) }.last"
+      else raise ParseError.new("cannot delete #{t[0]}", Node.line(t))
       end
     end
 
@@ -1461,9 +1470,9 @@ module Ppism
     def interp(parts)
       body = ""
       parts.each do |p|
-        if p[0] == :str
-          body += escape(p[1])
-        elsif listy?(p) && !(p[0] == :call && user_sub_call?(p))
+        if p in [:str, text, _]
+          body += escape(text)
+        elsif listy?(p) && !((p in [:call, *]) && user_sub_call?(p))
           body += "\#{#{R}.interp_array(#{list(p)})}"
         elsif int?(p)
           body += "\#{#{expr(p)}}"
