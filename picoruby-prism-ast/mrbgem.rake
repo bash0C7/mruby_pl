@@ -14,31 +14,30 @@ MRuby::Gem::Specification.new('picoruby-prism-ast') do |spec|
   cc.include_paths << "#{compiler_dir}/include"
   cc.include_paths << "#{build.build_root}/prism/include"
   cc.include_paths << "#{prism_dir}/include"
-  cc.include_paths << gen_dir
   # The same allocator wiring as mruby-compiler: prism's arenas come from the
   # mrb_state's allocator (prism_xallocator.h).
   cc.defines << 'PRISM_XALLOCATOR'
   cc.defines << 'MRC_TARGET_MRUBY' unless cc.defines.flatten.include?('MRC_TARGET_MRUBYC')
 
-  generated = {
-    "#{dir}/templates/nodes.c.erb" => "#{gen_dir}/prism_ast_nodes.inc",
-    "#{dir}/templates/nodes.rb.erb" => "#{gen_dir}/prism_ast_nodes.rb",
-  }
+  # Generated when the build runs, not when this file is read: mruby-compiler
+  # fetches its prism (a git submodule) while its own spec is set up, which
+  # can come after this one.
+  gen_c = "#{gen_dir}/prism_ast_nodes.c"
+  gen_rb = "#{gen_dir}/prism_ast_nodes.rb"
   config = "#{prism_dir}/config.yml"
-  unless (Rake.application.top_level_tasks - %w(clean deep_clean)).empty?
-    stale = generated.select do |erb, out|
-      !File.exist?(out) || [erb, config, __FILE__].any? { |f| File.mtime(f) > File.mtime(out) }
-    end
-    unless stale.empty?
+  template_rb = "#{prism_dir}/templates/template.rb"
+  { gen_c => "#{dir}/templates/nodes.c.erb", gen_rb => "#{dir}/templates/nodes.rb.erb" }.each do |out, erb|
+    file out => [erb, __FILE__] do
       require 'erb'
-      require "#{prism_dir}/templates/template.rb"
-      locals = Prism::Template.send(:locals)
+      require template_rb
       FileUtils.mkdir_p(gen_dir)
-      stale.each do |erb, out|
-        File.write(out, ERB.new(File.read(erb), trim_mode: '-').result_with_hash(locals))
-      end
+      File.write(out, ERB.new(File.read(erb), trim_mode: '-').result_with_hash(Prism::Template.send(:locals)))
     end
+    # config.yml is only there once mruby-compiler has fetched prism.
+    file out => config if File.exist?(config)
   end
+  # The gem's compile rules take a source from the build dir too.
+  objs << objfile(gen_c.pathmap("%X"))
 
-  spec.rbfiles = ["#{dir}/mrblib/prism.rb", generated["#{dir}/templates/nodes.rb.erb"]]
+  spec.rbfiles = ["#{dir}/mrblib/prism.rb", gen_rb]
 end
