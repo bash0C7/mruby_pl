@@ -74,6 +74,6 @@ class R2PBasicTest < Minitest::Test
   end
 
   def test_unsupported_syntax_names_the_line
-    assert_unsupported("puts 1\nclass Foo\nend", /line 2.*class/i)
+    assert_unsupported("puts 1\nmodule Foo\nend", /line 2.*module/i)
   end
 end

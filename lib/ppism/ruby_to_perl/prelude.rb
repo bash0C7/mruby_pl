@@ -137,10 +137,51 @@ module Ppism
               return $s =~ /\n\z/ ? $s : "$s\n";
           }
         PERL
+        # Ruby's exception classes. message is to_s, as in Ruby; an error
+        # that dies uncaught shows its message and class.
+        rb_exception: <<~'PERL',
+          package StandardError {
+              use overload '""' => sub { $_[0]->message . " (" . ref($_[0]) . ")\n" }, 'bool' => sub { 1 };
+
+              sub new {
+                  my ($class, @args) = @_;
+                  my $self = bless {}, $class;
+                  $self->initialize(@args);
+                  return $self;
+              }
+
+              sub initialize { my ($self, $message) = @_; $self->{rb_message} = $message; return }
+              sub to_s { my ($self) = @_; return defined($self->{rb_message}) ? $self->{rb_message} : ref($self) }
+              sub message { my ($self) = @_; return $self->to_s }
+          }
+          package RuntimeError { use parent -norequire, "StandardError"; }
+          package ArgumentError { use parent -norequire, "StandardError"; }
+          package TypeError { use parent -norequire, "StandardError"; }
+          package ZeroDivisionError { use parent -norequire, "StandardError"; }
+          package IndexError { use parent -norequire, "StandardError"; }
+          package KeyError { use parent -norequire, "IndexError"; }
+          package RangeError { use parent -norequire, "StandardError"; }
+          package NameError { use parent -norequire, "StandardError"; }
+        PERL
+        # The error eval caught, as an exception object: Perl's own string
+        # errors ("ZeroDivisionError: divided by 0\n" from rb_idiv, or
+        # anything else) become one.
+        rb_error: <<~'PERL',
+          sub rb_error {
+              my ($e) = @_;
+              return $e if ref($e) && eval { $e->isa("StandardError") };
+              my $message = "$e";
+              chomp $message;
+              return $1->new($2) if $message =~ /\A(\w+Error): (.*)\z/s && $1->isa("StandardError");
+              return RuntimeError->new($message);
+          }
+        PERL
       }.freeze
 
       def self.render(names)
-        names = names.uniq.map { |n| n == :rb_hash_default ? :rb_hash : n }.uniq
+        names = names.uniq.map { |n| n == :rb_hash_default ? :rb_hash : n }
+        names << :rb_exception if names.include?(:rb_error)
+        names = names.uniq
         HEADER + "\n\n" + names.sort.map { |n| HELPERS.fetch(n) }.join("\n")
       end
     end

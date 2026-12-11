@@ -54,8 +54,11 @@ end
 unless RUBY_ENGINE == "mruby"
   require_relative "ruby_to_perl/type"
   require_relative "ruby_to_perl/types"
+  require_relative "ruby_to_perl/types_classes"
   require_relative "ruby_to_perl/prelude"
   require_relative "ruby_to_perl/emitter"
   require_relative "ruby_to_perl/emitter_collections"
   require_relative "ruby_to_perl/emitter_runtime"
+  require_relative "ruby_to_perl/emitter_classes"
+  require_relative "ruby_to_perl/emitter_exceptions"
 end

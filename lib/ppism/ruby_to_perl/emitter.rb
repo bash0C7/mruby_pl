@@ -68,9 +68,10 @@ module Ppism
 
       def gvar(name) = name == :$ppism_topic ? "$_" : name.to_s
 
+      # Inside a class's package the helpers are main's.
       def helper(name)
         @helpers << name
-        name.to_s
+        @class ? "main::#{name}" : name.to_s
       end
 
       def fail!(message, node) = raise(Unsupported.new(message, node))
@@ -118,10 +119,11 @@ module Ppism
           lines << ind(depth) + (vars.size == 1 ? "my #{vars[0]};" : "my (#{vars.join(", ")});")
         end
         stmts.each_with_index do |s, i|
-          lines << "" if s.is_a?(Prism::DefNode) && !lines.empty? && lines.last != ""
+          sub = s.is_a?(Prism::DefNode) || s.is_a?(Prism::ClassNode)
+          lines << "" if sub && !lines.empty? && lines.last != ""
           last = ret && i == stmts.size - 1
           lines.concat(last ? ret_stmt(s, depth, inline[i]) : stmt(s, depth, inline[i]))
-          lines << "" if s.is_a?(Prism::DefNode) && i < stmts.size - 1
+          lines << "" if sub && i < stmts.size - 1
         end
         lines
       end
@@ -156,19 +158,35 @@ module Ppism
       # ---- statements
 
       def stmt(node, depth, declare = [])
+        saved = @depth
+        @depth = depth
+        stmt_at(node, depth, declare)
+      ensure
+        @depth = saved
+      end
+
+      def stmt_at(node, depth, declare)
         pad = ind(depth)
         case node
         when Prism::DefNode then define(node, depth)
+        when Prism::ClassNode then class_stmt(node, depth)
+        when Prism::BeginNode then begin_stmt(node, depth)
+        when Prism::RetryNode then [pad + "redo #{retry_label(node)};"]
         when Prism::IfNode, Prism::UnlessNode then if_stmt(node, depth)
         when Prism::WhileNode, Prism::UntilNode then while_stmt(node, depth)
         when Prism::ReturnNode
           value = node.arguments && node.arguments.arguments[0]
           return [pad + perl_return(value)] if @perl_sub
           [pad + (value ? "return #{expr(value).code};" : "return;")]
-        when Prism::BreakNode then [pad + "last;"]
-        when Prism::NextNode then [pad + "next;"]
+        when Prism::BreakNode
+          fail!("break in a block given to a def", node) if @sub_jumps && @sub_jumps[node]
+          [pad + "last;"]
+        when Prism::NextNode
+          return [pad + block_next(node)] if @sub_jumps && @sub_jumps[node]
+          [pad + "next;"]
         when Prism::LocalVariableWriteNode
           my = declare.include?(node.name) ? "my " : ""
+          return sunk_begin(node, depth, my) if node.value.is_a?(Prism::BeginNode)
           [pad + "#{my}#{pvar(node.name)} = #{expr(node.value).code};"]
         when Prism::MultiWriteNode
           return multi_rest(node, depth, declare) if node.rest
@@ -181,6 +199,7 @@ module Ppism
         when Prism::LocalVariableOrWriteNode then [pad + or_assign(node).code + ";"]
         when Prism::CaseNode then case_stmt(node, depth)
         when Prism::CallNode
+          return [proc_each_stmt(node, depth)] if node.block.is_a?(Prism::BlockArgumentNode) && node.name == :each && node.receiver
           (runtime?(node.receiver) && runtime_stmt(node, depth)) ||
             call_stmt(node, depth) || block_stmt(node, depth) || [pad + bare_call(expr(node).code) + ";"]
         when Prism::IndexOperatorWriteNode, Prism::IndexOrWriteNode
@@ -198,7 +217,7 @@ module Ppism
       end
 
       def body_lines(stmts_node, depth, ret: false)
-        return [] unless stmts_node
+        return (ret ? [ind(depth) + ret_line("undef")] : []) unless stmts_node
         body = stmts_node.body
         body.each_with_index.flat_map do |s, i|
           ret && i == body.size - 1 ? ret_stmt(s, depth) : stmt(s, depth)
@@ -231,7 +250,7 @@ module Ppism
           end
         end
         lines << pad + "}"
-        lines << pad + "return undef;" if ret && !has_else
+        lines << pad + ret_line("undef") if ret && !has_else
         lines
       end
 
@@ -272,10 +291,10 @@ module Ppism
         end
       end
 
-      def or_assign(node)
+      def or_assign(node, var = pvar(node.name))
         t = type(node)
         op = t.include?(:bool) || t == Type::PL ? "||=" : "//="
-        Exp.new("#{pvar(node.name)} #{op} #{paren(expr(node.value), ASSIGN)}", ASSIGN)
+        Exp.new("#{var} #{op} #{paren(expr(node.value), ASSIGN)}", ASSIGN)
       end
 
       # ---- case / when
@@ -293,7 +312,7 @@ module Ppism
           lines.concat(body_lines(node.else_clause.statements, depth + 1, ret: ret))
         end
         lines << pad + "}"
-        lines << pad + "return undef;" if ret && !node.else_clause
+        lines << pad + ret_line("undef") if ret && !node.else_clause
         lines
       end
 
@@ -388,7 +407,8 @@ module Ppism
           end
           return [[:exp, Exp.new(helper(:rb_line) + "(" + expr(a).code + ")", ATOM)]]
         end
-        if (t == Type::STR || t == Type::PL) && !joined_numbers?(a)
+        if (t == Type::STR || t == Type::PL || Type.obj?(t)) && !joined_numbers?(a)
+          return [[:exp, Exp.new(helper(:rb_line) + "(" + to_s(a).code + ")", ATOM)]] if Type.obj?(t)
           return [[:exp, Exp.new(helper(:rb_line) + "(" + expr(a).code + ")", ATOM)]]
         end
         return [[:exp, puts_array(a)]] if Type.array?(t)
@@ -535,8 +555,10 @@ module Ppism
         when Type::FLOAT then Exp.new("#{helper(:rb_fstr)}(#{e.code})", ATOM)
         when Type::BOOL then Exp.new("#{paren(e, COND + 1)} ? \"true\" : \"false\"", COND)
         when Type::NIL then Exp.new('""', ATOM)
+        when Type::CLS then e
         else
           return inspect_of(t, e, node) if Type.array?(t) || Type.hash?(t)
+          return obj_method(t, e, :to_s, node) if Type.obj?(t)
           fail!("#{Type.show(t)} shown as text", node)
         end
       end
@@ -597,7 +619,7 @@ module Ppism
         when Prism::IndexOperatorWriteNode then index_op_assign(node)
         when Prism::IndexOrWriteNode then index_or_assign(node)
         else
-          fail!("#{node.type.to_s.sub(/_node\z/, "")} as a value is not supported", node)
+          class_expr(node) || fail!("#{node.type.to_s.sub(/_node\z/, "")} as a value is not supported", node)
         end
       end
 
@@ -610,8 +632,7 @@ module Ppism
         end
       end
 
-      def op_assign(node)
-        var = pvar(node.name)
+      def op_assign(node, var = pvar(node.name))
         op = node.binary_operator
         cur = Type::NONE
         rt = type(node.value)
@@ -706,12 +727,15 @@ module Ppism
       def call(node)
         recv = node.receiver
         return runtime_call(node) if runtime?(recv)
+        e = class_call(node)
+        return e if e
         if recv.nil? && perl_sub?(node.name)
           return Exp.new("#{sub_name(node.name)}(#{rt_items(args(node))})", ATOM)
         end
         if recv.nil?
           if @types.user_method?(node.name)
-            return Exp.new("#{sub_name(node.name)}(#{args(node).map { |a| paren(expr(a), ASSIGN) }.join(", ")})", ATOM)
+            name = (@class ? "main::" : "") + sub_name(node.name)
+            return Exp.new("#{name}(#{user_args(node, @types.methods[node.name])})", ATOM)
           end
           return format_call(node, "sprintf") if %i[format sprintf].include?(node.name)
           fail!("#{node.name} as a value", node) if %i[puts print].include?(node.name)
@@ -911,28 +935,37 @@ module Ppism
 
       # ---- defs
 
-      def define(node, depth)
-        fail!("def is supported only at the top level", node) unless depth.zero?
-        return perl_define(node) if perl_sub?(node.name)
+      def define(node, depth, m = nil)
+        fail!("def is supported only at the top level", node) unless depth.zero? || m
+        return perl_define(node) if m.nil? && perl_sub?(node.name)
+        m ||= @types.methods[node.name]
+        pad = ind(depth)
+        inner = ind(depth + 1)
         p = node.parameters
         names = p ? p.requireds.map(&:name) + p.optionals.map(&:name) : []
-        lines = ["sub #{sub_name(node.name)} {"]
-        unless names.empty?
-          vars = names.map { |n| pvar(n) }
-          lines << INDENT + "my (#{vars.join(", ")}) = @_;"
-        end
+        self_var = { instance: "$self", singleton: "$class" }[m[:kind]]
+        lines = [pad + "sub #{m[:owner] ? meth_name(node.name, node) : sub_name(node.name)} {"]
+        saved = [@method, @block_var]
+        @method = m
+        @block_var = m[:block] ? block_var_for(node) : nil
+        lines << inner + "my #{@block_var} = pop;" if @block_var
+        vars = [self_var, *names.map { |n| pvar(n) }].compact
+        lines << inner + (vars.size == 1 ? "my (#{vars[0]}) = @_;" : "my (#{vars.join(", ")}) = @_;") unless vars.empty?
         if p
           p.optionals.each_with_index do |o, i|
-            at = p.requireds.size + i + 1
-            lines << INDENT + "#{pvar(o.name)} = #{expr(o.value).code} if @_ < #{at};"
+            at = (self_var ? 1 : 0) + p.requireds.size + i + 1
+            lines << inner + "#{pvar(o.name)} = #{expr(o.value).code} if @_ < #{at};"
           end
         end
-        @ret_type = @types.methods[node.name][:ret]
+        @ret_type = m[:ret]
+        ret = returns_value? && node.name != :initialize && !node.name.to_s.end_with?("=")
+        params = names + (p && p.block ? [p.block.name] : [])
         body = node.body
-        fail!("rescue / ensure in a def", node) if body && !body.is_a?(Prism::StatementsNode)
-        lines.concat(scope_body(body, node, names, 1, ret: returns_value?))
+        body = Struct.new(:body).new([body]) if body.is_a?(Prism::BeginNode)
+        lines.concat(scope_body(body, node, params, depth + 1, ret: ret))
         @ret_type = nil
-        lines << "}"
+        @method, @block_var = saved
+        lines << pad + "}"
       end
 
       # A def ppism wrote from a Perl sub: _args is @_ again.
@@ -950,25 +983,40 @@ module Ppism
       end
 
       # The last statement of a def: Ruby returns its value.
+      # The value of a def's (or a begin's) last statement: returned, or
+      # stored in the variable a begin as a value keeps it in.
+      def ret_line(code) = @sink ? "#{@sink} = #{code};" : "return #{code};"
+
       def ret_stmt(node, depth, declare = [])
         pad = ind(depth)
         case node
+        when Prism::BeginNode then return begin_stmt(node, depth, ret: true)
         when Prism::IfNode, Prism::UnlessNode
           return if_stmt(node, depth, ret: true) unless node.is_a?(Prism::IfNode) && node.if_keyword_loc.nil?
         when Prism::CaseNode then return case_stmt(node, depth, ret: true)
         when Prism::ReturnNode then return stmt(node, depth, declare)
         when Prism::WhileNode, Prism::UntilNode
           return stmt(node, depth, declare) if never_ends?(node)
-          return stmt(node, depth, declare) + [pad + "return undef;"]
+          return stmt(node, depth, declare) + [pad + ret_line("undef")]
         when Prism::LocalVariableWriteNode, Prism::LocalVariableOperatorWriteNode, Prism::LocalVariableOrWriteNode
-          return stmt(node, depth, declare) + [pad + "return #{pvar(node.name)};"]
+          return stmt(node, depth, declare) + [pad + ret_line(pvar(node.name))]
         when Prism::CallNode
           if node.receiver.nil? && %i[puts print loop].include?(node.name)
-            return stmt(node, depth, declare) + [pad + "return undef;"]
+            return stmt(node, depth, declare) + [pad + ret_line("undef")]
           end
+          return stmt(node, depth, declare) if node.receiver.nil? && node.name == :raise
+          return each_proc_ret(node, depth) if node.block.is_a?(Prism::BlockArgumentNode) && node.name == :each && node.receiver
+          # each / times as the last statement: a loop, then the receiver,
+          # which is what they return.
+          if node.block.is_a?(Prism::BlockNode) && node.receiver && (loop = block_stmt(node, depth))
+            recv = node.receiver
+            fail!("#{node.name} with a block as the value of a def", node) unless plain?(recv) || recv.is_a?(Prism::InstanceVariableReadNode)
+            return loop + [pad + ret_line(expr(recv).code)]
+          end
+        when Prism::RetryNode, Prism::NextNode, Prism::BreakNode then return stmt(node, depth, declare)
         end
         return [pad + perl_return(node)] if @perl_sub
-        [pad + "return #{expr(node).code};"]
+        [pad + ret_line(expr(node).code)]
       end
 
       def never_ends?(node)

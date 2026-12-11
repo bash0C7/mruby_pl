@@ -14,7 +14,7 @@ class R2PDemoTest < Minitest::Test
   end
 
   def test_demo_reports_what_it_cannot_convert_as_text
-    out, = capture_io { Ppism::RubyToPerl.demo("class Foo; end\n") }
+    out, = capture_io { Ppism::RubyToPerl.demo("module Foo; end\n") }
     assert_match(/\Anot converted: line 1: /, out)
   end
 

@@ -165,7 +165,8 @@ module Ppism
       def shown_list(recv, elem)
         src = list_of(recv)
         return src if [Type::NONE, Type::INT, Type::STR, Type::SYM, Type::PL].include?(elem)
-        fail!("join of #{Type.show(elem)}", recv) unless Type.nullable?(elem) || elem == Type::FLOAT || elem == Type::BOOL
+        ok = Type.nullable?(elem) || elem == Type::FLOAT || elem == Type::BOOL || Type.obj?(elem)
+        fail!("join of #{Type.show(elem)}", recv) unless ok
         with_alias({}) do
           shown = to_s_of_value(elem, Exp.new("$_", ATOM), recv)
           "map { #{shown.code} } #{src}"
@@ -176,7 +177,8 @@ module Ppism
       # Ruby local named a or b (my $a) would hide.
       def sort_var(name)
         @lexical_ab = program_has_ab? if @lexical_ab.nil?
-        @lexical_ab ? "$::#{name}" : "$#{name}"
+        return "$#{name}" unless @lexical_ab
+        @class ? "$#{@class[:name]}::#{name}" : "$::#{name}"
       end
 
       def program_has_ab?
@@ -266,6 +268,7 @@ module Ppism
         recv = node.receiver
         return nil unless block.is_a?(Prism::BlockNode) && recv
         rt = type(recv)
+        return nil if Type.obj?(Type.without_nil(rt)) || recv.is_a?(Prism::ConstantReadNode)
         names = block_param_names(block)
         pad = ind(depth)
         case node.name
@@ -460,6 +463,8 @@ module Ppism
           if Type.hash?(t)
             return hash_inspect(t, e, node)
           end
+          return obj_method(t, e, :inspect, node) if Type.obj?(t)
+          return e if t == Type::CLS
           fail!("inspect of #{Type.show(t)}", node)
         end
       end
