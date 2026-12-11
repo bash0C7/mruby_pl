@@ -212,7 +212,9 @@ module Ppism
     end
 
     # Perl code inside a string or a s///e replacement, parsed as one
-    # expression with the hand-written parser.
+    # expression with the hand-written parser. Not with the parser the
+    # program was read with: Racc and Lrama read a whole program, not one
+    # expression, so every parser hands its strings here and the trees agree.
     def self.parse_code(src, line)
       tokens = TokenRewrite.rewrite(Lexer.new(src + ";").tokens.map { |t| [t[0], t[1], line] })
       tree = DescentParser.new(tokens).parse

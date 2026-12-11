@@ -104,6 +104,12 @@ module Ppism
     # [:special, "prematch" | "postmatch", line]; "cap" has its group.
     RESOLVED_OPTIONAL = OPTIONAL.merge(special: 1)
 
+    # Statement kinds that give no value, so a block ending in one gives
+    # none (the last statement of a sub, do or eval block).
+    NOT_VALUES = [:if, :while, :cfor, :foreach, :label, :bare_block, :do_while, :return, :last,
+                  :next, :redo, :package, :package_block, :yada, :try, :sub, :defer, :class,
+                  :use_parent, :our, :state, :my, :mylist, :local]
+
     def self.line(node) = node[-1]
 
     # Why a node does not have its kind's shape, or nil when it does.

@@ -10,28 +10,8 @@ module Ppism
   # %h a Hash with String keys, a reference a Runtime::Ref (or a Proc for
   # code), and $_ the global $ppism_topic.
   class Emitter
-    R = "Ppism::Runtime"
+    R = Names::R
 
-    RUBY_RESERVED = ["BEGIN", "END", "alias", "and", "begin", "break", "case", "class", "def",
-                     "defined?", "do", "else", "elsif", "end", "ensure", "false", "for", "if", "in",
-                     "module", "next", "nil", "not", "or", "redo", "rescue", "retry", "return",
-                     "self", "super", "then", "true", "undef", "unless", "until", "when", "while",
-                     "yield", "__FILE__", "__LINE__", "__method__", "it"]
-    # Sub names that would shadow methods the generated code or Ruby relies on.
-    RUBY_TAKEN_METHODS = ["print", "puts", "p", "format", "sprintf", "printf", "loop", "raise",
-                          "require", "load", "eval", "exit", "catch", "throw", "lambda", "proc",
-                          "rand", "sleep", "gets", "open", "system", "send", "class", "freeze",
-                          "hash", "inspect", "dup", "clone", "method", "tap", "then", "display",
-                          "binding", "caller", "fork", "test", "select", "sub", "first", "sum",
-                          "max", "min"]
-    BUILTINS = ["print", "say", "printf", "sprintf", "join", "push", "unshift", "pop", "shift",
-                "scalar", "reverse", "sort", "length", "lc", "uc", "lcfirst", "ucfirst", "int",
-                "abs", "defined", "die", "warn", "undef", "map", "grep", "keys", "values", "each",
-                "exists", "delete", "splice", "split", "substr", "index", "rindex", "chomp", "chop",
-                "chr", "ord", "hex", "oct", "sqrt", "exp", "log", "sin", "cos", "atan2", "rand",
-                "srand", "time", "exit", "ref", "bless", "wantarray", "open", "close", "eof",
-                "readline", "eval", "quotemeta", "sprintf", "local", "lock", "fc", "uc", "binmode",
-                "tie"]
     # builtin:: (5.36) functions, used when the program has no sub of that name.
     BUILTIN_MODULE = ["trim", "ceil", "floor", "blessed", "reftype", "refaddr", "indexed",
                       "true", "false", "is_bool", "weaken", "unweaken", "is_weak", "stringify",
@@ -168,7 +148,7 @@ module Ppism
       case e
       in [:call, name, *]
         target = @user_subs[name]
-        return false if BUILTINS.include?(name) && !target.is_a?(String)
+        return false if Names::BUILTINS.include?(name) && !target.is_a?(String)
         @alias_subs[target.is_a?(String) ? target : name] ? true : false
       in [:method, _, name, _, _] then @alias_methods[name] ? true : false
       else false
@@ -291,16 +271,12 @@ module Ppism
       end
     end
 
-    NOT_VALUES = [:if, :while, :cfor, :foreach, :label, :bare_block, :do_while, :return, :last,
-                  :next, :redo, :package, :package_block, :yada, :try, :sub, :defer, :class,
-                  :use_parent, :our, :state, :my, :mylist, :local]
-
     # A sub returns its last statement's value; in list context it is a list.
     # [:implicit_return, stmt, line] is the Emitter's own node for it.
     def with_implicit_return(block)
       block => [:block, stmts, line]
       last = stmts[-1]
-      return block if last.nil? || NOT_VALUES.include?(last.first) || local_target(last)
+      return block if last.nil? || Node::NOT_VALUES.include?(last.first) || local_target(last)
       [:block, stmts[0...-1] + [[:implicit_return, last, Node.line(last)]], line]
     end
 
@@ -310,7 +286,7 @@ module Ppism
     def with_list_tail(block)
       block => [:block, stmts, line]
       last = stmts[-1]
-      return nil if last.nil? || NOT_VALUES.include?(last.first)
+      return nil if last.nil? || Node::NOT_VALUES.include?(last.first)
       return nil if stmts.any? { |s| local_target(s) || (s in [:defer, *]) }
       [:block, stmts[0...-1] + [[:list_value, last, Node.line(last)]], line]
     end
@@ -641,7 +617,7 @@ module Ppism
       block => [:block, stmts, _]
       last = stmts[-1]
       return implicit_list?(last[1]) if last in [:do_block, *]
-      last && !NOT_VALUES.include?(last.first) && listy?(last)
+      last && !Node::NOT_VALUES.include?(last.first) && listy?(last)
     end
 
     def user_sub_call?(e)
@@ -651,7 +627,7 @@ module Ppism
     def user_list_call?(e)
       return false unless user_sub_call?(e)
       e => [:call, name, *]
-      @list_subs[name] || @list_subs[Resolver.sub_name(name)]
+      @list_subs[name] || @list_subs[Names.sub_name(name)]
     end
 
     def writes_var?(n, name)
@@ -1024,7 +1000,7 @@ module Ppism
 
     def code_ref(name)
       return "#{R}.sub_ref(#{name.inspect})" if name.include?("::")
-      "lambda { |*_a| #{Resolver.sub_name(name)}(*_a) }"
+      "lambda { |*_a| #{Names.sub_name(name)}(*_a) }"
     end
 
     # The lambda is stored in a variable first so __SUB__ inside can name it.
@@ -1255,7 +1231,7 @@ module Ppism
 
     def block_fn(fn)
       case fn
-      in [:funcref, name, _] then "#{Resolver.sub_name(name)}()"
+      in [:funcref, name, _] then "#{Names.sub_name(name)}()"
       in [:block_fn, block, _] then block_body(block, 1)
       end
     end
@@ -1290,7 +1266,7 @@ module Ppism
     # The last statement of a map block is a list.
     def list_block(fn)
       if fn in [:funcref, name, _]
-        return "[#{Resolver.sub_name(name)}()]"
+        return "[#{Names.sub_name(name)}()]"
       end
       fn => [:block_fn, [:block, stmts, _], _]
       return "[]" if stmts.empty?
@@ -1363,11 +1339,11 @@ module Ppism
       return "#{R}.bi_#{name}(#{args(a)})" if BUILTIN_MODULE.include?(name) && !@user_subs[name]
       return "#{R}.call_sub(#{name.inspect}#{a.empty? ? "" : ", " + args(a)})" if name.include?("::") && !@user_subs[name].is_a?(String)
       # Perl's builtins win over a sub of the same name (sub push in a class).
-      if @user_subs[name] && !BUILTINS.include?(name)
+      if @user_subs[name] && !Names::BUILTINS.include?(name)
         target = @user_subs[name].is_a?(String) ? @user_subs[name] : nil
         return "#{R}.call_sub(#{target.inspect}#{a.empty? ? "" : ", " + args(a)})" if target
-        return "#{R}.in_context(#{ctx == :list}) { #{Resolver.sub_name(name)}(#{args(a)}) }" if @want
-        return "#{Resolver.sub_name(name)}(#{args(a)})"
+        return "#{R}.in_context(#{ctx == :list}) { #{Names.sub_name(name)}(#{args(a)}) }" if @want
+        return "#{Names.sub_name(name)}(#{args(a)})"
       end
       return "#{list_call(e)}.size" if ["grep", "map", "keys", "values"].include?(name)
       return "#{R}.scalar_of(#{list_call(e)})" if ["each", "splice", "localtime"].include?(name)
@@ -1470,7 +1446,7 @@ module Ppism
       when "readline" then "#{R}.readline(#{expr(a[0])})"
       when "binmode", "local", "lock" then "1"
       when "sprintf" then "#{R}.sprintf(#{args(a)})"
-      else "#{Resolver.sub_name(name)}(#{args(a)})"
+      else "#{Names.sub_name(name)}(#{args(a)})"
       end
     end
 

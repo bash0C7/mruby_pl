@@ -165,7 +165,7 @@ module Ppism
       last = stmts[-1]
       return nil if last.nil?
       unless last in [:return, *]
-        return nil if Emitter::NOT_VALUES.include?(last[0])
+        return nil if Node::NOT_VALUES.include?(last[0])
         values << last
       end
       values
