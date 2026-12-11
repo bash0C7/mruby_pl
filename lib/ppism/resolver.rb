@@ -128,6 +128,37 @@ module Ppism
       name
     end
 
+    # Names perl keeps in main whatever the package (besides those not
+    # starting with a letter or _).
+    MAIN_ONLY = ["ENV", "INC", "ARGV", "ARGVOUT", "SIG", "STDIN", "STDOUT", "STDERR", "_"]
+
+    def self.main_only?(name)
+      c = name[0]
+      return true unless c == "_" || (c >= "a" && c <= "z") || (c >= "A" && c <= "Z")
+      MAIN_ONLY.include?(name)
+    end
+
+    # The package variable a key denotes, written "$n" for main's and
+    # "$Foo::n" for another package's: "::n" and "main::n" are main's, and
+    # a bare name belongs to the package it is written in.
+    def package_key(key)
+      sigil = key[0]
+      name = key[1..-1]
+      name = "main" + name if name.start_with?("::")
+      name = name[6..-1] if name.start_with?("main::")
+      name = "#{@package}::#{name}" unless @package == "main" || name.include?("::") || Resolver.main_only?(name)
+      sigil + name
+    end
+
+    # our: a lexical alias, under the name as written, of the package variable.
+    def declare_our(key)
+      pkey = package_key(key)
+      name = "$" + Resolver.base_name(pkey[0], pkey[1..-1])
+      @declared_globals[name] = true
+      @scopes[-1][key] = name
+      name
+    end
+
     def declare_global(key, prefix = "")
       base = Resolver.base_name(key[0], key[1..-1])
       name = "$#{prefix}#{base}"
@@ -149,7 +180,8 @@ module Ppism
     def lookup(key)
       @scopes.reverse_each { |s| return s[key] if s[key] }
       return(@in_sub ? "_args" : "ARGV") if key == "@_"
-      base = Resolver.base_name(key[0], key[1..-1])
+      pkey = package_key(key)
+      base = Resolver.base_name(pkey[0], pkey[1..-1])
       # Undeclared (no strict) or a file-scope variable seen from a sub.
       @fallback["$#{base}"] = true
       "$#{base}"
@@ -226,7 +258,7 @@ module Ppism
       in [(:my | :mylist) => kind, vars, line]
         [kind, vars.map { |v| [:var, declare(key_of(v)), var_kind(v), Node.line(v)] }, line]
       in [:our, vars, line]
-        [:our, vars.map { |v| [:var, declare_global(key_of(v)), var_kind(v), Node.line(v)] }, line]
+        [:our, vars.map { |v| [:var, declare_our(key_of(v)), var_kind(v), Node.line(v)] }, line]
       in [:state, vars, line]
         prefix = "state_#{@sub_name || "main"}_"
         [:state, vars.map { |v| [:var, declare_global(key_of(v), prefix), var_kind(v), Node.line(v)] }, line]
@@ -292,7 +324,7 @@ module Ppism
           # share is a Ruby global too; localizing it gives the same result.
           var = case loop_var
                 in [:my | :mylist, *] then node(loop_var)
-                in [:our, [v], _] then [:var, declare_global(key_of(v)), :scalar, Node.line(v)]
+                in [:our, [v], _] then [:var, declare_our(key_of(v)), :scalar, Node.line(v)]
                 in [:sv, "_", l] then [:var, "$ppism_topic", :scalar, l]
                 in [:sv, name, l] if lexical?("$" + name) then [:var, declare("$" + name), :scalar, l]
                 in [:sv, name, l] then [:var, lookup("$" + name), :scalar, l]

@@ -225,6 +225,12 @@ oo_and_misc/stdin-readline
 oo_and_misc/heredoc-in-sub-call
 oo_and_misc/local-time-format
 oo_and_misc/builtin-true-false
+oo_and_misc/our-is-the-package-var
+oo_and_misc/our-in-a-package
+oo_and_misc/package-var-from-a-sub
+oo_and_misc/undeclared-in-a-package
+oo_and_misc/our-array-and-hash
+oo_and_misc/special-names-stay-in-main
 modern/try-catch-finally
 modern/defer
 modern/builtin-trim

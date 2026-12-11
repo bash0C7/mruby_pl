@@ -6,7 +6,7 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 307 / 307 (100.0%) pass on all three parsers.**
+**Total: 313 / 313 (100.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
@@ -19,7 +19,7 @@ the perldoc of Perl 5.42.
 | perlfunc_list | 25 | 25 | 100 |
 | perlfunc_num | 13 | 13 | 100 |
 | perlre | 19 | 19 | 100 |
-| oo_and_misc | 24 | 24 | 100 |
+| oo_and_misc | 30 | 30 | 100 |
 | modern | 15 | 15 | 100 |
 | more_core | 20 | 20 | 100 |
 | programs | 10 | 10 | 100 |
@@ -302,6 +302,12 @@ the perldoc of Perl 5.42.
 | heredoc-in-sub-call | 5.0 | print lc(<<EOT) | ✅ | ✅ | ✅ |
 | local-time-format | 5.0 | sprintf("%02d", ...) | ✅ | ✅ | ✅ |
 | builtin-true-false | 5.36 | use builtin qw(true false) | ✅ | ✅ | ✅ |
+| our-is-the-package-var | 5.0 | our $n is $main::n and $::n | ✅ | ✅ | ✅ |
+| our-in-a-package | 5.0 | our $x in Foo is $Foo::x | ✅ | ✅ | ✅ |
+| package-var-from-a-sub | 5.0 | sub reads $Pkg::name | ✅ | ✅ | ✅ |
+| undeclared-in-a-package | 5.0 | no strict: $y in Foo is $Foo::y | ✅ | ✅ | ✅ |
+| our-array-and-hash | 5.0 | our @a / %h through the package name | ✅ | ✅ | ✅ |
+| special-names-stay-in-main | 5.0 | $_ and %ENV in a package are main's | ✅ | ✅ | ✅ |
 
 ## modern
 
