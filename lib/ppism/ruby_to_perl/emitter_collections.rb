@@ -10,6 +10,7 @@ module Ppism
       private
 
       def deref(e)
+        return "@_" if e.code == "\\@_"
         e.code =~ /\A\$\w+\z/ ? "@#{e.code}" : "@{#{e.code}}"
       end
 
@@ -19,6 +20,7 @@ module Ppism
 
       # $a->[0], and $a->[0][1] for a chain.
       def subscript(base, open, key, close)
+        return Exp.new("$_[#{key}]", ATOM) if base.code == "\\@_"
         arrow = base.code =~ /\A\$\w+(->)?[\[{].*[\]}]\z/ ? "" : "->"
         Exp.new("#{paren(base, ATOM)}#{arrow}#{open}#{key}#{close}", ATOM)
       end
@@ -32,6 +34,10 @@ module Ppism
         when Prism::RangeNode then range_list(node)
         else
           t = type(node)
+          if node.is_a?(Prism::CallNode) && runtime?(node.receiver) && (list = runtime_list(node))
+            return list
+          end
+          return expr(node).code if node.is_a?(Prism::CallNode) && node.receiver.nil? && perl_sub?(node.name)
           if node.is_a?(Prism::CallNode) && node.receiver && LIST_METHODS.include?(node.name) &&
              (Type.array?(type(node.receiver)) || type(node.receiver) == Type::RANGE)
             return list_call(node)
@@ -78,8 +84,8 @@ module Ppism
           Exp.new("push(#{deref(l)}, #{as.map { |a| paren(expr(a), ASSIGN) }.join(", ")})", ATOM)
         when :unshift
           Exp.new("unshift(#{deref(l)}, #{as.map { |a| paren(expr(a), ASSIGN) }.join(", ")})", ATOM)
-        when :pop then Exp.new("pop(#{deref(l)})", ATOM)
-        when :shift then Exp.new("shift(#{deref(l)})", ATOM)
+        when :pop then Exp.new(deref(l) == "@_" ? "pop" : "pop(#{deref(l)})", ATOM)
+        when :shift then Exp.new(deref(l) == "@_" ? "shift" : "shift(#{deref(l)})", ATOM)
         when :join
           sep = as[0] ? expr(as[0]).code : '""'
           Exp.new("join(#{sep}, #{shown_list(recv, elem)})", ATOM)
@@ -263,6 +269,10 @@ module Ppism
         names = block_param_names(block)
         pad = ind(depth)
         case node.name
+        when :map!, :collect!
+          fail!("map! on something that is not a variable", node) unless plain?(recv)
+          l = deref(expr(recv))
+          [pad + "#{l} = map #{block_fn(node, :value)} #{l};"]
         when :each
           return hash_each(node, depth) if Type.hash?(rt)
           return nil unless Type.array?(rt) || rt == Type::RANGE
@@ -333,6 +343,19 @@ module Ppism
         list = list_of(node.receiver)
         list = "#{paren(expr(init), ASSIGN)}, #{list}" if init
         Exp.new("#{list_util(:reduce)}(sub { #{code} }, #{list})", ATOM)
+      end
+
+      # first, *rest = list
+      def multi_rest(node, depth, declare)
+        fail!("splat from something that is not a variable", node) unless plain?(node.value)
+        v = expr(node.value)
+        my = declare.empty? ? "" : "my "
+        n = node.lefts.size
+        lines = node.lefts.each_with_index.map do |t, i|
+          ind(depth) + "#{my}#{pvar(t.name)} = #{subscript(v, "[", i.to_s, "]").code};"
+        end
+        rest = pvar(node.rest.expression.name)
+        lines << ind(depth) + "#{my}#{rest} = [#{deref(v)}[#{n} .. #{last_index(v)}]];"
       end
 
       # ---- hashes: a reference to a hash tied to RbHash, which keeps

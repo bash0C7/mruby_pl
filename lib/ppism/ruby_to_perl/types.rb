@@ -33,7 +33,10 @@ module Ppism
       # The type recorded for a node in the last pass.
       def [](node) = @node_types[node] || Type::NONE
 
-      def var(scope, name) = (@vars[scope] ||= {})[name] || Type::NONE
+      def var(scope, name)
+        return Type::PL if scope == :globals && name == :$ppism_topic
+        (@vars[scope] ||= {})[name] || Type::NONE
+      end
 
       def user_method?(name) = @methods.key?(name)
 
@@ -107,6 +110,11 @@ module Ppism
           type(node.left)
           type(node.right)
           Type::RANGE
+        when Prism::GlobalVariableReadNode then var(:globals, node.name)
+        when Prism::GlobalVariableWriteNode then join_var(:globals, node.name, type(node.value))
+        when Prism::GlobalVariableOperatorWriteNode
+          rhs = type(node.value)
+          join_var(:globals, node.name, binop_type(node, node.binary_operator, var(:globals, node.name), rhs))
         when Prism::LocalVariableReadNode then var(scope_at(node.depth), node.name)
         when Prism::LocalVariableWriteNode
           join_var(scope_at(node.depth), node.name, type(node.value))
@@ -152,6 +160,7 @@ module Ppism
         when Prism::ReturnNode
           raise Unsupported.new("return outside a def", node) if @def_stack.empty?
           v = node.arguments ? return_value_type(node.arguments) : Type::NIL
+          v = Type::PL if @methods[@def_stack.last.name][:perl]
           join_ret(@def_stack.last.name, v)
           Type::NONE
         when Prism::DefNode then define(node)
@@ -190,7 +199,13 @@ module Ppism
       end
 
       def multi_write(node)
-        raise Unsupported.new("splat in a multiple assignment", node) if node.rest || !node.rights.empty?
+        raise Unsupported.new("splat in a multiple assignment", node) unless node.rights.empty?
+        rest = node.rest
+        if rest
+          ok = rest.is_a?(Prism::SplatNode) && rest.expression.is_a?(Prism::LocalVariableTargetNode)
+          raise Unsupported.new("this splat in a multiple assignment", node) unless ok
+          raise Unsupported.new("a splat from a literal list", node) if node.value.is_a?(Prism::ArrayNode)
+        end
         targets = node.lefts
         vt = type(node.value)
         targets.each_with_index do |tgt, i|
@@ -203,6 +218,10 @@ module Ppism
           join_var(scope_at(tgt.depth), tgt.name, t)
           record(tgt, var(scope_at(tgt.depth), tgt.name))
         end
+        if rest
+          tgt = rest.expression
+          join_var(scope_at(tgt.depth), tgt.name, Type.array(Type.elem(vt)))
+        end
         vt
       end
 
@@ -210,7 +229,11 @@ module Ppism
         m = @methods[node.name]
         raise Unsupported.new("def inside another statement", node) unless m && m[:node].equal?(node)
         params = node.parameters
-        if params
+        if perl_sub?(node)
+          m[:perl] = true
+          join_var(node, :_args, Type.array(Type::PL))
+          join_ret(node.name, Type::PL)
+        elsif params
           unsupported = params.rest || !params.posts.empty? || !params.keywords.empty? ||
                         params.keyword_rest || params.block
           raise Unsupported.new("only plain and default parameters", node) if unsupported
@@ -223,6 +246,14 @@ module Ppism
         @def_stack.pop
         @scopes.pop
         Type::SYM
+      end
+
+      # def f(*_args): a sub that ppism wrote from Perl. It keeps Perl's
+      # calling convention, so its arguments and result are Perl values.
+      def perl_sub?(node)
+        p = node.parameters
+        p && p.requireds.empty? && p.optionals.empty? && p.rest.is_a?(Prism::RestParameterNode) &&
+          p.rest.name == :_args && p.posts.empty? && p.keywords.empty? && p.block.nil?
       end
 
       def ends_in_jump?(body)
@@ -240,6 +271,15 @@ module Ppism
       def call(node)
         recv = node.receiver
         args = arg_nodes(node)
+        if recv.nil? && @methods.key?(node.name) && @methods[node.name][:perl]
+          args.each { |a| type(a) }
+          return Type::PL
+        end
+        if runtime?(recv)
+          args.each { |a| type(a) }
+          visit_block(node.block, []) if node.block.is_a?(Prism::BlockNode)
+          return RUNTIME_TYPES.fetch(node.name) { raise Unsupported.new("Ppism::Runtime.#{node.name}", node) }
+        end
         if recv.nil? && @methods.key?(node.name)
           defn = @methods[node.name][:node]
           names = param_names(defn)
@@ -273,6 +313,25 @@ module Ppism
 
       NIL_AWARE = %i[nil? == != to_s inspect !].freeze
 
+      # The Ppism::Runtime functions that ppism's Ruby calls, by result.
+      RUNTIME_TYPES = {
+        print: Type::NIL, printf: Type::NIL, push: Type::NIL, unshift: Type::NIL, set_elem: Type::NIL,
+        each_topic: Type::NIL,
+        truthy?: Type::BOOL, num_eq: Type::BOOL, num_ne: Type::BOOL, num_lt: Type::BOOL, num_gt: Type::BOOL,
+        num_le: Type::BOOL, num_ge: Type::BOOL, str_eq: Type::BOOL, str_ne: Type::BOOL, str_lt: Type::BOOL,
+        str_gt: Type::BOOL, str_le: Type::BOOL, str_ge: Type::BOOL,
+        list_of: Type.array(Type::PL), flatten_list: Type.array(Type::PL), sort: Type.array(Type::PL),
+        list_ret: Type.array(Type::PL),
+        join: Type::STR, concat: Type::STR, repeat: Type::STR, interp_array: Type::STR,
+        str: Type::PL, add: Type::PL, sub: Type::PL, mul: Type::PL, div: Type::PL, mod: Type::PL, pow: Type::PL,
+        scalar_of: Type::PL, bool_val: Type::PL, hget: Type::PL, length: Type::PL, str_cmp: Type::PL,
+        num_cmp: Type::PL, hash_from: Type.hash(Type::PL, Type::PL)
+      }.freeze
+
+      def runtime?(recv)
+        recv.is_a?(Prism::ConstantPathNode) && recv.slice == "Ppism::Runtime"
+      end
+
       def function_type(node, at)
         case node.name
         when :puts, :print then Type::NIL
@@ -287,6 +346,13 @@ module Ppism
       def method_type(node, rt, at)
         name = node.name
         return Type::NONE if rt.empty?
+        if rt == Type::PL || (Type.numeric?(rt) && at[0] == Type::PL)
+          case name
+          when :+, :-, :*, :/, :%, :**, :-@ then return Type::PL
+          when :<, :>, :<=, :>=, :==, :!= then return Type::BOOL
+          when :nil? then return Type::BOOL
+          end
+        end
         if Type.numeric?(rt)
           case name
           when :+, :-, :*, :/, :%, :** then return binop_type(node, name, rt, at[0])
@@ -427,6 +493,9 @@ module Ppism
             visit_block(block, [elem, Type::INT])
             return rt
           when :map, :collect then return Type.array(visit_block(block, [elem]))
+          when :map!, :collect!
+            widen(node.receiver, Type.array(visit_block(block, [elem])))
+            return rt
           when :select, :filter, :reject
             visit_block(block, [elem])
             return Type.array(elem)

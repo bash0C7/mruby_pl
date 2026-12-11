@@ -33,6 +33,8 @@ module Ppism
           end
           atoms << atom unless atoms.include?(atom)
         end
+        # A Perl value may already be undef.
+        atoms.delete(:nil) if atoms.include?(:pl)
         atoms.sort_by(&:to_s).freeze
       end
 

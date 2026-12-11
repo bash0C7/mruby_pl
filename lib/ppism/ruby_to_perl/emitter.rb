@@ -45,6 +45,8 @@ module Ppism
         out << "use utf8;\nbinmode(STDOUT, \":encoding(UTF-8)\");\n" unless @src.ascii_only?
         out << "use List::Util ();\n" if @list_util
         out << "use POSIX ();\n" if @posix
+        globals = collect_globals(@program)
+        out << "our (#{globals.join(", ")});\n" unless globals.empty?
         out << "\n" << lines.join("\n") << "\n"
         out << "\n" << Prelude.render(@helpers) unless @helpers.empty?
         out
@@ -53,6 +55,18 @@ module Ppism
       private
 
       def type(node) = @types[node]
+
+      # Ruby globals other than ppism's topic, declared with our.
+      def collect_globals(node, found = [])
+        if node.is_a?(Prism::GlobalVariableWriteNode) || node.is_a?(Prism::GlobalVariableReadNode) ||
+           node.is_a?(Prism::GlobalVariableOperatorWriteNode)
+          found << gvar(node.name) unless node.name == :$ppism_topic || found.include?(gvar(node.name))
+        end
+        node.compact_child_nodes.each { |c| collect_globals(c, found) }
+        found
+      end
+
+      def gvar(name) = name == :$ppism_topic ? "$_" : name.to_s
 
       def helper(name)
         @helpers << name
@@ -104,7 +118,7 @@ module Ppism
           lines << ind(depth) + (vars.size == 1 ? "my #{vars[0]};" : "my (#{vars.join(", ")});")
         end
         stmts.each_with_index do |s, i|
-          lines << "" if s.is_a?(Prism::DefNode) && !lines.empty?
+          lines << "" if s.is_a?(Prism::DefNode) && !lines.empty? && lines.last != ""
           last = ret && i == stmts.size - 1
           lines.concat(last ? ret_stmt(s, depth, inline[i]) : stmt(s, depth, inline[i]))
           lines << "" if s.is_a?(Prism::DefNode) && i < stmts.size - 1
@@ -118,6 +132,7 @@ module Ppism
           s.name == name && !mentions?(s.value, name)
         when Prism::MultiWriteNode
           names = s.lefts.map { |t| t.is_a?(Prism::LocalVariableTargetNode) ? t.name : nil }
+          names << s.rest.expression.name if s.rest
           names.all? { |n| n && first[n] == i } && names.none? { |n| mentions?(s.value, n) }
         else
           false
@@ -147,21 +162,27 @@ module Ppism
         when Prism::IfNode, Prism::UnlessNode then if_stmt(node, depth)
         when Prism::WhileNode, Prism::UntilNode then while_stmt(node, depth)
         when Prism::ReturnNode
-          [pad + (node.arguments ? "return #{expr(node.arguments.arguments[0]).code};" : "return;")]
+          value = node.arguments && node.arguments.arguments[0]
+          return [pad + perl_return(value)] if @perl_sub
+          [pad + (value ? "return #{expr(value).code};" : "return;")]
         when Prism::BreakNode then [pad + "last;"]
         when Prism::NextNode then [pad + "next;"]
         when Prism::LocalVariableWriteNode
           my = declare.include?(node.name) ? "my " : ""
           [pad + "#{my}#{pvar(node.name)} = #{expr(node.value).code};"]
         when Prism::MultiWriteNode
+          return multi_rest(node, depth, declare) if node.rest
           vars = node.lefts.map { |t| pvar(t.name) }.join(", ")
           my = declare.empty? ? "" : "my "
           [pad + "#{my}(#{vars}) = #{list(node.value)};"]
+        when Prism::GlobalVariableWriteNode, Prism::GlobalVariableOperatorWriteNode
+          [pad + expr(node).code + ";"]
         when Prism::LocalVariableOperatorWriteNode then [pad + op_assign(node) + ";"]
         when Prism::LocalVariableOrWriteNode then [pad + or_assign(node).code + ";"]
         when Prism::CaseNode then case_stmt(node, depth)
         when Prism::CallNode
-          call_stmt(node, depth) || block_stmt(node, depth) || [pad + bare_call(expr(node).code) + ";"]
+          (runtime?(node.receiver) && runtime_stmt(node, depth)) ||
+            call_stmt(node, depth) || block_stmt(node, depth) || [pad + bare_call(expr(node).code) + ";"]
         when Prism::IndexOperatorWriteNode, Prism::IndexOrWriteNode
           [pad + expr(node).code + ";"]
         when Prism::StatementsNode
@@ -548,9 +569,17 @@ module Ppism
         when Prism::NilNode then Exp.new("undef", ATOM)
         when Prism::ParenthesesNode
           body = node.body
-          fail!("several statements in parentheses", node) if body.is_a?(Prism::StatementsNode) && body.body.size != 1
+          if body.is_a?(Prism::StatementsNode) && body.body.size > 1
+            parts = body.body[0..-2].map { |b| stmt(b, 0).join(" ") }
+            return Exp.new("do { #{parts.join(" ")} #{expr(body.body[-1]).code} }", ATOM)
+          end
           expr(body.is_a?(Prism::StatementsNode) ? body.body[0] : body)
         when Prism::LocalVariableReadNode then Exp.new(pvar(node.name), ATOM)
+        when Prism::GlobalVariableReadNode then Exp.new(gvar(node.name), ATOM)
+        when Prism::GlobalVariableWriteNode
+          Exp.new("#{gvar(node.name)} = #{paren(expr(node.value), ASSIGN)}", ASSIGN)
+        when Prism::GlobalVariableOperatorWriteNode
+          Exp.new("#{gvar(node.name)} #{node.binary_operator}= #{paren(expr(node.value), ASSIGN)}", ASSIGN)
         when Prism::LocalVariableWriteNode
           Exp.new("#{pvar(node.name)} = #{paren(expr(node.value), ASSIGN)}", ASSIGN)
         when Prism::LocalVariableOperatorWriteNode then Exp.new(op_assign(node), ASSIGN)
@@ -567,6 +596,7 @@ module Ppism
       end
 
       def list(node)
+        return list_of(node) if Type.array?(type(node))
         if node.is_a?(Prism::ArrayNode)
           "(" + node.elements.map { |e| paren(expr(e), ASSIGN) }.join(", ") + ")"
         else
@@ -669,6 +699,10 @@ module Ppism
 
       def call(node)
         recv = node.receiver
+        return runtime_call(node) if runtime?(recv)
+        if recv.nil? && perl_sub?(node.name)
+          return Exp.new("#{sub_name(node.name)}(#{rt_items(args(node))})", ATOM)
+        end
         if recv.nil?
           if @types.user_method?(node.name)
             return Exp.new("#{sub_name(node.name)}(#{args(node).map { |a| paren(expr(a), ASSIGN) }.join(", ")})", ATOM)
@@ -704,7 +738,7 @@ module Ppism
         return array_call(node, rt, as) if Type.array?(rt)
         return hash_call(node, rt, as) if Type.hash?(rt)
         return range_call(node, as) if rt == Type::RANGE
-        if Type.numeric?(rt)
+        if Type.numeric?(rt) || rt == Type::PL
           return numeric_call(node, rt, as)
         end
         if Type.stringy?(rt)
@@ -723,7 +757,7 @@ module Ppism
         r = as[0] && expr(as[0])
         at = as[0] && type(as[0])
         at = Type.without_nil(at) if at && Type.nullable?(at) && !%i[== !=].include?(node.name)
-        if r && at && !Type.numeric?(at) && !%i[== !=].include?(name)
+        if r && at && !Type.numeric?(at) && at != Type::PL && !%i[== !=].include?(name)
           fail!("#{Type.show(rt)} #{name} #{Type.show(at)}", node)
         end
         case name
@@ -742,7 +776,7 @@ module Ppism
         when :+@ then l
         when :<, :>, :<=, :>= then binary(REL_OPS[name], l, r, REL)
         when :==, :!=
-          fail!("comparing #{Type.show(rt)} with #{Type.show(at)}", node) unless Type.numeric?(at)
+          fail!("comparing #{Type.show(rt)} with #{Type.show(at)}", node) unless Type.numeric?(at) || at == Type::PL
           binary(name.to_s, l, r, EQ)
         when :<=> then binary("<=>", l, r, EQ)
         when :abs then Exp.new("abs(#{l.code})", ATOM)
@@ -873,6 +907,7 @@ module Ppism
 
       def define(node, depth)
         fail!("def is supported only at the top level", node) unless depth.zero?
+        return perl_define(node) if perl_sub?(node.name)
         p = node.parameters
         names = p ? p.requireds.map(&:name) + p.optionals.map(&:name) : []
         lines = ["sub #{sub_name(node.name)} {"]
@@ -892,6 +927,16 @@ module Ppism
         lines.concat(scope_body(body, node, names, 1, ret: returns_value?))
         @ret_type = nil
         lines << "}"
+      end
+
+      # A def ppism wrote from a Perl sub: _args is @_ again.
+      def perl_define(node)
+        @perl_sub = true
+        lines = with_alias(_args: "\\@_") do
+          ["sub #{sub_name(node.name)} {", *scope_body(node.body, node, [:_args], 1, ret: true), "}"]
+        end
+        @perl_sub = false
+        lines
       end
 
       def returns_value?
@@ -916,6 +961,7 @@ module Ppism
             return stmt(node, depth, declare) + [pad + "return undef;"]
           end
         end
+        return [pad + perl_return(node)] if @perl_sub
         [pad + "return #{expr(node).code};"]
       end
 
