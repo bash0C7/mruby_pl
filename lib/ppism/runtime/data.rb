@@ -89,6 +89,64 @@ module Ppism
       h
     end
 
+    # A hash under tie: Perl sends every element operation to the tied
+    # object's class. The emitted Ruby works on hashes through these methods
+    # only ([], []=, key?, delete, keys, each, size), so a Hash whose methods
+    # make those calls stands in for the tied variable. Assigning a whole new
+    # list to the variable (%h = (...)) replaces it instead of calling CLEAR
+    # and STORE: Ruby → Perl's helpers, the reason this exists, never do that.
+    class TiedHash < Hash
+      attr_reader :tied_object
+
+      def initialize(tied_object)
+        super()
+        @tied_object = tied_object
+      end
+
+      def [](k) = Runtime.scalar_of(Runtime.call_method(@tied_object, "FETCH", k))
+
+      def []=(k, v)
+        Runtime.call_method(@tied_object, "STORE", k, v)
+        v
+      end
+
+      def key?(k) = Runtime.truthy?(Runtime.scalar_of(Runtime.call_method(@tied_object, "EXISTS", k)))
+      def has_key?(k) = key?(k)
+      def include?(k) = key?(k)
+      def delete(k) = Runtime.scalar_of(Runtime.call_method(@tied_object, "DELETE", k))
+
+      def keys
+        out = []
+        k = Runtime.scalar_of(Runtime.call_method(@tied_object, "FIRSTKEY"))
+        until k.nil?
+          out << k
+          k = Runtime.scalar_of(Runtime.call_method(@tied_object, "NEXTKEY", k))
+        end
+        out
+      end
+
+      def values = keys.map { |k| self[k] }
+
+      def each
+        keys.each { |k| yield k, self[k] }
+        self
+      end
+
+      def each_pair(&blk) = each(&blk)
+      def size = keys.size
+      def length = size
+      def empty? = size == 0
+
+      def clear
+        Runtime.call_method(@tied_object, "CLEAR")
+        self
+      end
+    end
+
+    def self.tie_hash(klass, *args)
+      TiedHash.new(scalar_of(call_method(klass, "TIEHASH", *args)))
+    end
+
     def self.hash_list(h)
       out = []
       h.each { |k, v| out << k << v }
