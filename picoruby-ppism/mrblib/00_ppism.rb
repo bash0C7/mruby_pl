@@ -52,6 +52,12 @@ module Ppism
     execute(code, data_section(src))
   end
 
+  # Like run, but returns what the program printed instead of printing it.
+  def self.capture(src, parser: :descent)
+    code = to_ruby(src, parser: parser)
+    Runtime.capturing { execute(code, data_section(src)) }
+  end
+
   # The text after __END__ / __DATA__, for <DATA>.
   def self.data_section(src)
     lexer = Lexer.new(src)
