@@ -47,9 +47,16 @@ module Ppism
   # Runs in the binding of a fresh object, so each program gets its own
   # top level: its subs become that object's singleton methods instead of
   # methods on Ppism or on Object.
+  # Returns the exit status perl would end with: 0, the n of exit n, or 255
+  # after a die that nobody catches, whose message goes to STDERR.
   def self.run(src, parser: :descent)
     code = to_ruby(src, parser: parser)
-    execute(code, data_section(src))
+    begin
+      execute(code, data_section(src))
+    rescue => e
+      Runtime.stderr_print(Runtime.str(Runtime.die_value(e)))
+      255
+    end
   end
 
   # Like run, but returns what the program printed instead of printing it.
@@ -67,15 +74,16 @@ module Ppism
     nil
   end
 
-  # exit unwinds to here; die that nobody catches goes to STDERR, and the
-  # program ends there like perl's.
+  # exit unwinds to here, and its code (mod 256, as the OS keeps it) is the
+  # status returned; a program that runs off its end returns 0.
   def self.execute(code, data = nil)
     Runtime.reset
     Runtime.set_data(data)
     top = Object.new.instance_eval { binding }
     eval(code, top)
-  rescue Runtime::Exit
-    nil
+    0
+  rescue Runtime::Exit => e
+    e.code & 255
   end
 
   # The REPL front: shows the Ruby that the Perl became, then runs it.
