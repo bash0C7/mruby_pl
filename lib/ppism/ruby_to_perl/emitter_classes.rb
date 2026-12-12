@@ -123,45 +123,38 @@ module Ppism
       def class_call(node)
         recv = node.receiver
         name = node.name
-        if recv.nil?
-          return raise_exp(node) if name == :raise
-          if name == :block_given?
-            fail!("block_given? outside a def that takes a block", node) unless @block_var
-            return Exp.new("defined(#{@block_var})", ATOM)
-          end
-          return self_call(node) if @class && @method && @method[:owner]
-          return nil
-        end
-        return self_call(node) if recv.is_a?(Prism::SelfNode)
-        return nil if recv.is_a?(Prism::ConstantPathNode)
-        if recv.is_a?(Prism::ConstantReadNode)
-          info = @types.classes[recv.name]
-          return nil unless info
-          helper(:rb_exception) if info[:builtin]
-          return Exp.new("#{recv.name}->new#{arg_list(args(node).map { |a| paren(expr(a), ASSIGN) })}", ATOM) if name == :new
-          return method_call(Exp.new(recv.name.to_s, ATOM), node, @types.candidates(info, name, true))
-        end
-        rt = type(recv)
-        rt = Type.without_nil(rt) if Type.nullable?(rt) && !Types::NIL_AWARE.include?(name)
-        if Type.proc?(rt) && name == :call
-          return Exp.new("#{paren(expr(recv), ATOM)}->(#{args(node).map { |a| paren(expr(a), ASSIGN) }.join(", ")})", ATOM)
-        end
-        if rt == Type::CLS
+        kind, x, y = call_kind(@types, node, @class, @method) { type(recv) }
+        case kind
+        when :raise then raise_exp(node)
+        when :block_given
+          fail!("block_given? outside a def that takes a block", node) unless @block_var
+          Exp.new("defined(#{@block_var})", ATOM)
+        when :self_outside then fail!("self outside a method of a class", node)
+        when :self_builtin then obj_builtin(self_exp(node), node)
+        when :self_new then Exp.new("$class->new#{arg_list(args(node).map { |a| paren(expr(a), ASSIGN) })}", ATOM)
+        when :self_method then method_call(self_exp(node), node, x)
+        when :class_new
+          helper(:rb_exception) if x[:builtin]
+          Exp.new("#{recv.name}->new#{arg_list(args(node).map { |a| paren(expr(a), ASSIGN) })}", ATOM)
+        when :class_method
+          helper(:rb_exception) if x[:builtin]
+          method_call(Exp.new(recv.name.to_s, ATOM), node, y)
+        when :proc_call
+          Exp.new("#{paren(expr(recv), ATOM)}->(#{args(node).map { |a| paren(expr(a), ASSIGN) }.join(", ")})", ATOM)
+        when :cls_builtin
           case name
-          when :name, :to_s, :inspect then return expr(recv)
-          when :==, :!= then return binary(name == :== ? "eq" : "ne", expr(recv), expr(args(node)[0]), EQ)
+          when :name, :to_s, :inspect then expr(recv)
+          when :==, :!= then binary(name == :== ? "eq" : "ne", expr(recv), expr(args(node)[0]), EQ)
           end
-        end
-        return nil unless Type.obj?(rt)
-        return nil if name == :nil?
-        builtin = obj_builtin(expr(recv), node)
-        return builtin if builtin
-        case name
-        when :!=
-          eq = method_call(expr(recv), node, obj_cands(rt, :==), :==)
-          Exp.new("!#{paren(eq, UNARY)}", UNARY)
-        else
-          method_call(expr(recv), node, obj_cands(rt, name))
+        when :obj_builtin
+          case name
+          when :nil? then nil
+          when :!=
+            eq = method_call(expr(recv), node, obj_cands(x, :==), :==)
+            Exp.new("!#{paren(eq, UNARY)}", UNARY)
+          else obj_builtin(expr(recv), node)
+          end
+        when :obj_call then method_call(expr(recv), node, obj_cands(x, name))
         end
       end
 
@@ -195,22 +188,6 @@ module Ppism
       end
 
       def obj_cands(rt, name) = Type.classes(rt).flat_map { |c| @types.candidates(@types.classes[c], name) }.uniq
-
-      # A call with no receiver, or self, in a method of a class.
-      def self_call(node)
-        recv = self_exp(node)
-        name = node.name
-        singleton = @method[:kind] == :singleton
-        if singleton && name == :new
-          return Exp.new("$class->new#{arg_list(args(node).map { |a| paren(expr(a), ASSIGN) })}", ATOM)
-        end
-        if !singleton && %i[class is_a? kind_of? instance_of?].include?(name)
-          return obj_builtin(recv, node)
-        end
-        cands = @types.candidates(@class, name, singleton)
-        return method_call(recv, node, cands) unless cands.empty?
-        nil
-      end
 
       def arg_list(codes) = codes.empty? ? "" : "(#{codes.join(", ")})"
 
