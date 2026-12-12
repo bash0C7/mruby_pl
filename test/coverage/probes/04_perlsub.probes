@@ -40,3 +40,5 @@ sub f { my @r = (1, 2); return do { @r } } sub g { my @r = (5, 6, 7); do { @r } 
 sub fact { print "called\n"; 1 } package Foo; sub bar { print "called\n"; 2 } package main; print defined &fact ? 1 : 0, defined &main::fact ? 1 : 0, defined &nope ? 1 : 0, defined(&fact) ? 1 : 0, defined &Foo::bar ? 1 : 0, exists &Foo::bar ? 1 : 0, defined &Foo::none ? 1 : 0, "\n";
 ### method-call-writes-args | 5.0 | a method that sets $_[1] changes the caller's variable, integer or not
 sub set { $_[1] = "x" } package C; sub new { bless {}, shift } sub put { $_[1] = 10 } package main; my $n = 1; main->set($n); my $m = 1; C->new->put($m); print $n + 0, " $n ", $m * 2, "\n";
+### autoload-function | 5.0 | an undefined Pkg::name() runs Pkg's AUTOLOAD in the caller's context, with $AUTOLOAD set to the full name
+our $AUTOLOAD; sub AUTOLOAD { "main:$AUTOLOAD(@_)" } package P; our $AUTOLOAD; sub AUTOLOAD { (1, "p:$AUTOLOAD(@_)") } package main; my @l = P::foo(3); my $s = P::bar(); my ($f) = P::baz(); print main::qux(4), " @l $s $f\n";

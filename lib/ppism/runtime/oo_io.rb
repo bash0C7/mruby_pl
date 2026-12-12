@@ -39,6 +39,7 @@ module Ppism
       @last_match = nil
       @subs = {}
       @isa = {}
+      @autoload_vars = {}
       @pos = {}
       @lines = {}
       $ppism_lineno = nil
@@ -57,7 +58,7 @@ module Ppism
     end
 
     def self.call_sub(name, *args)
-      fn = find_sub(name)
+      fn = find_sub(name) || autoload_sub(name[0, name.rindex("::") || 0], name)
       raise Die.new("Undefined subroutine &#{name} called") unless fn
       fn.call(*args)
     end
@@ -74,6 +75,18 @@ module Ppism
     # are methods of the program's top object rather than registered subs.
     def self.main_subs=(fn)
       @main_subs = fn
+    end
+
+    def self.autoload_var(package, setter)
+      (@autoload_vars ||= {})[package] = setter
+    end
+
+    def self.autoload_sub(package, called)
+      fn = package == "main" && @main_subs ? @main_subs.call("AUTOLOAD") : find_sub("#{package}::AUTOLOAD")
+      return nil unless fn
+      setter = (@autoload_vars ||= {})[package]
+      setter.call(called) if setter
+      fn
     end
 
     def self.resolve_method(klass, name, seen = {})
@@ -99,24 +112,41 @@ module Ppism
       klass = class_of(inv)
       raise Die.new("Can't call method \"#{name}\" on an undefined value") if inv.nil?
       raise Die.new("Can't call method \"#{name}\" on unblessed reference") if klass.nil?
+      called = name.include?("::") ? name : "#{klass}::#{name}"
       at = name.start_with?("SUPER::") ? 0 : name.index("::SUPER::")&.+(2)
       if at
         # Pkg::SUPER::m (the resolver adds Pkg): Pkg's parents, not klass's.
         from = at == 0 ? klass : name[0, at - 2]
         name = name[(at + 7)..-1]
+        searched = (@isa ||= {})[from] || []
         fn = nil
-        ((@isa ||= {})[from] || []).each { |p| fn ||= resolve_method(p, name) }
+        searched.each { |p| fn ||= resolve_method(p, name) }
+      elsif name.include?("::")
+        klass = name[0, name.rindex("::")]
+        name = name[(klass.size + 2)..-1]
+        searched = [klass]
+        fn = resolve_method(klass, name)
       else
+        searched = [klass]
         fn = resolve_method(klass, name)
       end
       return fn.call(inv, *args) if fn
       case name
-      when "isa" then return bool_val(isa?(inv, args[0]))
+      when "isa", "DOES" then return bool_val(isa?(inv, args[0]))
       when "can"
         m = resolve_method(klass, str(args[0]))
         return m ? m : ""
+      when "import", "unimport" then return list_ret
       when "new"
         nil
+      end
+      unless name == "VERSION"
+        searched.each do |start|
+          ancestors(start).each do |package|
+            fn = autoload_sub(package, called)
+            return fn.call(inv, *args) if fn
+          end
+        end
       end
       raise Die.new("Can't locate object method \"#{name}\" via package \"#{klass}\"")
     end
