@@ -131,6 +131,8 @@ perlref/slice-through-a-reference
 perlref/autoviv-on-read
 perlref/autoviv-list-places
 perlref/nested-key-once
+perlref/autoviv-call-args
+perlref/autoviv-negative-index
 perlfunc_string/length
 perlfunc_string/substr
 perlfunc_string/substr-lvalue

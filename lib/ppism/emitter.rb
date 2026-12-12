@@ -122,6 +122,8 @@ module Ppism
       case n
       in [:sub | :anon_sub, *] then return false
       in [:assign, _, target, _, _] then return true if args_elem?(target)
+      in [:hindex | :index, ref, _, _] then return true if args_elem?(ref)
+      in [:deref, _, ref, _] then return true if args_elem?(ref)
       in [:postfix | :unop, "++" | "--", target, _] then return true if args_elem?(target)
       in [:bind, _, target, [:subst | :trans, *], _] then return true if args_elem?(target)
       in [:foreach, _, items, _, _] then return true if args_array?(items)
@@ -570,12 +572,10 @@ module Ppism
     def incdec_stmt(op, target)
       sign = op == "++" ? "+" : "-"
       if (target in [:var, name, *]) && int?(target)
-        "#{name} #{sign}= 1"
-      elsif op == "++"
-        assign_to(target, "#{R}.incr(#{expr(target)})")
-      else
-        assign_to(target, "#{R}.sub(#{expr(target)}, 1)")
+        return "#{name} #{sign}= 1"
       end
+      setup, target = pin(target)
+      pinned(setup, assign_to(target, op == "++" ? "#{R}.incr(#{expr(target)})" : "#{R}.sub(#{expr(target)}, 1)"))
     end
 
     # return (a, b) gives a ListValue and return @x a copy of the Array, so a
@@ -597,7 +597,7 @@ module Ppism
         # context decides. list() would make an Array, whose size is what a
         # scalar caller then got (return $self->NEXTKEY gave 1).
         in [:method, *] then method_call(e)
-        in [:call_ref, code, call_args, _] then "#{R}.call_code(#{expr(code)}#{call_args.empty? ? "" : ", " + args(call_args)})"
+        in [:call_ref, code, call_args, _] then "#{R}.call_code(#{expr(code)}#{call_args.empty? ? "" : ", " + sub_args(call_args)})"
         else listy?(e) ? list(e) : expr(e)
         end
       end
@@ -737,7 +737,7 @@ module Ppism
       in [:range, *] then list(e)
       in [:call, *] then user_list_call?(e) ? "#{R}.scalar_of(#{call(e)})" : call(e)
       in [:method, *] then "#{R}.scalar_of(#{method_call(e)})"
-      in [:call_ref, code, call_args, _] then "#{R}.scalar_of(#{R}.call_code(#{expr(code)}#{call_args.empty? ? "" : ", " + args(call_args)}))"
+      in [:call_ref, code, call_args, _] then "#{R}.scalar_of(#{R}.call_code(#{expr(code)}#{call_args.empty? ? "" : ", " + sub_args(call_args)}))"
       in [:ref, target, _] then make_ref(target)
       in [:funcref, name, _] then code_ref(name)
       in [:anon_array, items, line] then "#{R}::Ref.new(#{list([:list, items, line])})"
@@ -826,8 +826,9 @@ module Ppism
 
     def postfix(e)
       e => [:postfix, op, target, _]
+      setup, target = pin(target)
       t = temp
-      "(#{t} = #{expr(target)}; #{incdec_stmt(op, target)}; #{t})"
+      "(#{setup ? "#{setup}; " : ""}#{t} = #{expr(target)}; #{incdec_stmt(op, target)}; #{t})"
     end
 
     def list_lhs?(lhs)
@@ -899,6 +900,7 @@ module Ppism
       if (lhs in [:var, name, *]) && int?([:binop, base, lhs, rhs, Node.line(lhs)])
         return "#{name} #{op} #{expr(rhs)}"
       end
+      setup, lhs = pin(lhs)
       current = expr(lhs)
       value = case base
               when "||" then "(#{R}.truthy?(#{current}) ? #{current} : #{expr(rhs)})"
@@ -906,8 +908,41 @@ module Ppism
               when "//" then "(#{current}.nil? ? #{expr(rhs)} : #{current})"
               else "#{R}.#{ARITH_FN[base]}(#{current}, #{expr(rhs)})"
               end
-      assign_to(lhs, value)
+      pinned(setup, assign_to(lhs, value))
     end
+
+    def pin(lhs)
+      return [nil, lhs] if plain_place?(lhs)
+      line = Node.line(lhs)
+      case lhs
+      in [:helem, name, k, _]
+        t = temp
+        ["#{t} = #{key(k)}", [:helem, name, [:temp_value, t, line], line]]
+      in [:elem, name, index, _]
+        t = temp
+        ["#{t} = #{expr(index)}", [:elem, name, [:temp_value, t, line], line]]
+      in [:hindex, ref, k, _]
+        c = temp
+        t = temp
+        ["#{c} = #{viv(ref, :hash)}; #{t} = #{key(k)}", [:helem, c, [:temp_value, t, line], line]]
+      in [:index, ref, index, _]
+        c = temp
+        t = temp
+        ["#{c} = #{viv(ref, :array)}; #{t} = #{expr(index)}", [:elem, c, [:temp_value, t, line], line]]
+      else [nil, lhs]
+      end
+    end
+
+    def plain_place?(e)
+      case e
+      in [:num | :str | :var | :temp_value, *] then true
+      in [:helem | :elem, _, k, _] then plain_place?(k)
+      in [:hindex | :index, ref, k, _] then plain_place?(ref) && plain_place?(k)
+      else false
+      end
+    end
+
+    def pinned(setup, code) = setup ? "(#{setup}; #{code})" : code
 
     # A scalar assignment takes the right side in scalar context.
     def scalar_value(rhs)
@@ -1034,7 +1069,7 @@ module Ppism
 
     def method_call(e)
       e => [:method, invocant, name, method_args, _]
-      a = method_args.empty? ? "" : ", " + args(method_args)
+      a = method_args.empty? ? "" : ", " + sub_args(method_args)
       code = "#{R}.call_method(#{expr(invocant)}, #{name.inspect}#{a})"
       alias_call?(e) ? aliased(e, code) : code
     end
@@ -1153,7 +1188,7 @@ module Ppism
         return call(e) if name == "indexed" || name == "builtin::indexed"
         "[#{call(e)}]"
       in [:method, *] then "#{R}.list_of(#{method_call(e)})"
-      in [:call_ref, code, call_args, _] then "#{R}.list_of(#{R}.call_code(#{expr(code)}#{call_args.empty? ? "" : ", " + args(call_args)}))"
+      in [:call_ref, code, call_args, _] then "#{R}.list_of(#{R}.call_code(#{expr(code)}#{call_args.empty? ? "" : ", " + sub_args(call_args)}))"
       in [:bind, "=~", target, [:match, *] => m, _] then match_list(expr(target), m)
       in [:bind, *] then "[#{expr(e)}]"
       in [:match, *] then match_list("$ppism_topic", e)
@@ -1245,10 +1280,13 @@ module Ppism
     def viv_items(e)
       case e
       in [:deref, "@", ref, l] then [:temp_value, viv(ref, :array), l]
+      in [:deref, "%", ref, l] then [:temp_value, "#{R}.hash_list(#{viv(ref, :hash)})", l]
       in [:list, items, l] then [:list, items.map { |i| viv_items(i) }, l]
       else e
       end
     end
+
+    def sub_args(items) = args(items.map { |i| viv_items(i) })
 
     def list_call(e)
       e => [:call, name, a, line]
@@ -1351,13 +1389,13 @@ module Ppism
         return (@self_subs || [])[-1] || "nil"
       end
       return "#{R}.bi_#{name}(#{args(a)})" if BUILTIN_MODULE.include?(name) && !@user_subs[name]
-      return "#{R}.call_sub(#{name.inspect}#{a.empty? ? "" : ", " + args(a)})" if name.include?("::") && !@user_subs[name].is_a?(String)
+      return "#{R}.call_sub(#{name.inspect}#{a.empty? ? "" : ", " + sub_args(a)})" if name.include?("::") && !@user_subs[name].is_a?(String)
       # Perl's builtins win over a sub of the same name (sub push in a class).
       if @user_subs[name] && !Names::BUILTINS.include?(name)
         target = @user_subs[name].is_a?(String) ? @user_subs[name] : nil
-        return "#{R}.call_sub(#{target.inspect}#{a.empty? ? "" : ", " + args(a)})" if target
-        return "#{R}.in_context(#{ctx == :list}) { #{Names.sub_name(name)}(#{args(a)}) }" if @want
-        return "#{Names.sub_name(name)}(#{args(a)})"
+        return "#{R}.call_sub(#{target.inspect}#{a.empty? ? "" : ", " + sub_args(a)})" if target
+        return "#{R}.in_context(#{ctx == :list}) { #{Names.sub_name(name)}(#{sub_args(a)}) }" if @want
+        return "#{Names.sub_name(name)}(#{sub_args(a)})"
       end
       return "#{list_call(e)}.size" if ["grep", "map", "keys", "values"].include?(name)
       return "#{R}.scalar_of(#{list_call(e)})" if ["each", "splice", "localtime"].include?(name)
