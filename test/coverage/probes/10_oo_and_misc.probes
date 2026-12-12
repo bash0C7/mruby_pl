@@ -68,3 +68,5 @@ package Foo; our @a = (1, 2); our %h = (k => "v"); package main; push @Foo::a, 3
 $_ = "top"; package Foo; print "$_\n"; print exists $ENV{PATH} ? "env\n" : "none\n";
 ### main-can-and-call | 5.0 | main->can("f") and main->f(...) find main's subs
 sub foo { return "foo(@_)" } package Foo; sub bar { 2 } package main; print main->can("foo") ? 1 : 0, main->can("bar") ? 1 : 0, Foo->can("foo") ? 1 : 0, " ", main->foo(1), " ", main->can("foo")->("x"), "\n";
+### autoload-method | 5.0 | a method no class has runs the first AUTOLOAD up the @ISA chain; can does not see it
+package Base; our $AUTOLOAD; sub new { bless {}, shift } sub AUTOLOAD { my $self = shift; return if $AUTOLOAD =~ /DESTROY$/; "base:$AUTOLOAD(@_)" } package Kid; our @ISA = ("Base"); sub greet { my $self = shift; "kid+" . $self->SUPER::greet(@_) } package main; print Kid->new->greet(1, 2), " ", Kid->hi, " ", Kid->can("hi") ? "can" : "cannot", " $Base::AUTOLOAD\n";

@@ -6,20 +6,20 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 329 / 329 (100.0%) pass on all three parsers.**
+**Total: 331 / 331 (100.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
 | perldata | 38 | 38 | 100 |
 | perlop | 26 | 26 | 100 |
 | perlsyn | 25 | 25 | 100 |
-| perlsub | 21 | 21 | 100 |
+| perlsub | 22 | 22 | 100 |
 | perlref | 20 | 20 | 100 |
 | perlfunc_string | 24 | 24 | 100 |
 | perlfunc_list | 25 | 25 | 100 |
 | perlfunc_num | 13 | 13 | 100 |
 | perlre | 20 | 20 | 100 |
-| oo_and_misc | 31 | 31 | 100 |
+| oo_and_misc | 32 | 32 | 100 |
 | modern | 15 | 15 | 100 |
 | more_core | 23 | 23 | 100 |
 | programs | 10 | 10 | 100 |
@@ -155,6 +155,7 @@ the perldoc of Perl 5.42.
 | return-do-block | 5.0 | return do { @r } in list and scalar context | ✅ | ✅ | ✅ |
 | defined-sub | 5.0 | defined &name asks whether the sub is there, without calling it | ✅ | ✅ | ✅ |
 | method-call-writes-args | 5.0 | a method that sets $_[1] changes the caller's variable, integer or not | ✅ | ✅ | ✅ |
+| autoload-function | 5.0 | an undefined sub runs its package's AUTOLOAD, with $AUTOLOAD set to the full name | ✅ | ✅ | ✅ |
 
 ## perlref
 
@@ -318,6 +319,7 @@ the perldoc of Perl 5.42.
 | our-array-and-hash | 5.0 | our @a / %h through the package name | ✅ | ✅ | ✅ |
 | special-names-stay-in-main | 5.0 | $_ and %ENV in a package are main's | ✅ | ✅ | ✅ |
 | main-can-and-call | 5.0 | main->can("f") and main->f(...) find main's subs | ✅ | ✅ | ✅ |
+| autoload-method | 5.0 | a method no class has runs the first AUTOLOAD up the @ISA chain; can does not see it | ✅ | ✅ | ✅ |
 
 ## modern
 
