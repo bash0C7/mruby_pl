@@ -122,6 +122,8 @@ module Ppism
       case n
       in [:sub | :anon_sub, *] then return false
       in [:assign, _, target, _, _] then return true if args_elem?(target)
+      in [:hindex | :index, ref, _, _] then return true if args_elem?(ref)
+      in [:deref, _, ref, _] then return true if args_elem?(ref)
       in [:postfix | :unop, "++" | "--", target, _] then return true if args_elem?(target)
       in [:bind, _, target, [:subst | :trans, *], _] then return true if args_elem?(target)
       in [:foreach, _, items, _, _] then return true if args_array?(items)
@@ -510,7 +512,7 @@ module Ppism
       s => [:foreach, loop_var, items, block, _]
       if loop_var in [:mylist, vars, _]
         names = vars.map { |(_, name)| name }
-        loop_body(d, "#{list(items)}.each_slice(#{names.size}) do |#{names.join(", ")}|", l, block, [:plain])
+        loop_body(d, "#{list(viv_items(items))}.each_slice(#{names.size}) do |#{names.join(", ")}|", l, block, [:plain])
         return
       end
       var = (loop_var in [:my, [only], _]) ? only : loop_var
@@ -526,7 +528,7 @@ module Ppism
         # value back, so the body ends with the variable and next passes it.
         loop_body(d, "#{array_name}.map! do |#{var_name}|", l, block, [:alias, var_name], nil, var_name)
       else
-        loop_body(d, "#{list(items)}.each do |#{var_name}|", l, block, [:plain])
+        loop_body(d, "#{list(viv_items(items))}.each do |#{var_name}|", l, block, [:plain])
       end
     end
 
@@ -534,8 +536,8 @@ module Ppism
     def foreach_source(e)
       case e
       in [:var, name, :array, _] then name
-      in [:deref, "@", ref, _] then "#{R}.aref(#{expr(ref)})"
-      else list(e)
+      in [:deref, "@", ref, _] then viv(ref, :array)
+      else list(viv_items(e))
       end
     end
 
@@ -576,12 +578,10 @@ module Ppism
     def incdec_stmt(op, target)
       sign = op == "++" ? "+" : "-"
       if (target in [:var, name, *]) && int?(target)
-        "#{name} #{sign}= 1"
-      elsif op == "++"
-        assign_to(target, "#{R}.incr(#{expr(target)})")
-      else
-        assign_to(target, "#{R}.sub(#{expr(target)}, 1)")
+        return "#{name} #{sign}= 1"
       end
+      setup, target = pin(target)
+      pinned(setup, assign_to(target, op == "++" ? "#{R}.incr(#{expr(target)})" : "#{R}.sub(#{expr(target)}, 1)"))
     end
 
     # return (a, b) gives a ListValue and return @x a copy of the Array, so a
@@ -603,7 +603,7 @@ module Ppism
         # context decides. list() would make an Array, whose size is what a
         # scalar caller then got (return $self->NEXTKEY gave 1).
         in [:method, *] then method_call(e)
-        in [:call_ref, code, call_args, _] then "#{R}.call_code(#{expr(code)}#{call_args.empty? ? "" : ", " + args(call_args)})"
+        in [:call_ref, code, call_args, _] then "#{R}.call_code(#{expr(code)}#{call_args.empty? ? "" : ", " + sub_args(call_args)})"
         else listy?(e) ? list(e) : expr(e)
         end
       end
@@ -717,8 +717,8 @@ module Ppism
       in [:assign_temp, name, value, _] then "(#{name} = #{expr(value)})"
       in [:elem, name, index, _] then int?(index) ? "#{name}[#{expr(index)}]" : "#{R}.elem(#{name}, #{expr(index)})"
       in [:helem, name, k, _] then "#{R}.hget(#{name}, #{key(k)})"
-      in [:index, ref, index, _] then "#{R}.elem(#{R}.aref(#{expr(ref)}), #{expr(index)})"
-      in [:hindex, ref, k, _] then "#{R}.hget(#{R}.href(#{expr(ref)}), #{key(k)})"
+      in [:index, ref, index, _] then "#{R}.elem(#{viv(ref, :array)}, #{expr(index)})"
+      in [:hindex, ref, k, _] then "#{R}.hget(#{viv(ref, :hash)}, #{key(k)})"
       in [:slice | :hslice | :lslice | :aslice_ref | :hslice_ref | :kvslice | :kvslice_index, *] then "#{list(e)}.last"
       in [:arylen, name, _] then "(#{name}.size - 1)"
       in [:my | :mylist, [[:var, name, *] => v, *], _] then "#{name} = #{empty_value_of(v)}"
@@ -751,7 +751,7 @@ module Ppism
       in [:range, *] then list(e)
       in [:call, *] then user_list_call?(e) ? "#{R}.scalar_of(#{call(e)})" : call(e)
       in [:method, *] then "#{R}.scalar_of(#{method_call(e)})"
-      in [:call_ref, code, call_args, _] then "#{R}.scalar_of(#{R}.call_code(#{expr(code)}#{call_args.empty? ? "" : ", " + args(call_args)}))"
+      in [:call_ref, code, call_args, _] then "#{R}.scalar_of(#{R}.call_code(#{expr(code)}#{call_args.empty? ? "" : ", " + sub_args(call_args)}))"
       in [:ref, target, _] then make_ref(target)
       in [:funcref, name, _] then code_ref(name)
       in [:anon_array, items, line] then "#{R}::Ref.new(#{list([:list, items, line])})"
@@ -840,8 +840,9 @@ module Ppism
 
     def postfix(e)
       e => [:postfix, op, target, _]
+      setup, target = pin(target)
       t = temp
-      "(#{t} = #{expr(target)}; #{incdec_stmt(op, target)}; #{t})"
+      "(#{setup ? "#{setup}; " : ""}#{t} = #{expr(target)}; #{incdec_stmt(op, target)}; #{t})"
     end
 
     def list_lhs?(lhs)
@@ -913,6 +914,7 @@ module Ppism
       if (lhs in [:var, name, *]) && int?([:binop, base, lhs, rhs, Node.line(lhs)])
         return "#{name} #{op} #{expr(rhs)}"
       end
+      setup, lhs = pin(lhs)
       current = expr(lhs)
       value = case base
               when "||" then "(#{R}.truthy?(#{current}) ? #{current} : #{expr(rhs)})"
@@ -920,8 +922,41 @@ module Ppism
               when "//" then "(#{current}.nil? ? #{expr(rhs)} : #{current})"
               else "#{R}.#{ARITH_FN[base]}(#{current}, #{expr(rhs)})"
               end
-      assign_to(lhs, value)
+      pinned(setup, assign_to(lhs, value))
     end
+
+    def pin(lhs)
+      return [nil, lhs] if plain_place?(lhs)
+      line = Node.line(lhs)
+      case lhs
+      in [:helem, name, k, _]
+        t = temp
+        ["#{t} = #{key(k)}", [:helem, name, [:temp_value, t, line], line]]
+      in [:elem, name, index, _]
+        t = temp
+        ["#{t} = #{expr(index)}", [:elem, name, [:temp_value, t, line], line]]
+      in [:hindex, ref, k, _]
+        c = temp
+        t = temp
+        ["#{c} = #{viv(ref, :hash)}; #{t} = #{key(k)}", [:helem, c, [:temp_value, t, line], line]]
+      in [:index, ref, index, _]
+        c = temp
+        t = temp
+        ["#{c} = #{viv(ref, :array)}; #{t} = #{expr(index)}", [:elem, c, [:temp_value, t, line], line]]
+      else [nil, lhs]
+      end
+    end
+
+    def plain_place?(e)
+      case e
+      in [:num | :str | :var | :temp_value, *] then true
+      in [:helem | :elem, _, k, _] then plain_place?(k)
+      in [:hindex | :index, ref, k, _] then plain_place?(ref) && plain_place?(k)
+      else false
+      end
+    end
+
+    def pinned(setup, code) = setup ? "(#{setup}; #{code})" : code
 
     # A scalar assignment takes the right side in scalar context.
     def scalar_value(rhs)
@@ -978,10 +1013,13 @@ module Ppism
     # the expression is a place that still holds undef (autovivification).
     def viv(base, kind)
       fn = kind == :array ? "aref" : "href"
-      if base in [:var, _, :scalar, _] | [:elem | :helem | :index | :hindex, *]
-        "#{R}.#{fn}(#{assign_to(base, "#{R}.ensure_ref(#{expr(base)}, :#{kind})")})"
-      else
-        "#{R}.#{fn}(#{expr(base)})"
+      case base
+      in [:var, _, :scalar, _] then "#{R}.#{fn}(#{assign_to(base, "#{R}.ensure_ref(#{expr(base)}, :#{kind})")})"
+      in [:helem, name, k, _] then "#{R}.#{fn}(#{R}.hviv(#{name}, #{key(k)}, :#{kind}))"
+      in [:hindex, ref, k, _] then "#{R}.#{fn}(#{R}.hviv(#{viv(ref, :hash)}, #{key(k)}, :#{kind}))"
+      in [:elem, name, index, _] then "#{R}.#{fn}(#{R}.aviv(#{name}, #{expr(index)}, :#{kind}))"
+      in [:index, ref, index, _] then "#{R}.#{fn}(#{R}.aviv(#{viv(ref, :array)}, #{expr(index)}, :#{kind}))"
+      else "#{R}.#{fn}(#{expr(base)})"
       end
     end
 
@@ -1035,18 +1073,17 @@ module Ppism
 
     def deref(e)
       e => [:deref, sigil, ref, _]
-      inner = expr(ref)
       case sigil
-      when "@" then "#{R}.aref(#{inner}).size"
-      when "%" then "#{R}.href(#{inner}).size"
-      when "$#" then "(#{R}.aref(#{inner}).size - 1)"
-      else "#{R}.sref(#{inner}).get"
+      when "@" then "#{R}.aref(#{expr(ref)}).size"
+      when "%" then "#{R}.href(#{expr(ref)}).size"
+      when "$#" then "(#{viv(ref, :array)}.size - 1)"
+      else "#{R}.sref(#{expr(ref)}).get"
       end
     end
 
     def method_call(e)
       e => [:method, invocant, name, method_args, _]
-      a = method_args.empty? ? "" : ", " + args(method_args)
+      a = method_args.empty? ? "" : ", " + sub_args(method_args)
       code = "#{R}.call_method(#{expr(invocant)}, #{name.inspect}#{a})"
       alias_call?(e) ? aliased(e, code) : code
     end
@@ -1144,8 +1181,12 @@ module Ppism
       in [:var, name, :hash, _] then "#{R}.hash_list(#{name})"
       in [:var, name, _, _] then "[#{name}]"
       in [:slice, name, indexes, _] then "#{list(indexes)}.map { |_i| #{R}.elem(#{name}, _i) }"
-      in [:aslice_ref, ref, indexes, _] then "#{list(indexes)}.map { |_i| #{R}.elem(#{R}.aref(#{expr(ref)}), _i) }"
-      in [:hslice_ref, ref, keys, _] then "#{list(keys)}.map { |_k| #{R}.hget(#{R}.href(#{expr(ref)}), _k) }"
+      in [:aslice_ref, ref, indexes, _]
+        t = temp
+        "(#{t} = #{viv(ref, :array)}; #{list(indexes)}.map { |_i| #{R}.elem(#{t}, _i) })"
+      in [:hslice_ref, ref, keys, _]
+        t = temp
+        "(#{t} = #{viv(ref, :hash)}; #{list(keys)}.map { |_k| #{R}.hget(#{t}, _k) })"
       in [:kvslice, name, keys, _] then "#{R}.kv_slice(#{name}, #{list(keys)})"
       in [:kvslice_index, name, indexes, _] then "#{R}.kv_slice_index(#{name}, #{list(indexes)})"
       in [:hslice, name, keys, _] then "#{list(keys)}.map { |_k| #{R}.hget(#{name}, _k) }"
@@ -1161,7 +1202,7 @@ module Ppism
         return call(e) if name == "indexed" || name == "builtin::indexed"
         "[#{call(e)}]"
       in [:method, *] then "#{R}.list_of(#{method_call(e)})"
-      in [:call_ref, code, call_args, _] then "#{R}.list_of(#{R}.call_code(#{expr(code)}#{call_args.empty? ? "" : ", " + args(call_args)}))"
+      in [:call_ref, code, call_args, _] then "#{R}.list_of(#{R}.call_code(#{expr(code)}#{call_args.empty? ? "" : ", " + sub_args(call_args)}))"
       in [:bind, "=~", target, [:match, *] => m, _] then match_list(expr(target), m)
       in [:bind, *] then "[#{expr(e)}]"
       in [:match, *] then match_list("$ppism_topic", e)
@@ -1250,6 +1291,17 @@ module Ppism
       end
     end
 
+    def viv_items(e)
+      case e
+      in [:deref, "@", ref, l] then [:temp_value, viv(ref, :array), l]
+      in [:deref, "%", ref, l] then [:temp_value, "#{R}.hash_list(#{viv(ref, :hash)})", l]
+      in [:list, items, l] then [:list, items.map { |i| viv_items(i) }, l]
+      else e
+      end
+    end
+
+    def sub_args(items) = args(items.map { |i| viv_items(i) })
+
     def list_call(e)
       e => [:call, name, a, line]
       case name
@@ -1259,8 +1311,8 @@ module Ppism
           return "#{R}.sort_by_block(#{list([:list, a[1..-1], line])}) {\n#{block_fn(a[0])}\n}"
         end
         "#{R}.sort(#{list([:list, a, line])})"
-      when "map" then "#{R}.map(#{list([:list, a[1..-1], line])}) {\n#{list_block(a[0])}\n}"
-      when "grep" then "#{R}.grep(#{list([:list, a[1..-1], line])}) {\n#{cond_block(a[0])}\n}"
+      when "map" then "#{R}.map(#{list(viv_items([:list, a[1..-1], line]))}) {\n#{list_block(a[0])}\n}"
+      when "grep" then "#{R}.grep(#{list(viv_items([:list, a[1..-1], line]))}) {\n#{cond_block(a[0])}\n}"
       when "keys" then "#{hash_place(a[0])}.keys"
       when "values" then "#{hash_place(a[0])}.values"
       when "each" then "#{R}.each_pair(#{hash_place(a[0])})"
@@ -1351,13 +1403,13 @@ module Ppism
         return (@self_subs || [])[-1] || "nil"
       end
       return "#{R}.bi_#{name}(#{args(a)})" if BUILTIN_MODULE.include?(name) && !@user_subs[name]
-      return "#{R}.call_sub(#{name.inspect}#{a.empty? ? "" : ", " + args(a)})" if name.include?("::") && !@user_subs[name].is_a?(String)
+      return "#{R}.call_sub(#{name.inspect}#{a.empty? ? "" : ", " + sub_args(a)})" if name.include?("::") && !@user_subs[name].is_a?(String)
       # Perl's builtins win over a sub of the same name (sub push in a class).
       if @user_subs[name] && !Names::BUILTINS.include?(name)
         target = @user_subs[name].is_a?(String) ? @user_subs[name] : nil
-        return "#{R}.call_sub(#{target.inspect}#{a.empty? ? "" : ", " + args(a)})" if target
-        return "#{R}.in_context(#{ctx == :list}) { #{Names.sub_name(name)}(#{args(a)}) }" if @want
-        return "#{Names.sub_name(name)}(#{args(a)})"
+        return "#{R}.call_sub(#{target.inspect}#{a.empty? ? "" : ", " + sub_args(a)})" if target
+        return "#{R}.in_context(#{ctx == :list}) { #{Names.sub_name(name)}(#{sub_args(a)}) }" if @want
+        return "#{Names.sub_name(name)}(#{sub_args(a)})"
       end
       return "#{list_call(e)}.size" if ["grep", "map", "keys", "values"].include?(name)
       return "#{R}.scalar_of(#{list_call(e)})" if ["each", "splice", "localtime"].include?(name)
@@ -1469,9 +1521,9 @@ module Ppism
     def exists_call(t)
       case t
       in [:helem, name, k, _] then "#{R}.bool_val(#{name}.key?(#{key(k)}))"
-      in [:hindex, ref, k, _] then "#{R}.bool_val(#{R}.href(#{expr(ref)}).key?(#{key(k)}))"
+      in [:hindex, ref, k, _] then "#{R}.bool_val(#{viv(ref, :hash)}.key?(#{key(k)}))"
       in [:elem, name, index, _] then "#{R}.bool_val(#{R}.exists_elem(#{name}, #{expr(index)}))"
-      in [:index, ref, index, _] then "#{R}.bool_val(#{R}.exists_elem(#{R}.aref(#{expr(ref)}), #{expr(index)}))"
+      in [:index, ref, index, _] then "#{R}.bool_val(#{R}.exists_elem(#{viv(ref, :array)}, #{expr(index)}))"
       in [:call, name, *] then "#{R}.bool_val(#{@user_subs[name] ? "true" : "false"})"
       in [:ref, [:funcref, name, _], _] then sub_there(name)
       else "#{R}.bool_val(!(#{expr(t)}).nil?)"
@@ -1489,9 +1541,9 @@ module Ppism
     def delete_call(t)
       case t
       in [:helem, name, k, _] then "#{name}.delete(#{key(k)})"
-      in [:hindex, ref, k, _] then "#{R}.href(#{expr(ref)}).delete(#{key(k)})"
+      in [:hindex, ref, k, _] then "#{viv(ref, :hash)}.delete(#{key(k)})"
       in [:elem, name, index, _] then "#{R}.delete_elem(#{name}, #{expr(index)})"
-      in [:index, ref, index, _] then "#{R}.delete_elem(#{R}.aref(#{expr(ref)}), #{expr(index)})"
+      in [:index, ref, index, _] then "#{R}.delete_elem(#{viv(ref, :array)}, #{expr(index)})"
       in [:hslice, name, keys, _] then "#{list(keys)}.map { |_k| #{name}.delete(#{R}.key(_k)) }.last"
       else raise ParseError.new("cannot delete #{t[0]}", Node.line(t))
       end

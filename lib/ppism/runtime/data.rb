@@ -67,6 +67,23 @@ module Ppism
       Ref.new(kind == :array ? [] : {})
     end
 
+    def self.hviv(h, k, kind)
+      k = key(k) unless k.is_a?(String)
+      v = h[k]
+      return v unless v.nil?
+      h[k] = ensure_ref(nil, kind)
+      h[k]
+    end
+
+    def self.aviv(ary, i, kind)
+      i = num(i).to_i
+      at = i < 0 ? i + ary.size : i
+      raise Die.new("Modification of non-creatable array value attempted, subscript #{i}") if at < 0
+      v = ary[at]
+      return v unless v.nil?
+      ary[at] = ensure_ref(nil, kind)
+    end
+
     def self.key(k)
       str(k)
     end
