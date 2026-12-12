@@ -6,7 +6,7 @@ Perl program for one feature; it passes for a parser when ppism, on the host mru
 local perl (5.34) carry their expected output in the probe. Feature areas follow
 the perldoc of Perl 5.42.
 
-**Total: 329 / 329 (100.0%) pass on all three parsers.**
+**Total: 332 / 332 (100.0%) pass on all three parsers.**
 
 | area | pass | of | % |
 |---|---:|---:|---:|
@@ -14,7 +14,7 @@ the perldoc of Perl 5.42.
 | perlop | 26 | 26 | 100 |
 | perlsyn | 25 | 25 | 100 |
 | perlsub | 21 | 21 | 100 |
-| perlref | 20 | 20 | 100 |
+| perlref | 23 | 23 | 100 |
 | perlfunc_string | 24 | 24 | 100 |
 | perlfunc_list | 25 | 25 | 100 |
 | perlfunc_num | 13 | 13 | 100 |
@@ -180,6 +180,9 @@ the perldoc of Perl 5.42.
 | interpolate-last-index | 5.0 | "$#a", "$#{$r}" and "$#$r" | ✅ | ✅ | ✅ |
 | interpolate-deref-chain | 5.0 | "$$h{list}[0]" (arrow implied) | ✅ | ✅ | ✅ |
 | slice-through-a-reference | 5.0 | @$r[1, 2], @{$r}[3], @$h{a}, @{$h}{qw(a b)}, in code and in strings | ✅ | ✅ | ✅ |
+| autoviv-on-read | 5.0 | reading or testing $h{a}{b}, $r->{k}, $a[3][0] creates the containers on the way, not the last element | ✅ | ✅ | ✅ |
+| autoviv-list-places | 5.0 | foreach, map, grep, slices and $# create the array; a plain read, a count or sort do not | ✅ | ✅ | ✅ |
+| nested-key-once | 5.0 | the key on the way to a nested element is evaluated once, writing or reading | ✅ | ✅ | ✅ |
 
 ## perlfunc_string
 

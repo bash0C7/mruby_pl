@@ -38,3 +38,9 @@ my @a = (1, 2, 3); my $r = \@a; my $h = { list => [1, 2] }; print "$#a $#{$r} $#
 my $h = { list => [7, 8] }; print "$$h{list}[0] $$h{list}->[1]\n";
 ### slice-through-a-reference | 5.0 | @$r[1, 2], @{$r}[3], @$h{a}, @{$h}{qw(a b)}, in code and in strings
 my $r = [1..5]; my $hr = {a => 1, b => 2}; my @x = @$r[0, 1]; my @y = @{$r}[3, 4]; my @k = @$hr{b}; print "@x|@y|@k|@$r[1..2]|@{$r}[3,4]|@{$hr}{qw(a b)}|@$hr{a}|@$r\n";
+### autoviv-on-read | 5.0 | reading or testing $h{a}{b}, $r->{k}, $a[3][0] creates the containers on the way, not the last element
+my %h; my $v = $h{a}{b}; my $r; my $w = $r->{k}; my %d; my $e = exists $d{x}{y}; my @a; my $u = $a[3][0]; my %c; if ($c{p}{q}) {} print join(",", keys %h), " ", ref($r), " ", exists $d{x} ? 1 : 0, " ", scalar(@a), " ", join(",", keys %c), " ", exists $h{a}{b} ? 1 : 0, "\n";
+### autoviv-list-places | 5.0 | foreach, map, grep, slices and $# create the array; a plain read, a count or sort do not
+my (%f, %m, %g, %s, %l, %p, %n, %o); for my $x (@{$f{a}}) {} my @m = map { $_ } @{$m{a}}; my @g = grep { 1 } @{$g{a}}; my @s = @{$s{a}}[0, 1]; my $l = $#{$l{a}}; my @p = @{$p{a}}; my $n = @{$n{a}}; my @o = sort @{$o{a}}; print join(" ", map { defined $_ ? ref $_ : "u" } $f{a}, $m{a}, $g{a}, $s{a}, $l{a}, $p{a}, $n{a}, $o{a}), "\n";
+### nested-key-once | 5.0 | the key on the way to a nested element is evaluated once, writing or reading
+my %h; my $i = 0; $h{$i++}{x} = 1; my @a; my $j = 0; $a[$j++][0] = 1; my $k = 0; my $v = $h{$k++}{x}; print "$i $j $k ", join(",", keys %h), "\n";

@@ -67,6 +67,21 @@ module Ppism
       Ref.new(kind == :array ? [] : {})
     end
 
+    def self.hviv(h, k, kind)
+      k = key(k) unless k.is_a?(String)
+      v = h[k]
+      return v unless v.nil?
+      h[k] = ensure_ref(nil, kind)
+    end
+
+    def self.aviv(ary, i, kind)
+      i = num(i).to_i
+      i += ary.size if i < 0
+      v = ary[i]
+      return v unless v.nil?
+      ary[i] = ensure_ref(nil, kind)
+    end
+
     def self.key(k)
       str(k)
     end
