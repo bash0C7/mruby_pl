@@ -321,7 +321,13 @@ module Ppism
       case s
       in [:sub, name, block, _]
         package_sub = name.include?("::")
-        put_line(d, package_sub ? "#{R}.defsub(#{name.inspect}, lambda do |*_args|" : "def #{name}(*_args)", l)
+        package = package_sub ? name[0, name.rindex("::")] : "main"
+        head = package_sub ? "#{R}.defsub(#{name.inspect}, lambda do |*_args|" : "def #{name}(*_args)"
+        if name == "#{package}::AUTOLOAD" || name == Names.sub_name("AUTOLOAD")
+          var = "$" + Names.base_name("$", package_sub ? name : "AUTOLOAD")
+          head = "#{R}.autoload_var(#{package.inspect}, lambda { |_v| #{var} = _v }); #{head}"
+        end
+        put_line(d, head, l)
         was = @in_sub
         loops = @loops
         @in_sub = true
@@ -621,13 +627,21 @@ module Ppism
     end
 
     def user_sub_call?(e)
-      (e in [:call, name, *]) && @user_subs[name]
+      (e in [:call, name, *]) && (@user_subs[name] || autoload_of(name))
     end
 
     def user_list_call?(e)
       return false unless user_sub_call?(e)
       e => [:call, name, *]
+      name = autoload_of(name) || name
       @list_subs[name] || @list_subs[Names.sub_name(name)]
+    end
+
+    def autoload_of(name)
+      return nil if @user_subs[name] || !name.include?("::")
+      package = name[0, name.rindex("::")]
+      auto = package == "main" ? "AUTOLOAD" : "#{package}::AUTOLOAD"
+      @user_subs[auto] ? auto : nil
     end
 
     def writes_var?(n, name)

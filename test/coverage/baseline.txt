@@ -108,6 +108,7 @@ perlsub/lexical-subs
 perlsub/return-do-block
 perlsub/defined-sub
 perlsub/method-call-writes-args
+perlsub/autoload-function
 perlref/scalar-ref
 perlref/array-ref-anon
 perlref/hash-ref-anon
@@ -246,6 +247,7 @@ oo_and_misc/undeclared-in-a-package
 oo_and_misc/our-array-and-hash
 oo_and_misc/special-names-stay-in-main
 oo_and_misc/main-can-and-call
+oo_and_misc/autoload-method
 modern/try-catch-finally
 modern/defer
 modern/builtin-trim
