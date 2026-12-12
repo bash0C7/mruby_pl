@@ -439,61 +439,61 @@ module Ppism
         recv = node.receiver
         args = arg_nodes(node)
         name = node.name
-        if recv.nil?
-          case name
-          when :raise then return raise_type(node)
-          when :block_given?
-            block_owner(node)
-            return Type::BOOL
-          end
-          return self_call(node, args) if current_class && current_method
-          return nil
-        end
-        return self_call(node, args) if recv.is_a?(Prism::SelfNode)
-        return nil if recv.is_a?(Prism::ConstantPathNode)
-        return nil if recv.is_a?(Prism::ConstantReadNode) && !@classes.key?(recv.name)
-        if recv.is_a?(Prism::ConstantReadNode)
-          info = class_ref(recv, recv.name)
+        kind, x, y = call_kind(self, node, current_class, current_method) { type(recv) }
+        case kind
+        when :raise then raise_type(node)
+        when :block_given
+          block_owner(node)
+          Type::BOOL
+        when :self_outside then raise Unsupported.new("self outside a method of a class", node)
+        when :self_builtin then obj_builtin(node, name, args, Type.obj(current_class[:name]))
+        when :self_new
+          at = args.map { |a| type(a) }
+          return new_object(node, current_class, at, true) unless node.block
+          self_method(node, x, at)
+        when :self_method then self_method(node, x, args.map { |a| type(a) })
+        when :self_missing then self_method(node, [], args.map { |a| type(a) })
+        when :class_new, :class_method
+          class_ref(recv, recv.name)
           record(recv, Type::CLS)
           at = args.map { |a| type(a) }
-          return new_object(node, info, at) if name == :new && !node.block
-          cands = candidates(info, name, true)
-          raise Unsupported.new("#{recv.name}.#{name}", node) if cands.empty?
-          return invoke(node, cands, at)
-        end
-        rt = type(recv)
-        rt = Type.without_nil(rt) if Type.nullable?(rt) && !NIL_AWARE.include?(name)
-        if Type.proc?(rt) && name == :call
-          m = @procs[rt[0][1]]
+          return new_object(node, x, at) if kind == :class_new && !node.block
+          raise Unsupported.new("#{recv.name}.#{name}", node) if y.empty?
+          invoke(node, y, at)
+        when :proc_call
+          m = @procs[x[0][1]]
           raise Unsupported.new("call with a block", node) if node.block
           yield_to(m, args.map { |a| type(a) })
-          return m[:block_ret]
-        end
-        if rt == Type::CLS
+          m[:block_ret]
+        when :cls_builtin, :cls_other
           args.each { |a| type(a) }
-          case name
-          when :name, :to_s, :inspect then return Type::STR
-          when :==, :!= then return Type::BOOL
-          end
-          raise Unsupported.new("Class##{name}", node)
+          raise Unsupported.new("Class##{name}", node) if kind == :cls_other
+          %i[== !=].include?(name) ? Type::BOOL : Type::STR
+        when :obj_builtin
+          args.each { |a| type(a) }
+          obj_builtin(node, name, args)
+        when :obj_call then obj_call(node, x, name, args.map { |a| type(a) })
         end
-        return nil unless Type.obj?(rt)
-        at = args.map { |a| type(a) }
-        obj_builtin(node, name, args) || obj_call(node, rt, name, at)
+      end
+
+      def self_method(node, cands, at)
+        return invoke(node, cands, at) unless cands.empty?
+        raise Unsupported.new("self.#{node.name} is not defined", node) if node.receiver
+        name = node.name
+        @methods.key?(name) && !@methods[name][:perl] ? invoke(node, [@methods[name]], at) : nil
       end
 
       # What every object has: class, is_a?, nil?, != from ==.
       def obj_builtin(node, name, args, rt = nil)
         case name
-        when :class then return Type::CLS
+        when :class then Type::CLS
         when :is_a?, :kind_of?, :instance_of?
           ok = args.size == 1 && args[0].is_a?(Prism::ConstantReadNode) && @classes.key?(args[0].name)
           raise Unsupported.new("#{name} with this argument", node) unless ok
-          return Type::BOOL
-        when :nil? then return Type::BOOL
-        when :!= then return Type.join(obj_call(node, rt || type(node.receiver), :==, args.map { |a| type(a) }), Type::BOOL)
+          Type::BOOL
+        when :nil? then Type::BOOL
+        when :!= then Type.join(obj_call(node, rt || type(node.receiver), :==, args.map { |a| type(a) }), Type::BOOL)
         end
-        nil
       end
 
       def obj_call(node, rt, name, at)
@@ -502,29 +502,6 @@ module Ppism
           raise Unsupported.new("#{Type.show(rt)}##{name} is not defined", node)
         end
         invoke(node, cands, at)
-      end
-
-      # A call with no receiver (or self) inside a class: a method of the
-      # class first, then a top-level def.
-      def self_call(node, args)
-        ctx = current_class
-        m = current_method
-        name = node.name
-        singleton = m && m[:kind] == :singleton
-        if ctx && m && m[:owner]
-          if m[:kind] == :instance && %i[class is_a? kind_of? instance_of?].include?(name)
-            return obj_builtin(node, name, args, Type.obj(ctx[:name]))
-          end
-          at = args.map { |a| type(a) }
-          return new_object(node, ctx, at, true) if singleton && name == :new && !node.block
-          cands = candidates(ctx, name, singleton)
-          return invoke(node, cands, at) unless cands.empty?
-          raise Unsupported.new("self.#{name} is not defined", node) if node.receiver
-          return invoke(node, [@methods[name]], at) if @methods.key?(name) && !@methods[name][:perl]
-          return nil
-        end
-        raise Unsupported.new("self outside a method of a class", node) if node.receiver
-        nil
       end
     end
   end
