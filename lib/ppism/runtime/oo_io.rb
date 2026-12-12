@@ -121,23 +121,31 @@ module Ppism
         searched = (@isa ||= {})[from] || []
         fn = nil
         searched.each { |p| fn ||= resolve_method(p, name) }
+      elsif name.include?("::")
+        klass = name[0, name.rindex("::")]
+        name = name[(klass.size + 2)..-1]
+        searched = [klass]
+        fn = resolve_method(klass, name)
       else
         searched = [klass]
         fn = resolve_method(klass, name)
       end
       return fn.call(inv, *args) if fn
       case name
-      when "isa" then return bool_val(isa?(inv, args[0]))
+      when "isa", "DOES" then return bool_val(isa?(inv, args[0]))
       when "can"
         m = resolve_method(klass, str(args[0]))
         return m ? m : ""
+      when "import", "unimport" then return list_ret
       when "new"
         nil
       end
-      searched.each do |start|
-        ancestors(start).each do |package|
-          fn = autoload_sub(package, called)
-          return fn.call(inv, *args) if fn
+      unless name == "VERSION"
+        searched.each do |start|
+          ancestors(start).each do |package|
+            fn = autoload_sub(package, called)
+            return fn.call(inv, *args) if fn
+          end
         end
       end
       raise Die.new("Can't locate object method \"#{name}\" via package \"#{klass}\"")

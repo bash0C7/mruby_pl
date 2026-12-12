@@ -155,7 +155,7 @@ the perldoc of Perl 5.42.
 | return-do-block | 5.0 | return do { @r } in list and scalar context | ✅ | ✅ | ✅ |
 | defined-sub | 5.0 | defined &name asks whether the sub is there, without calling it | ✅ | ✅ | ✅ |
 | method-call-writes-args | 5.0 | a method that sets $_[1] changes the caller's variable, integer or not | ✅ | ✅ | ✅ |
-| autoload-function | 5.0 | an undefined sub runs its package's AUTOLOAD, with $AUTOLOAD set to the full name | ✅ | ✅ | ✅ |
+| autoload-function | 5.0 | an undefined Pkg::name() runs Pkg's AUTOLOAD in the caller's context, with $AUTOLOAD set to the full name | ✅ | ✅ | ✅ |
 
 ## perlref
 
@@ -319,7 +319,7 @@ the perldoc of Perl 5.42.
 | our-array-and-hash | 5.0 | our @a / %h through the package name | ✅ | ✅ | ✅ |
 | special-names-stay-in-main | 5.0 | $_ and %ENV in a package are main's | ✅ | ✅ | ✅ |
 | main-can-and-call | 5.0 | main->can("f") and main->f(...) find main's subs | ✅ | ✅ | ✅ |
-| autoload-method | 5.0 | a method no class has runs the first AUTOLOAD up the @ISA chain; can does not see it | ✅ | ✅ | ✅ |
+| autoload-method | 5.0 | a method no class has runs the first AUTOLOAD up the @ISA chain; can, DOES, import and $o->Pkg::m do not go to it | ✅ | ✅ | ✅ |
 
 ## modern
 

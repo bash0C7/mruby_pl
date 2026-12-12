@@ -57,7 +57,6 @@ module Ppism
       @loops = []
       @in_sub = false
       @label = nil
-      @package = "main"
       resolved => [:block, top, _]
       subs = top.select { |s| s in [:sub, *] }
       rest = top.reject { |s| s in [:sub, *] }
@@ -320,12 +319,11 @@ module Ppism
       case s
       in [:sub, name, block, _]
         package_sub = name.include?("::")
-        package = @package
-        @package = package_sub ? name[0, name.rindex("::")] : "main"
+        package = package_sub ? name[0, name.rindex("::")] : "main"
         head = package_sub ? "#{R}.defsub(#{name.inspect}, lambda do |*_args|" : "def #{name}(*_args)"
-        if name == "#{@package}::AUTOLOAD" || name == Names.sub_name("AUTOLOAD")
+        if name == "#{package}::AUTOLOAD" || name == Names.sub_name("AUTOLOAD")
           var = "$" + Names.base_name("$", package_sub ? name : "AUTOLOAD")
-          head = "#{R}.autoload_var(#{@package.inspect}, lambda { |_v| #{var} = _v }); #{head}"
+          head = "#{R}.autoload_var(#{package.inspect}, lambda { |_v| #{var} = _v }); #{head}"
         end
         put_line(d, head, l)
         was = @in_sub
@@ -343,7 +341,6 @@ module Ppism
         end
         @in_sub = was
         @loops = loops
-        @package = package
         put_line(d, package_sub ? "end)" : "end")
       in [:implicit_return, value, _] then put_line(d, return_value(value), l)
       in [:list_value, value, _] then put_line(d, list(value), l)
@@ -384,15 +381,8 @@ module Ppism
         put_line(d, "#{code} #{kind == :or ? "unless" : "if"} #{cond(left)}", l)
       in [:return, value, _] then put_line(d, "return #{return_value(value)}", l)
       in [:last | :next | :redo, *] then put_line(d, loop_control(s), l)
-      in [:package, name, _]
-        @package = name
-        nil
-      in [:package_name, *] then nil
-      in [:package_block, name, block, _]
-        package = @package
-        @package = name
-        emit_block(block, d)
-        @package = package
+      in [:package | :package_name, *] then nil
+      in [:package_block, _, block, _] then emit_block(block, d)
       in [:yada, _] then put_line(d, "raise #{R}::Die.new(\"Unimplemented at - line #{l}.\\n\")", l)
       in [:try, block, [:var, var_name, *], handler, *finally, _]
         put_line(d, "begin", l)
@@ -637,13 +627,21 @@ module Ppism
     end
 
     def user_sub_call?(e)
-      (e in [:call, name, *]) && @user_subs[name]
+      (e in [:call, name, *]) && (@user_subs[name] || autoload_of(name))
     end
 
     def user_list_call?(e)
       return false unless user_sub_call?(e)
       e => [:call, name, *]
+      name = autoload_of(name) || name
       @list_subs[name] || @list_subs[Names.sub_name(name)]
+    end
+
+    def autoload_of(name)
+      return nil if @user_subs[name] || !name.include?("::")
+      package = name[0, name.rindex("::")]
+      auto = package == "main" ? "AUTOLOAD" : "#{package}::AUTOLOAD"
+      @user_subs[auto] ? auto : nil
     end
 
     def writes_var?(n, name)
@@ -1464,12 +1462,7 @@ module Ppism
       when "readline" then "#{R}.readline(#{expr(a[0])})"
       when "binmode", "local", "lock" then "1"
       when "sprintf" then "#{R}.sprintf(#{args(a)})"
-      else
-        if @user_subs[@package == "main" ? "AUTOLOAD" : "#{@package}::AUTOLOAD"]
-          "#{R}.call_sub(#{"#{@package}::#{name}".inspect}#{a.empty? ? "" : ", " + args(a)})"
-        else
-          "#{Names.sub_name(name)}(#{args(a)})"
-        end
+      else "#{Names.sub_name(name)}(#{args(a)})"
       end
     end
 
